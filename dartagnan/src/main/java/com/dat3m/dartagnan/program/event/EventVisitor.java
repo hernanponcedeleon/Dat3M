@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.program.event;
 
 import com.dat3m.dartagnan.program.event.core.*;
+import com.dat3m.dartagnan.program.event.core.tangles.*;
 import com.dat3m.dartagnan.program.event.core.annotations.CodeAnnotation;
 import com.dat3m.dartagnan.program.event.core.threading.ThreadArgument;
 import com.dat3m.dartagnan.program.event.lang.dat3m.NonDetChoice;
@@ -36,6 +37,13 @@ public interface EventVisitor<T> {
     default T visitRMWStoreExclusive(RMWStoreExclusive e) { return visitStore(e); }
     // Threading
     default T visitThreadArgument(ThreadArgument e) { return visitEvent(e); }
+    // NonUniform events
+    default T visitNonUniformOpBase(NonUniformOpBase e) { return visitGenericVisibleEvent(e); }
+    default T visitNonUniformOpBool(NonUniformOpBool e) { return visitNonUniformOpBase(e); }
+    default T visitNonUniformOpArithmetic(NonUniformOpArithmetic e) { return visitNonUniformOpBase(e); }
+    default T visitNonUniformOpBroadcast(NonUniformOpBroadcast e) { return visitNonUniformOpBase(e); }
+    default T visitNonUniformOpShuffle(NonUniformOpShuffle e) { return visitNonUniformOpBase(e); }
+    default T visitNonUniformOpBallot(NonUniformOpBallot e) { return visitNonUniformOpBase(e); }
     // Annotations
     default T visitCodeAnnotation(CodeAnnotation e) { return visitEvent(e); }
 

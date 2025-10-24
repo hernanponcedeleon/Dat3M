@@ -14,6 +14,7 @@ import com.dat3m.dartagnan.program.analysis.interval.Interval;
 import com.dat3m.dartagnan.program.analysis.interval.IntervalAnalysis;
 import com.dat3m.dartagnan.program.event.*;
 import com.dat3m.dartagnan.program.event.core.*;
+import com.dat3m.dartagnan.program.event.core.tangles.NonUniformOpBase;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
@@ -598,6 +599,11 @@ public class ProgramEncoder {
         public BooleanFormula visitThreadArgument(ThreadArgument e) {
             final Expression arg = e.getCreator().getArguments().get(e.getIndex());
             return exprEnc.assignEqualAt(context.result(e), e, arg, e.getCreator());
+        }
+
+        @Override
+        public BooleanFormula visitNonUniformOpBase(NonUniformOpBase e) {
+            return e.encodeSemantics(context);
         }
     }
 

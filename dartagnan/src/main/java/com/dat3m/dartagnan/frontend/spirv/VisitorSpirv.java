@@ -145,6 +145,7 @@ public class VisitorSpirv extends SpirvBaseVisitor<Program> {
                 VisitorOpsLogical::new,
                 VisitorOpsMemory::new,
                 VisitorOpsMisc::new,
+                VisitorOpsNonUniform::new,
                 VisitorOpsSetting::new,
                 VisitorOpsType::new
         );
