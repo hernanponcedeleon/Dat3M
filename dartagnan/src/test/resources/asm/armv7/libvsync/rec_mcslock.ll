@@ -1,7 +1,7 @@
 ; ModuleID = 'test/spinlock/rec_mcslock.c'
 source_filename = "test/spinlock/rec_mcslock.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.rec_mcslock_s = type { %struct.mcslock_s, %struct.vatomic32_s, i32 }
 %struct.mcslock_s = type { %struct.vatomicptr_s }

@@ -1,7 +1,7 @@
 ; ModuleID = 'test/spinlock/rec_seqlock.c'
 source_filename = "test/spinlock/rec_seqlock.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.rec_seqlock_s = type { %struct.seqlock_s, %struct.vatomic32_s, i32 }
 %struct.seqlock_s = type { %struct.vatomic32_s }

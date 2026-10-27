@@ -1,7 +1,7 @@
 ; ModuleID = 'tests/anderson.c'
 source_filename = "tests/anderson.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "ppc64le-pc-linux-gnu"
 
 %struct.ck_spinlock_anderson = type { ptr, i32, i32, i32, [44 x i8], i32 }
 %struct.ck_spinlock_anderson_thread = type { i32, i32 }

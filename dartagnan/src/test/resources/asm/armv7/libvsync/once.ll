@@ -1,7 +1,7 @@
 ; ModuleID = 'test/thread/once.c'
 source_filename = "test/thread/once.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.vatomic32_s = type { i32 }
 %struct.run_info_t = type { ptr, i64, i8, ptr }

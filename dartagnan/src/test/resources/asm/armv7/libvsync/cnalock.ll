@@ -1,7 +1,7 @@
 ; ModuleID = 'test/spinlock/cnalock.c'
 source_filename = "test/spinlock/cnalock.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.vatomic32_s = type { i32 }
 %struct.cnalock_s = type { %struct.vatomicptr_s }

@@ -1,7 +1,7 @@
 ; ModuleID = 'test/thread/cnd_test1.c'
 source_filename = "test/thread/cnd_test1.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct._opaque_pthread_mutex_t = type { i64, [56 x i8] }
 %struct.vcond_s = type { %struct.vatomic32_s }

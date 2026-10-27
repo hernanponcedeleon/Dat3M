@@ -1,7 +1,7 @@
 ; ModuleID = 'tests/queues/spsc.c'
 source_filename = "tests/queues/spsc.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "riscv64-pc-linux-gnu"
 
 %struct.ck_fifo_spsc = type { %struct.ck_spinlock_fas, ptr, [52 x i8], %struct.ck_spinlock_fas, ptr, ptr, ptr }
 %struct.ck_spinlock_fas = type { i32 }

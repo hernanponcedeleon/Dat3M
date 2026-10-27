@@ -1,7 +1,7 @@
 ; ModuleID = 'test/queue/bounded_mpmc_check_full.c'
 source_filename = "test/queue/bounded_mpmc_check_full.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.bounded_mpmc_s = type { %struct.vatomic32_s, %struct.vatomic32_s, %struct.vatomic32_s, %struct.vatomic32_s, ptr, i32 }
 %struct.vatomic32_s = type { i32 }

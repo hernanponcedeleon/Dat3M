@@ -1,7 +1,7 @@
 ; ModuleID = 'tests/stack_empty.c'
 source_filename = "tests/stack_empty.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "ppc64le-pc-linux-gnu"
 
 %struct.ck_stack = type { ptr, ptr }
 %struct.ck_stack_entry = type { ptr }

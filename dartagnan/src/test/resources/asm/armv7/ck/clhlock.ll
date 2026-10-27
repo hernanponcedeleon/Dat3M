@@ -1,7 +1,7 @@
 ; ModuleID = 'tests/clhlock.c'
 source_filename = "tests/clhlock.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct.ck_spinlock_clh = type { i32, ptr }
 
