@@ -2,13 +2,10 @@ package com.dat3m.dartagnan.frontend.litmus;
 
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.ParserInterface;
-import com.dat3m.dartagnan.frontend.litmus.aarch64.ParserLitmusAArch64;
 import com.dat3m.dartagnan.frontend.litmus.c.ParserLitmusC;
-import com.dat3m.dartagnan.frontend.litmus.ppc.ParserLitmusPPC;
 import com.dat3m.dartagnan.frontend.litmus.ptx.ParserLitmusPTX;
-import com.dat3m.dartagnan.frontend.litmus.riscv.ParserLitmusRISCV;
 import com.dat3m.dartagnan.frontend.litmus.vulkan.ParserLitmusVulkan;
-import com.dat3m.dartagnan.frontend.litmus.x86.ParserLitmusX86;
+import com.dat3m.dartagnan.frontend.llvm.asm.*;
 import com.dat3m.dartagnan.program.Program;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.IntStream;
@@ -33,10 +30,10 @@ public class ParserLitmus implements ParserInterface<Program> {
 
     private static ParserInterface<Program> getParser(String type) {
         return switch (type.toUpperCase()) {
-            case TYPE_AARCH64 -> new ParserLitmusAArch64();
-            case TYPE_PPC -> new ParserLitmusPPC();
-            case TYPE_X86 -> new ParserLitmusX86();
-            case TYPE_RISCV -> new ParserLitmusRISCV();
+            case TYPE_AARCH64 -> new ParserLitmusAsm(f -> new ParserAsmArm(f, false), false);
+            case TYPE_PPC -> new ParserLitmusAsm(ParserAsmPPC::new, false);
+            case TYPE_X86 -> new ParserLitmusAsm(f -> new ParserAsmX86(f, true, true), true);
+            case TYPE_RISCV -> new ParserLitmusAsm(ParserAsmRISCV::new, false);
             case TYPE_PTX -> new ParserLitmusPTX();
             case TYPE_VULKAN -> new ParserLitmusVulkan();
             case TYPE_C, TYPE_OPENCL -> new ParserLitmusC();
