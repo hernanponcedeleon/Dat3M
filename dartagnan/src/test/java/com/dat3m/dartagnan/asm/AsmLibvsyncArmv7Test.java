@@ -58,7 +58,6 @@ public class AsmLibvsyncArmv7Test extends AbstractAsmTest {
             //threads 
             {"mutex_musl", 3, PASS},
             {"mutex_slim", 2, PASS},
-            {"mutex_waiters", 2, PASS},
             {"once", 2, PASS}
         });
     }

@@ -1,769 +1,740 @@
-; ModuleID = 'tests/stack_empty.c'
-source_filename = "tests/stack_empty.c"
-target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "ppc64le-pc-linux-gnu"
+; ModuleID = 'benchmarks/ck/stack_empty.c'
+source_filename = "benchmarks/ck/stack_empty.c"
+target datalayout = "e-m:e-Fn32-i64:64-n32:64-S128-v256:256:256-v512:512:512"
+target triple = "powerpc64le-unknown-linux-gnu"
 
 %struct.ck_stack = type { ptr, ptr }
 %struct.ck_stack_entry = type { ptr }
 
-@stack = global %struct.ck_stack zeroinitializer, align 8, !dbg !0
-@__func__.main = private unnamed_addr constant [5 x i8] c"main\00", align 1, !dbg !18
-@.str = private unnamed_addr constant [14 x i8] c"stack_empty.c\00", align 1, !dbg !25
-@.str.1 = private unnamed_addr constant [25 x i8] c"CK_STACK_ISEMPTY(&stack)\00", align 1, !dbg !30
+@stack = dso_local global %struct.ck_stack zeroinitializer, align 8, !dbg !0
+@.str = private unnamed_addr constant [25 x i8] c"CK_STACK_ISEMPTY(&stack)\00", align 1, !dbg !20
+@.str.1 = private unnamed_addr constant [28 x i8] c"benchmarks/ck/stack_empty.c\00", align 1, !dbg !26
+@__PRETTY_FUNCTION__.main = private unnamed_addr constant [15 x i8] c"int main(void)\00", align 1, !dbg !31
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define ptr @pusher_fn(ptr noundef %0) #0 !dbg !49 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local ptr @pusher_fn(ptr noundef %0) #0 !dbg !51 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
   %4 = alloca ptr, align 8
   store ptr %0, ptr %2, align 8
-  store i32 0, ptr %3, align 4, !dbg !58
-  br label %5, !dbg !59
+    #dbg_declare(ptr %2, !55, !DIExpression(), !56)
+    #dbg_declare(ptr %3, !57, !DIExpression(), !60)
+  store i32 0, ptr %3, align 4, !dbg !60
+  br label %5, !dbg !61
 
 5:                                                ; preds = %15, %1
-  %6 = load i32, ptr %3, align 4, !dbg !60
-  %7 = icmp slt i32 %6, 2, !dbg !62
-  br i1 %7, label %8, label %18, !dbg !63
+  %6 = load i32, ptr %3, align 4, !dbg !62
+  %7 = icmp slt i32 %6, 2, !dbg !64
+  br i1 %7, label %8, label %18, !dbg !65
 
 8:                                                ; preds = %5
-  %9 = call ptr @malloc(i64 noundef 8) #5, !dbg !69
-  store ptr %9, ptr %4, align 8, !dbg !68
-  %10 = load ptr, ptr %4, align 8, !dbg !70
-  %11 = icmp ne ptr %10, null, !dbg !70
-  br i1 %11, label %13, label %12, !dbg !72
+    #dbg_declare(ptr %4, !66, !DIExpression(), !70)
+  %9 = call noalias ptr @malloc(i64 noundef 8) #6, !dbg !71
+  store ptr %9, ptr %4, align 8, !dbg !70
+  %10 = load ptr, ptr %4, align 8, !dbg !72
+  %11 = icmp ne ptr %10, null, !dbg !72
+  br i1 %11, label %13, label %12, !dbg !74
 
 12:                                               ; preds = %8
-  call void @exit(i32 noundef 1) #6, !dbg !73
-  unreachable, !dbg !73
+  call void @exit(i32 noundef signext 1) #7, !dbg !75
+  unreachable, !dbg !75
 
 13:                                               ; preds = %8
-  %14 = load ptr, ptr %4, align 8, !dbg !75
-  call void @ck_stack_push_upmc(ptr noundef @stack, ptr noundef %14), !dbg !76
-  br label %15, !dbg !77
+  %14 = load ptr, ptr %4, align 8, !dbg !77
+  call void @ck_stack_push_upmc(ptr noundef @stack, ptr noundef %14), !dbg !78
+  br label %15, !dbg !79
 
 15:                                               ; preds = %13
-  %16 = load i32, ptr %3, align 4, !dbg !78
-  %17 = add nsw i32 %16, 1, !dbg !78
-  store i32 %17, ptr %3, align 4, !dbg !78
-  br label %5, !dbg !79, !llvm.loop !80
+  %16 = load i32, ptr %3, align 4, !dbg !80
+  %17 = add nsw i32 %16, 1, !dbg !80
+  store i32 %17, ptr %3, align 4, !dbg !80
+  br label %5, !dbg !81, !llvm.loop !82
 
 18:                                               ; preds = %5
-  ret ptr null, !dbg !83
+  ret ptr null, !dbg !85
 }
 
-; Function Attrs: allocsize(0)
-declare ptr @malloc(i64 noundef) #1
+; Function Attrs: nounwind allocsize(0)
+declare noalias ptr @malloc(i64 noundef) #1
 
-; Function Attrs: noreturn
-declare void @exit(i32 noundef) #2
+; Function Attrs: noreturn nounwind
+declare void @exit(i32 noundef signext) #2
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_stack_push_upmc(ptr noundef %0, ptr noundef %1) #0 !dbg !84 {
+; Function Attrs: noinline nounwind optnone uwtable
+define internal void @ck_stack_push_upmc(ptr noundef %0, ptr noundef %1) #0 !dbg !86 {
   %3 = alloca ptr, align 8
   %4 = alloca ptr, align 8
   %5 = alloca ptr, align 8
   store ptr %0, ptr %3, align 8
+    #dbg_declare(ptr %3, !90, !DIExpression(), !91)
   store ptr %1, ptr %4, align 8
-  %6 = load ptr, ptr %3, align 8, !dbg !94
-  %7 = getelementptr inbounds %struct.ck_stack, ptr %6, i32 0, i32 0, !dbg !94
-  %8 = call ptr @ck_pr_md_load_ptr(ptr noundef %7), !dbg !94
-  store ptr %8, ptr %5, align 8, !dbg !95
-  %9 = load ptr, ptr %5, align 8, !dbg !96
-  %10 = load ptr, ptr %4, align 8, !dbg !97
-  %11 = getelementptr inbounds %struct.ck_stack_entry, ptr %10, i32 0, i32 0, !dbg !98
-  store ptr %9, ptr %11, align 8, !dbg !99
-  call void @ck_pr_fence_store(), !dbg !100
-  br label %12, !dbg !101
+    #dbg_declare(ptr %4, !92, !DIExpression(), !93)
+    #dbg_declare(ptr %5, !94, !DIExpression(), !95)
+  %6 = load ptr, ptr %3, align 8, !dbg !96
+  %7 = getelementptr inbounds %struct.ck_stack, ptr %6, i32 0, i32 0, !dbg !96
+  %8 = call ptr @ck_pr_md_load_ptr(ptr noundef %7), !dbg !96
+  store ptr %8, ptr %5, align 8, !dbg !97
+  %9 = load ptr, ptr %5, align 8, !dbg !98
+  %10 = load ptr, ptr %4, align 8, !dbg !99
+  %11 = getelementptr inbounds %struct.ck_stack_entry, ptr %10, i32 0, i32 0, !dbg !100
+  store ptr %9, ptr %11, align 8, !dbg !101
+  call void @ck_pr_fence_store(), !dbg !102
+  br label %12, !dbg !103
 
 12:                                               ; preds = %20, %2
-  %13 = load ptr, ptr %3, align 8, !dbg !102
-  %14 = getelementptr inbounds %struct.ck_stack, ptr %13, i32 0, i32 0, !dbg !103
-  %15 = load ptr, ptr %5, align 8, !dbg !104
-  %16 = load ptr, ptr %4, align 8, !dbg !105
-  %17 = call zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %14, ptr noundef %15, ptr noundef %16, ptr noundef %5), !dbg !106
-  %18 = zext i1 %17 to i32, !dbg !106
-  %19 = icmp eq i32 %18, 0, !dbg !107
-  br i1 %19, label %20, label %24, !dbg !101
+  %13 = load ptr, ptr %3, align 8, !dbg !104
+  %14 = getelementptr inbounds %struct.ck_stack, ptr %13, i32 0, i32 0, !dbg !105
+  %15 = load ptr, ptr %5, align 8, !dbg !106
+  %16 = load ptr, ptr %4, align 8, !dbg !107
+  %17 = call zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %14, ptr noundef %15, ptr noundef %16, ptr noundef %5), !dbg !108
+  %18 = zext i1 %17 to i32, !dbg !108
+  %19 = icmp eq i32 %18, 0, !dbg !109
+  br i1 %19, label %20, label %24, !dbg !103
 
 20:                                               ; preds = %12
-  %21 = load ptr, ptr %5, align 8, !dbg !108
-  %22 = load ptr, ptr %4, align 8, !dbg !110
-  %23 = getelementptr inbounds %struct.ck_stack_entry, ptr %22, i32 0, i32 0, !dbg !111
-  store ptr %21, ptr %23, align 8, !dbg !112
-  call void @ck_pr_fence_store(), !dbg !113
-  br label %12, !dbg !101, !llvm.loop !114
+  %21 = load ptr, ptr %5, align 8, !dbg !110
+  %22 = load ptr, ptr %4, align 8, !dbg !112
+  %23 = getelementptr inbounds %struct.ck_stack_entry, ptr %22, i32 0, i32 0, !dbg !113
+  store ptr %21, ptr %23, align 8, !dbg !114
+  call void @ck_pr_fence_store(), !dbg !115
+  br label %12, !dbg !103, !llvm.loop !116
 
 24:                                               ; preds = %12
-  ret void, !dbg !116
+  ret void, !dbg !118
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define ptr @popper_fn(ptr noundef %0) #0 !dbg !117 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local ptr @popper_fn(ptr noundef %0) #0 !dbg !119 {
   %2 = alloca ptr, align 8
   %3 = alloca ptr, align 8
   store ptr %0, ptr %2, align 8
-  br label %4, !dbg !122
+    #dbg_declare(ptr %2, !120, !DIExpression(), !121)
+    #dbg_declare(ptr %3, !122, !DIExpression(), !123)
+  br label %4, !dbg !124
 
 4:                                                ; preds = %7, %1
-  %5 = call ptr @ck_stack_pop_upmc(ptr noundef @stack), !dbg !123
-  store ptr %5, ptr %3, align 8, !dbg !124
-  %6 = icmp eq ptr %5, null, !dbg !125
-  br i1 %6, label %7, label %8, !dbg !122
+  %5 = call ptr @ck_stack_pop_upmc(ptr noundef @stack), !dbg !125
+  store ptr %5, ptr %3, align 8, !dbg !126
+  %6 = icmp eq ptr %5, null, !dbg !127
+  br i1 %6, label %7, label %8, !dbg !124
 
 7:                                                ; preds = %4
-  br label %4, !dbg !122, !llvm.loop !126
+  br label %4, !dbg !124, !llvm.loop !128
 
 8:                                                ; preds = %4
-  %9 = load ptr, ptr %3, align 8, !dbg !128
-  call void @free(ptr noundef %9), !dbg !129
-  ret ptr null, !dbg !130
+  %9 = load ptr, ptr %3, align 8, !dbg !130
+  call void @free(ptr noundef %9) #8, !dbg !131
+  ret ptr null, !dbg !132
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal ptr @ck_stack_pop_upmc(ptr noundef %0) #0 !dbg !131 {
+; Function Attrs: noinline nounwind optnone uwtable
+define internal ptr @ck_stack_pop_upmc(ptr noundef %0) #0 !dbg !133 {
   %2 = alloca ptr, align 8
   %3 = alloca ptr, align 8
   %4 = alloca ptr, align 8
   %5 = alloca ptr, align 8
   store ptr %0, ptr %3, align 8
-  %6 = load ptr, ptr %3, align 8, !dbg !140
-  %7 = getelementptr inbounds %struct.ck_stack, ptr %6, i32 0, i32 0, !dbg !140
-  %8 = call ptr @ck_pr_md_load_ptr(ptr noundef %7), !dbg !140
-  store ptr %8, ptr %4, align 8, !dbg !141
-  %9 = load ptr, ptr %4, align 8, !dbg !142
-  %10 = icmp eq ptr %9, null, !dbg !144
-  br i1 %10, label %11, label %12, !dbg !145
+    #dbg_declare(ptr %3, !136, !DIExpression(), !137)
+    #dbg_declare(ptr %4, !138, !DIExpression(), !139)
+    #dbg_declare(ptr %5, !140, !DIExpression(), !141)
+  %6 = load ptr, ptr %3, align 8, !dbg !142
+  %7 = getelementptr inbounds %struct.ck_stack, ptr %6, i32 0, i32 0, !dbg !142
+  %8 = call ptr @ck_pr_md_load_ptr(ptr noundef %7), !dbg !142
+  store ptr %8, ptr %4, align 8, !dbg !143
+  %9 = load ptr, ptr %4, align 8, !dbg !144
+  %10 = icmp eq ptr %9, null, !dbg !146
+  br i1 %10, label %11, label %12, !dbg !147
 
 11:                                               ; preds = %1
-  store ptr null, ptr %2, align 8, !dbg !146
-  br label %34, !dbg !146
+  store ptr null, ptr %2, align 8, !dbg !148
+  br label %34, !dbg !148
 
 12:                                               ; preds = %1
-  call void @ck_pr_fence_load(), !dbg !147
-  %13 = load ptr, ptr %4, align 8, !dbg !148
-  %14 = getelementptr inbounds %struct.ck_stack_entry, ptr %13, i32 0, i32 0, !dbg !149
-  %15 = load ptr, ptr %14, align 8, !dbg !149
-  store ptr %15, ptr %5, align 8, !dbg !150
-  br label %16, !dbg !151
+  call void @ck_pr_fence_load(), !dbg !149
+  %13 = load ptr, ptr %4, align 8, !dbg !150
+  %14 = getelementptr inbounds %struct.ck_stack_entry, ptr %13, i32 0, i32 0, !dbg !151
+  %15 = load ptr, ptr %14, align 8, !dbg !151
+  store ptr %15, ptr %5, align 8, !dbg !152
+  br label %16, !dbg !153
 
 16:                                               ; preds = %28, %12
-  %17 = load ptr, ptr %3, align 8, !dbg !152
-  %18 = getelementptr inbounds %struct.ck_stack, ptr %17, i32 0, i32 0, !dbg !153
-  %19 = load ptr, ptr %4, align 8, !dbg !154
-  %20 = load ptr, ptr %5, align 8, !dbg !155
-  %21 = call zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %18, ptr noundef %19, ptr noundef %20, ptr noundef %4), !dbg !156
-  %22 = zext i1 %21 to i32, !dbg !156
-  %23 = icmp eq i32 %22, 0, !dbg !157
-  br i1 %23, label %24, label %32, !dbg !151
+  %17 = load ptr, ptr %3, align 8, !dbg !154
+  %18 = getelementptr inbounds %struct.ck_stack, ptr %17, i32 0, i32 0, !dbg !155
+  %19 = load ptr, ptr %4, align 8, !dbg !156
+  %20 = load ptr, ptr %5, align 8, !dbg !157
+  %21 = call zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %18, ptr noundef %19, ptr noundef %20, ptr noundef %4), !dbg !158
+  %22 = zext i1 %21 to i32, !dbg !158
+  %23 = icmp eq i32 %22, 0, !dbg !159
+  br i1 %23, label %24, label %32, !dbg !153
 
 24:                                               ; preds = %16
-  %25 = load ptr, ptr %4, align 8, !dbg !158
-  %26 = icmp eq ptr %25, null, !dbg !161
-  br i1 %26, label %27, label %28, !dbg !162
+  %25 = load ptr, ptr %4, align 8, !dbg !160
+  %26 = icmp eq ptr %25, null, !dbg !163
+  br i1 %26, label %27, label %28, !dbg !164
 
 27:                                               ; preds = %24
-  br label %32, !dbg !163
+  br label %32, !dbg !165
 
 28:                                               ; preds = %24
-  call void @ck_pr_fence_load(), !dbg !164
-  %29 = load ptr, ptr %4, align 8, !dbg !165
-  %30 = getelementptr inbounds %struct.ck_stack_entry, ptr %29, i32 0, i32 0, !dbg !166
-  %31 = load ptr, ptr %30, align 8, !dbg !166
-  store ptr %31, ptr %5, align 8, !dbg !167
-  br label %16, !dbg !151, !llvm.loop !168
+  call void @ck_pr_fence_load(), !dbg !166
+  %29 = load ptr, ptr %4, align 8, !dbg !167
+  %30 = getelementptr inbounds %struct.ck_stack_entry, ptr %29, i32 0, i32 0, !dbg !168
+  %31 = load ptr, ptr %30, align 8, !dbg !168
+  store ptr %31, ptr %5, align 8, !dbg !169
+  br label %16, !dbg !153, !llvm.loop !170
 
 32:                                               ; preds = %27, %16
-  %33 = load ptr, ptr %4, align 8, !dbg !170
-  store ptr %33, ptr %2, align 8, !dbg !171
-  br label %34, !dbg !171
+  %33 = load ptr, ptr %4, align 8, !dbg !172
+  store ptr %33, ptr %2, align 8, !dbg !173
+  br label %34, !dbg !173
 
 34:                                               ; preds = %32, %11
-  %35 = load ptr, ptr %2, align 8, !dbg !172
-  ret ptr %35, !dbg !172
+  %35 = load ptr, ptr %2, align 8, !dbg !174
+  ret ptr %35, !dbg !174
 }
 
+; Function Attrs: nounwind
 declare void @free(ptr noundef) #3
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define i32 @main() #0 !dbg !173 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local signext i32 @main() #0 !dbg !175 {
   %1 = alloca i32, align 4
-  %2 = alloca [1 x ptr], align 8
-  %3 = alloca [2 x ptr], align 8
+  %2 = alloca [1 x i64], align 8
+  %3 = alloca [2 x i64], align 8
   %4 = alloca i32, align 4
   %5 = alloca i32, align 4
   %6 = alloca i32, align 4
   %7 = alloca i32, align 4
   store i32 0, ptr %1, align 4
-  store i32 0, ptr %4, align 4, !dbg !211
-  br label %8, !dbg !212
+    #dbg_declare(ptr %2, !178, !DIExpression(), !185)
+    #dbg_declare(ptr %3, !186, !DIExpression(), !190)
+    #dbg_declare(ptr %4, !191, !DIExpression(), !193)
+  store i32 0, ptr %4, align 4, !dbg !193
+  br label %8, !dbg !194
 
 8:                                                ; preds = %19, %0
-  %9 = load i32, ptr %4, align 4, !dbg !213
-  %10 = icmp slt i32 %9, 1, !dbg !215
-  br i1 %10, label %11, label %22, !dbg !216
+  %9 = load i32, ptr %4, align 4, !dbg !195
+  %10 = icmp slt i32 %9, 1, !dbg !197
+  br i1 %10, label %11, label %22, !dbg !198
 
 11:                                               ; preds = %8
-  %12 = load i32, ptr %4, align 4, !dbg !217
-  %13 = sext i32 %12 to i64, !dbg !220
-  %14 = getelementptr inbounds [1 x ptr], ptr %2, i64 0, i64 %13, !dbg !220
-  %15 = call i32 @pthread_create(ptr noundef %14, ptr noundef null, ptr noundef @pusher_fn, ptr noundef null), !dbg !221
-  %16 = icmp ne i32 %15, 0, !dbg !222
-  br i1 %16, label %17, label %18, !dbg !223
+  %12 = load i32, ptr %4, align 4, !dbg !199
+  %13 = sext i32 %12 to i64, !dbg !202
+  %14 = getelementptr inbounds [1 x i64], ptr %2, i64 0, i64 %13, !dbg !202
+  %15 = call signext i32 @pthread_create(ptr noundef %14, ptr noundef null, ptr noundef @pusher_fn, ptr noundef null) #8, !dbg !203
+  %16 = icmp ne i32 %15, 0, !dbg !204
+  br i1 %16, label %17, label %18, !dbg !205
 
 17:                                               ; preds = %11
-  store i32 1, ptr %1, align 4, !dbg !224
-  br label %74, !dbg !224
+  store i32 1, ptr %1, align 4, !dbg !206
+  br label %69, !dbg !206
 
 18:                                               ; preds = %11
-  br label %19, !dbg !226
+  br label %19, !dbg !208
 
 19:                                               ; preds = %18
-  %20 = load i32, ptr %4, align 4, !dbg !227
-  %21 = add nsw i32 %20, 1, !dbg !227
-  store i32 %21, ptr %4, align 4, !dbg !227
-  br label %8, !dbg !228, !llvm.loop !229
+  %20 = load i32, ptr %4, align 4, !dbg !209
+  %21 = add nsw i32 %20, 1, !dbg !209
+  store i32 %21, ptr %4, align 4, !dbg !209
+  br label %8, !dbg !210, !llvm.loop !211
 
 22:                                               ; preds = %8
-  store i32 0, ptr %5, align 4, !dbg !233
-  br label %23, !dbg !234
+    #dbg_declare(ptr %5, !213, !DIExpression(), !215)
+  store i32 0, ptr %5, align 4, !dbg !215
+  br label %23, !dbg !216
 
 23:                                               ; preds = %34, %22
-  %24 = load i32, ptr %5, align 4, !dbg !235
-  %25 = icmp slt i32 %24, 2, !dbg !237
-  br i1 %25, label %26, label %37, !dbg !238
+  %24 = load i32, ptr %5, align 4, !dbg !217
+  %25 = icmp slt i32 %24, 2, !dbg !219
+  br i1 %25, label %26, label %37, !dbg !220
 
 26:                                               ; preds = %23
-  %27 = load i32, ptr %5, align 4, !dbg !239
-  %28 = sext i32 %27 to i64, !dbg !242
-  %29 = getelementptr inbounds [2 x ptr], ptr %3, i64 0, i64 %28, !dbg !242
-  %30 = call i32 @pthread_create(ptr noundef %29, ptr noundef null, ptr noundef @popper_fn, ptr noundef null), !dbg !243
-  %31 = icmp ne i32 %30, 0, !dbg !244
-  br i1 %31, label %32, label %33, !dbg !245
+  %27 = load i32, ptr %5, align 4, !dbg !221
+  %28 = sext i32 %27 to i64, !dbg !224
+  %29 = getelementptr inbounds [2 x i64], ptr %3, i64 0, i64 %28, !dbg !224
+  %30 = call signext i32 @pthread_create(ptr noundef %29, ptr noundef null, ptr noundef @popper_fn, ptr noundef null) #8, !dbg !225
+  %31 = icmp ne i32 %30, 0, !dbg !226
+  br i1 %31, label %32, label %33, !dbg !227
 
 32:                                               ; preds = %26
-  store i32 1, ptr %1, align 4, !dbg !246
-  br label %74, !dbg !246
+  store i32 1, ptr %1, align 4, !dbg !228
+  br label %69, !dbg !228
 
 33:                                               ; preds = %26
-  br label %34, !dbg !248
+  br label %34, !dbg !230
 
 34:                                               ; preds = %33
-  %35 = load i32, ptr %5, align 4, !dbg !249
-  %36 = add nsw i32 %35, 1, !dbg !249
-  store i32 %36, ptr %5, align 4, !dbg !249
-  br label %23, !dbg !250, !llvm.loop !251
+  %35 = load i32, ptr %5, align 4, !dbg !231
+  %36 = add nsw i32 %35, 1, !dbg !231
+  store i32 %36, ptr %5, align 4, !dbg !231
+  br label %23, !dbg !232, !llvm.loop !233
 
 37:                                               ; preds = %23
-  store i32 0, ptr %6, align 4, !dbg !255
-  br label %38, !dbg !256
+    #dbg_declare(ptr %6, !235, !DIExpression(), !237)
+  store i32 0, ptr %6, align 4, !dbg !237
+  br label %38, !dbg !238
 
 38:                                               ; preds = %47, %37
-  %39 = load i32, ptr %6, align 4, !dbg !257
-  %40 = icmp slt i32 %39, 1, !dbg !259
-  br i1 %40, label %41, label %50, !dbg !260
+  %39 = load i32, ptr %6, align 4, !dbg !239
+  %40 = icmp slt i32 %39, 1, !dbg !241
+  br i1 %40, label %41, label %50, !dbg !242
 
 41:                                               ; preds = %38
-  %42 = load i32, ptr %6, align 4, !dbg !261
-  %43 = sext i32 %42 to i64, !dbg !263
-  %44 = getelementptr inbounds [1 x ptr], ptr %2, i64 0, i64 %43, !dbg !263
-  %45 = load ptr, ptr %44, align 8, !dbg !263
-  %46 = call i32 @"\01_pthread_join"(ptr noundef %45, ptr noundef null), !dbg !264
-  br label %47, !dbg !265
+  %42 = load i32, ptr %6, align 4, !dbg !243
+  %43 = sext i32 %42 to i64, !dbg !245
+  %44 = getelementptr inbounds [1 x i64], ptr %2, i64 0, i64 %43, !dbg !245
+  %45 = load i64, ptr %44, align 8, !dbg !245
+  %46 = call signext i32 @pthread_join(i64 noundef %45, ptr noundef null), !dbg !246
+  br label %47, !dbg !247
 
 47:                                               ; preds = %41
-  %48 = load i32, ptr %6, align 4, !dbg !266
-  %49 = add nsw i32 %48, 1, !dbg !266
-  store i32 %49, ptr %6, align 4, !dbg !266
-  br label %38, !dbg !267, !llvm.loop !268
+  %48 = load i32, ptr %6, align 4, !dbg !248
+  %49 = add nsw i32 %48, 1, !dbg !248
+  store i32 %49, ptr %6, align 4, !dbg !248
+  br label %38, !dbg !249, !llvm.loop !250
 
 50:                                               ; preds = %38
-  store i32 0, ptr %7, align 4, !dbg !272
-  br label %51, !dbg !273
+    #dbg_declare(ptr %7, !252, !DIExpression(), !254)
+  store i32 0, ptr %7, align 4, !dbg !254
+  br label %51, !dbg !255
 
 51:                                               ; preds = %60, %50
-  %52 = load i32, ptr %7, align 4, !dbg !274
-  %53 = icmp slt i32 %52, 2, !dbg !276
-  br i1 %53, label %54, label %63, !dbg !277
+  %52 = load i32, ptr %7, align 4, !dbg !256
+  %53 = icmp slt i32 %52, 2, !dbg !258
+  br i1 %53, label %54, label %63, !dbg !259
 
 54:                                               ; preds = %51
-  %55 = load i32, ptr %7, align 4, !dbg !278
-  %56 = sext i32 %55 to i64, !dbg !280
-  %57 = getelementptr inbounds [2 x ptr], ptr %3, i64 0, i64 %56, !dbg !280
-  %58 = load ptr, ptr %57, align 8, !dbg !280
-  %59 = call i32 @"\01_pthread_join"(ptr noundef %58, ptr noundef null), !dbg !281
-  br label %60, !dbg !282
+  %55 = load i32, ptr %7, align 4, !dbg !260
+  %56 = sext i32 %55 to i64, !dbg !262
+  %57 = getelementptr inbounds [2 x i64], ptr %3, i64 0, i64 %56, !dbg !262
+  %58 = load i64, ptr %57, align 8, !dbg !262
+  %59 = call signext i32 @pthread_join(i64 noundef %58, ptr noundef null), !dbg !263
+  br label %60, !dbg !264
 
 60:                                               ; preds = %54
-  %61 = load i32, ptr %7, align 4, !dbg !283
-  %62 = add nsw i32 %61, 1, !dbg !283
-  store i32 %62, ptr %7, align 4, !dbg !283
-  br label %51, !dbg !284, !llvm.loop !285
+  %61 = load i32, ptr %7, align 4, !dbg !265
+  %62 = add nsw i32 %61, 1, !dbg !265
+  store i32 %62, ptr %7, align 4, !dbg !265
+  br label %51, !dbg !266, !llvm.loop !267
 
 63:                                               ; preds = %51
-  %64 = load ptr, ptr @stack, align 8, !dbg !287
-  %65 = icmp eq ptr %64, null, !dbg !287
-  %66 = xor i1 %65, true, !dbg !287
-  %67 = zext i1 %66 to i32, !dbg !287
-  %68 = sext i32 %67 to i64, !dbg !287
-  %69 = icmp ne i64 %68, 0, !dbg !287
-  br i1 %69, label %70, label %72, !dbg !287
+  %64 = load ptr, ptr @stack, align 8, !dbg !269
+  %65 = icmp eq ptr %64, null, !dbg !269
+  br i1 %65, label %66, label %67, !dbg !272
 
-70:                                               ; preds = %63
-  call void @__assert_rtn(ptr noundef @__func__.main, ptr noundef @.str, i32 noundef 71, ptr noundef @.str.1) #7, !dbg !287
-  unreachable, !dbg !287
+66:                                               ; preds = %63
+  br label %68, !dbg !272
 
-71:                                               ; No predecessors!
-  br label %73, !dbg !287
+67:                                               ; preds = %63
+  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef zeroext 71, ptr noundef @__PRETTY_FUNCTION__.main) #9, !dbg !269
+  unreachable, !dbg !269
 
-72:                                               ; preds = %63
-  br label %73, !dbg !287
+68:                                               ; preds = %66
+  store i32 0, ptr %1, align 4, !dbg !273
+  br label %69, !dbg !273
 
-73:                                               ; preds = %72, %71
-  store i32 0, ptr %1, align 4, !dbg !288
-  br label %74, !dbg !288
-
-74:                                               ; preds = %73, %32, %17
-  %75 = load i32, ptr %1, align 4, !dbg !289
-  ret i32 %75, !dbg !289
+69:                                               ; preds = %68, %32, %17
+  %70 = load i32, ptr %1, align 4, !dbg !274
+  ret i32 %70, !dbg !274
 }
 
-declare i32 @pthread_create(ptr noundef, ptr noundef, ptr noundef, ptr noundef) #3
+; Function Attrs: nounwind
+declare signext i32 @pthread_create(ptr noundef, ptr noundef, ptr noundef, ptr noundef) #3
 
-declare i32 @"\01_pthread_join"(ptr noundef, ptr noundef) #3
+declare signext i32 @pthread_join(i64 noundef, ptr noundef) #4
 
-; Function Attrs: cold noreturn
-declare void @__assert_rtn(ptr noundef, ptr noundef, i32 noundef, ptr noundef) #4
+; Function Attrs: cold noreturn nounwind
+declare void @__assert_fail(ptr noundef, ptr noundef, i32 noundef zeroext, ptr noundef) #5
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal ptr @ck_pr_md_load_ptr(ptr noundef %0) #0 !dbg !290 {
+; Function Attrs: noinline nounwind optnone uwtable
+define internal ptr @ck_pr_md_load_ptr(ptr noundef %0) #0 !dbg !275 {
   %2 = alloca ptr, align 8
   %3 = alloca ptr, align 8
   store ptr %0, ptr %2, align 8
-  %4 = load ptr, ptr %2, align 8, !dbg !297
-  %5 = call ptr asm sideeffect "ld $0, $1", "=r,*m,~{memory}"(ptr elementtype(i64) %4) #8, !dbg !297, !srcloc !299
-  store ptr %5, ptr %3, align 8, !dbg !297
-  %6 = load ptr, ptr %3, align 8, !dbg !297
-  ret ptr %6, !dbg !297
+    #dbg_declare(ptr %2, !281, !DIExpression(), !282)
+    #dbg_declare(ptr %3, !283, !DIExpression(), !282)
+  %4 = load ptr, ptr %2, align 8, !dbg !282
+  %5 = call ptr asm sideeffect "lwz${1:U}${1:X} $0, $1", "=r,*m,~{memory}"(ptr elementtype(i32) %4) #8, !dbg !282, !srcloc !284
+  store ptr %5, ptr %3, align 8, !dbg !282
+  %6 = load ptr, ptr %3, align 8, !dbg !282
+  ret ptr %6, !dbg !282
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_pr_fence_store() #0 !dbg !300 {
-  call void @ck_pr_fence_strict_store(), !dbg !304
-  ret void, !dbg !304
+; Function Attrs: noinline nounwind optnone uwtable
+define internal void @ck_pr_fence_store() #0 !dbg !285 {
+  call void @ck_pr_fence_strict_store(), !dbg !289
+  ret void, !dbg !289
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %0, ptr noundef %1, ptr noundef %2, ptr noundef %3) #0 !dbg !305 {
+; Function Attrs: noinline nounwind optnone uwtable
+define internal zeroext i1 @ck_pr_cas_ptr_value(ptr noundef %0, ptr noundef %1, ptr noundef %2, ptr noundef %3) #0 !dbg !290 {
   %5 = alloca ptr, align 8
   %6 = alloca ptr, align 8
   %7 = alloca ptr, align 8
   %8 = alloca ptr, align 8
   %9 = alloca ptr, align 8
   store ptr %0, ptr %5, align 8
+    #dbg_declare(ptr %5, !294, !DIExpression(), !295)
   store ptr %1, ptr %6, align 8
+    #dbg_declare(ptr %6, !296, !DIExpression(), !295)
   store ptr %2, ptr %7, align 8
+    #dbg_declare(ptr %7, !297, !DIExpression(), !295)
   store ptr %3, ptr %8, align 8
-  %10 = load ptr, ptr %5, align 8, !dbg !319
-  %11 = load ptr, ptr %7, align 8, !dbg !320
-  %12 = load ptr, ptr %6, align 8, !dbg !321
-  %13 = call ptr asm sideeffect "1:;ldarx $0, 0, $1;cmpd  0, $0, $3;bne-  2f;stdcx. $2, 0, $1;bne-  1b;2:", "=&r,r,r,r,~{memory},~{cc}"(ptr %10, ptr %11, ptr %12) #8, !dbg !322, !srcloc !323
-  store ptr %13, ptr %9, align 8, !dbg !322
-  %14 = load ptr, ptr %8, align 8, !dbg !324
-  %15 = load ptr, ptr %9, align 8, !dbg !325
-  call void @ck_pr_md_store_ptr(ptr noundef %14, ptr noundef %15), !dbg !326
-  %16 = load ptr, ptr %9, align 8, !dbg !327
-  %17 = load ptr, ptr %6, align 8, !dbg !328
-  %18 = icmp eq ptr %16, %17, !dbg !329
-  ret i1 %18, !dbg !330
+    #dbg_declare(ptr %8, !298, !DIExpression(), !295)
+    #dbg_declare(ptr %9, !299, !DIExpression(), !295)
+  %10 = load ptr, ptr %5, align 8, !dbg !295
+  %11 = load ptr, ptr %7, align 8, !dbg !295
+  %12 = load ptr, ptr %6, align 8, !dbg !295
+  %13 = call ptr asm sideeffect "1:lwarx $0, 0, $1;cmpw  0, $0, $3;bne-  2f;stwcx. $2, 0, $1;bne-  1b;2:", "=&r,r,r,r,~{memory},~{cc}"(ptr %10, ptr %11, ptr %12) #8, !dbg !295, !srcloc !300
+  store ptr %13, ptr %9, align 8, !dbg !295
+  %14 = load ptr, ptr %9, align 8, !dbg !295
+  %15 = load ptr, ptr %8, align 8, !dbg !295
+  store ptr %14, ptr %15, align 8, !dbg !295
+  %16 = load ptr, ptr %9, align 8, !dbg !295
+  %17 = load ptr, ptr %6, align 8, !dbg !295
+  %18 = icmp eq ptr %16, %17, !dbg !295
+  ret i1 %18, !dbg !295
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_pr_fence_strict_store() #0 !dbg !331 {
-  call void asm sideeffect "lwsync", "~{memory}"() #8, !dbg !332, !srcloc !333
-  ret void, !dbg !332
+; Function Attrs: noinline nounwind optnone uwtable
+define internal void @ck_pr_fence_strict_store() #0 !dbg !301 {
+  call void asm sideeffect "sync", "~{memory}"() #8, !dbg !302, !srcloc !303
+  ret void, !dbg !302
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_pr_md_store_ptr(ptr noundef %0, ptr noundef %1) #0 !dbg !334 {
-  %3 = alloca ptr, align 8
-  %4 = alloca ptr, align 8
-  store ptr %0, ptr %3, align 8
-  store ptr %1, ptr %4, align 8
-  %5 = load ptr, ptr %3, align 8, !dbg !338
-  %6 = load ptr, ptr %4, align 8, !dbg !338
-  call void asm sideeffect "std $1, $0", "=*m,r,~{memory}"(ptr elementtype(i64) %5, ptr %6) #8, !dbg !338, !srcloc !340
-  ret void, !dbg !338
+; Function Attrs: noinline nounwind optnone uwtable
+define internal void @ck_pr_fence_load() #0 !dbg !304 {
+  call void @ck_pr_fence_strict_load(), !dbg !305
+  ret void, !dbg !305
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_pr_fence_load() #0 !dbg !341 {
-  call void @ck_pr_fence_strict_load(), !dbg !342
-  ret void, !dbg !342
+; Function Attrs: noinline nounwind optnone uwtable
+define internal void @ck_pr_fence_strict_load() #0 !dbg !306 {
+  call void asm sideeffect "sync", "~{memory}"() #8, !dbg !307, !srcloc !308
+  ret void, !dbg !307
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @ck_pr_fence_strict_load() #0 !dbg !343 {
-  call void asm sideeffect "lwsync", "~{memory}"() #8, !dbg !344, !srcloc !345
-  ret void, !dbg !344
-}
-
-attributes #0 = { noinline nounwind optnone ssp uwtable(sync) "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #1 = { allocsize(0) "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #2 = { noreturn "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #3 = { "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #4 = { cold noreturn "disable-tail-calls"="true" "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #5 = { allocsize(0) }
-attributes #6 = { noreturn }
-attributes #7 = { cold noreturn }
+attributes #0 = { noinline nounwind optnone uwtable "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #1 = { nounwind allocsize(0) "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #2 = { noreturn nounwind "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #3 = { nounwind "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #4 = { "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #5 = { cold noreturn nounwind "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="ppc64le" "target-features"="+altivec,+bpermd,+crbits,+crypto,+direct-move,+extdiv,+htm,+isa-v206-instructions,+isa-v207-instructions,+power8-vector,+vsx,-aix-shared-lib-tls-model-opt,-aix-small-local-dynamic-tls,-aix-small-local-exec-tls,-isa-v30-instructions,-power9-vector,-privileged,-quadword-atomics,-rop-protect,-spe" }
+attributes #6 = { nounwind allocsize(0) }
+attributes #7 = { noreturn nounwind }
 attributes #8 = { nounwind }
+attributes #9 = { cold noreturn nounwind }
 
-!llvm.module.flags = !{!41, !42, !43, !44, !45, !46, !47}
 !llvm.dbg.cu = !{!2}
-!llvm.ident = !{!48}
+!llvm.module.flags = !{!43, !44, !45, !46, !47, !48, !49}
+!llvm.ident = !{!50}
 
 !0 = !DIGlobalVariableExpression(var: !1, expr: !DIExpression())
-!1 = distinct !DIGlobalVariable(name: "stack", scope: !2, file: !3, line: 16, type: !35, isLocal: false, isDefinition: true)
-!2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "Homebrew clang version 19.1.7", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, retainedTypes: !4, globals: !17, splitDebugInlining: false, nameTableKind: Apple, sysroot: "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk", sdk: "MacOSX15.sdk")
-!3 = !DIFile(filename: "tests/stack_empty.c", directory: "/Users/stefanodalmas/Desktop/huawei/ck", checksumkind: CSK_MD5, checksum: "7770eb9e51382a482ca395f3ea92eef9")
-!4 = !{!5, !6, !11, !16}
+!1 = distinct !DIGlobalVariable(name: "stack", scope: !2, file: !3, line: 16, type: !37, isLocal: false, isDefinition: true)
+!2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "Debian clang version 19.1.7 (3+b1)", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, retainedTypes: !4, globals: !19, splitDebugInlining: false, nameTableKind: None)
+!3 = !DIFile(filename: "benchmarks/ck/stack_empty.c", directory: "/opt/dat3m", checksumkind: CSK_MD5, checksum: "99be8c5b41f0b7504e3cdccabae5429a")
+!4 = !{!5, !6, !11, !18}
 !5 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: null, size: 64)
 !6 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !7, size: 64)
 !7 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "ck_stack_entry", file: !8, line: 35, size: 64, elements: !9)
-!8 = !DIFile(filename: "include/ck_stack.h", directory: "/Users/stefanodalmas/Desktop/huawei/ck", checksumkind: CSK_MD5, checksum: "19674f5fb31e41969a7583ca1d1160b2")
+!8 = !DIFile(filename: "ck/include/ck_stack.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "19674f5fb31e41969a7583ca1d1160b2")
 !9 = !{!10}
 !10 = !DIDerivedType(tag: DW_TAG_member, name: "next", scope: !7, file: !8, line: 36, baseType: !6, size: 64)
 !11 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !12, size: 64)
 !12 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !13)
-!13 = !DIDerivedType(tag: DW_TAG_typedef, name: "uint64_t", file: !14, line: 31, baseType: !15)
-!14 = !DIFile(filename: "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include/_types/_uint64_t.h", directory: "", checksumkind: CSK_MD5, checksum: "77fc5e91653260959605f129691cf9b1")
-!15 = !DIBasicType(name: "unsigned long long", size: 64, encoding: DW_ATE_unsigned)
-!16 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !13, size: 64)
-!17 = !{!0, !18, !25, !30}
-!18 = !DIGlobalVariableExpression(var: !19, expr: !DIExpression())
-!19 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !20, isLocal: true, isDefinition: true)
-!20 = !DICompositeType(tag: DW_TAG_array_type, baseType: !21, size: 40, elements: !23)
-!21 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !22)
-!22 = !DIBasicType(name: "char", size: 8, encoding: DW_ATE_signed_char)
-!23 = !{!24}
-!24 = !DISubrange(count: 5)
-!25 = !DIGlobalVariableExpression(var: !26, expr: !DIExpression())
-!26 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !27, isLocal: true, isDefinition: true)
-!27 = !DICompositeType(tag: DW_TAG_array_type, baseType: !22, size: 112, elements: !28)
-!28 = !{!29}
-!29 = !DISubrange(count: 14)
-!30 = !DIGlobalVariableExpression(var: !31, expr: !DIExpression())
-!31 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !32, isLocal: true, isDefinition: true)
-!32 = !DICompositeType(tag: DW_TAG_array_type, baseType: !22, size: 200, elements: !33)
-!33 = !{!34}
-!34 = !DISubrange(count: 25)
-!35 = !DIDerivedType(tag: DW_TAG_typedef, name: "ck_stack_t", file: !8, line: 44, baseType: !36)
-!36 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "ck_stack", file: !8, line: 40, size: 128, elements: !37)
-!37 = !{!38, !39}
-!38 = !DIDerivedType(tag: DW_TAG_member, name: "head", scope: !36, file: !8, line: 41, baseType: !6, size: 64)
-!39 = !DIDerivedType(tag: DW_TAG_member, name: "generation", scope: !36, file: !8, line: 42, baseType: !40, size: 64, offset: 64)
-!40 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !22, size: 64)
-!41 = !{i32 2, !"SDK Version", [2 x i32] [i32 15, i32 0]}
-!42 = !{i32 7, !"Dwarf Version", i32 5}
-!43 = !{i32 2, !"Debug Info Version", i32 3}
-!44 = !{i32 1, !"wchar_size", i32 4}
-!45 = !{i32 8, !"PIC Level", i32 2}
-!46 = !{i32 7, !"uwtable", i32 1}
-!47 = !{i32 7, !"frame-pointer", i32 1}
-!48 = !{!"Homebrew clang version 19.1.7"}
-!49 = distinct !DISubprogram(name: "pusher_fn", scope: !3, file: !3, line: 18, type: !50, scopeLine: 19, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!50 = !DISubroutineType(types: !51)
-!51 = !{!5, !5}
-!52 = !{}
-!53 = !DILocalVariable(name: "arg", arg: 1, scope: !49, file: !3, line: 18, type: !5)
-!54 = !DILocation(line: 18, column: 23, scope: !49)
-!55 = !DILocalVariable(name: "i", scope: !56, file: !3, line: 20, type: !57)
-!56 = distinct !DILexicalBlock(scope: !49, file: !3, line: 20, column: 5)
-!57 = !DIBasicType(name: "int", size: 32, encoding: DW_ATE_signed)
-!58 = !DILocation(line: 20, column: 14, scope: !56)
-!59 = !DILocation(line: 20, column: 10, scope: !56)
-!60 = !DILocation(line: 20, column: 21, scope: !61)
-!61 = distinct !DILexicalBlock(scope: !56, file: !3, line: 20, column: 5)
-!62 = !DILocation(line: 20, column: 23, scope: !61)
-!63 = !DILocation(line: 20, column: 5, scope: !56)
-!64 = !DILocalVariable(name: "entry", scope: !65, file: !3, line: 22, type: !66)
-!65 = distinct !DILexicalBlock(scope: !61, file: !3, line: 21, column: 5)
-!66 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !67, size: 64)
-!67 = !DIDerivedType(tag: DW_TAG_typedef, name: "ck_stack_entry_t", file: !8, line: 38, baseType: !7)
-!68 = !DILocation(line: 22, column: 27, scope: !65)
-!69 = !DILocation(line: 22, column: 35, scope: !65)
-!70 = !DILocation(line: 23, column: 14, scope: !71)
-!71 = distinct !DILexicalBlock(scope: !65, file: !3, line: 23, column: 13)
-!72 = !DILocation(line: 23, column: 13, scope: !65)
-!73 = !DILocation(line: 25, column: 13, scope: !74)
-!74 = distinct !DILexicalBlock(scope: !71, file: !3, line: 24, column: 9)
-!75 = !DILocation(line: 27, column: 36, scope: !65)
-!76 = !DILocation(line: 27, column: 9, scope: !65)
-!77 = !DILocation(line: 28, column: 5, scope: !65)
-!78 = !DILocation(line: 20, column: 39, scope: !61)
-!79 = !DILocation(line: 20, column: 5, scope: !61)
-!80 = distinct !{!80, !63, !81, !82}
-!81 = !DILocation(line: 28, column: 5, scope: !56)
-!82 = !{!"llvm.loop.mustprogress"}
-!83 = !DILocation(line: 29, column: 5, scope: !49)
-!84 = distinct !DISubprogram(name: "ck_stack_push_upmc", scope: !8, file: !8, line: 54, type: !85, scopeLine: 55, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!85 = !DISubroutineType(types: !86)
-!86 = !{null, !87, !6}
-!87 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !36, size: 64)
-!88 = !DILocalVariable(name: "target", arg: 1, scope: !84, file: !8, line: 54, type: !87)
-!89 = !DILocation(line: 54, column: 37, scope: !84)
-!90 = !DILocalVariable(name: "entry", arg: 2, scope: !84, file: !8, line: 54, type: !6)
-!91 = !DILocation(line: 54, column: 68, scope: !84)
-!92 = !DILocalVariable(name: "stack", scope: !84, file: !8, line: 56, type: !6)
-!93 = !DILocation(line: 56, column: 25, scope: !84)
-!94 = !DILocation(line: 58, column: 10, scope: !84)
-!95 = !DILocation(line: 58, column: 8, scope: !84)
-!96 = !DILocation(line: 59, column: 16, scope: !84)
-!97 = !DILocation(line: 59, column: 2, scope: !84)
-!98 = !DILocation(line: 59, column: 9, scope: !84)
-!99 = !DILocation(line: 59, column: 14, scope: !84)
-!100 = !DILocation(line: 60, column: 2, scope: !84)
-!101 = !DILocation(line: 62, column: 2, scope: !84)
-!102 = !DILocation(line: 62, column: 30, scope: !84)
-!103 = !DILocation(line: 62, column: 38, scope: !84)
-!104 = !DILocation(line: 62, column: 44, scope: !84)
-!105 = !DILocation(line: 62, column: 51, scope: !84)
-!106 = !DILocation(line: 62, column: 9, scope: !84)
-!107 = !DILocation(line: 62, column: 66, scope: !84)
-!108 = !DILocation(line: 63, column: 17, scope: !109)
-!109 = distinct !DILexicalBlock(scope: !84, file: !8, line: 62, column: 76)
-!110 = !DILocation(line: 63, column: 3, scope: !109)
-!111 = !DILocation(line: 63, column: 10, scope: !109)
-!112 = !DILocation(line: 63, column: 15, scope: !109)
-!113 = !DILocation(line: 64, column: 3, scope: !109)
-!114 = distinct !{!114, !101, !115, !82}
-!115 = !DILocation(line: 65, column: 2, scope: !84)
-!116 = !DILocation(line: 67, column: 2, scope: !84)
-!117 = distinct !DISubprogram(name: "popper_fn", scope: !3, file: !3, line: 32, type: !50, scopeLine: 33, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!118 = !DILocalVariable(name: "arg", arg: 1, scope: !117, file: !3, line: 32, type: !5)
-!119 = !DILocation(line: 32, column: 23, scope: !117)
-!120 = !DILocalVariable(name: "entry", scope: !117, file: !3, line: 34, type: !66)
-!121 = !DILocation(line: 34, column: 23, scope: !117)
-!122 = !DILocation(line: 35, column: 5, scope: !117)
-!123 = !DILocation(line: 35, column: 20, scope: !117)
-!124 = !DILocation(line: 35, column: 18, scope: !117)
-!125 = !DILocation(line: 35, column: 47, scope: !117)
-!126 = distinct !{!126, !122, !127, !82}
-!127 = !DILocation(line: 35, column: 55, scope: !117)
-!128 = !DILocation(line: 36, column: 10, scope: !117)
-!129 = !DILocation(line: 36, column: 5, scope: !117)
-!130 = !DILocation(line: 37, column: 5, scope: !117)
-!131 = distinct !DISubprogram(name: "ck_stack_pop_upmc", scope: !8, file: !8, line: 96, type: !132, scopeLine: 97, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!132 = !DISubroutineType(types: !133)
-!133 = !{!6, !87}
-!134 = !DILocalVariable(name: "target", arg: 1, scope: !131, file: !8, line: 96, type: !87)
-!135 = !DILocation(line: 96, column: 36, scope: !131)
-!136 = !DILocalVariable(name: "entry", scope: !131, file: !8, line: 98, type: !6)
-!137 = !DILocation(line: 98, column: 25, scope: !131)
-!138 = !DILocalVariable(name: "next", scope: !131, file: !8, line: 98, type: !6)
-!139 = !DILocation(line: 98, column: 33, scope: !131)
-!140 = !DILocation(line: 100, column: 10, scope: !131)
-!141 = !DILocation(line: 100, column: 8, scope: !131)
-!142 = !DILocation(line: 101, column: 6, scope: !143)
-!143 = distinct !DILexicalBlock(scope: !131, file: !8, line: 101, column: 6)
-!144 = !DILocation(line: 101, column: 12, scope: !143)
-!145 = !DILocation(line: 101, column: 6, scope: !131)
-!146 = !DILocation(line: 102, column: 3, scope: !143)
-!147 = !DILocation(line: 104, column: 2, scope: !131)
-!148 = !DILocation(line: 105, column: 9, scope: !131)
-!149 = !DILocation(line: 105, column: 16, scope: !131)
-!150 = !DILocation(line: 105, column: 7, scope: !131)
-!151 = !DILocation(line: 106, column: 2, scope: !131)
-!152 = !DILocation(line: 106, column: 30, scope: !131)
-!153 = !DILocation(line: 106, column: 38, scope: !131)
-!154 = !DILocation(line: 106, column: 44, scope: !131)
-!155 = !DILocation(line: 106, column: 51, scope: !131)
-!156 = !DILocation(line: 106, column: 9, scope: !131)
-!157 = !DILocation(line: 106, column: 65, scope: !131)
-!158 = !DILocation(line: 107, column: 7, scope: !159)
-!159 = distinct !DILexicalBlock(scope: !160, file: !8, line: 107, column: 7)
-!160 = distinct !DILexicalBlock(scope: !131, file: !8, line: 106, column: 75)
-!161 = !DILocation(line: 107, column: 13, scope: !159)
-!162 = !DILocation(line: 107, column: 7, scope: !160)
-!163 = !DILocation(line: 108, column: 4, scope: !159)
-!164 = !DILocation(line: 110, column: 3, scope: !160)
-!165 = !DILocation(line: 111, column: 10, scope: !160)
-!166 = !DILocation(line: 111, column: 17, scope: !160)
-!167 = !DILocation(line: 111, column: 8, scope: !160)
-!168 = distinct !{!168, !151, !169, !82}
-!169 = !DILocation(line: 112, column: 2, scope: !131)
-!170 = !DILocation(line: 114, column: 9, scope: !131)
-!171 = !DILocation(line: 114, column: 2, scope: !131)
-!172 = !DILocation(line: 115, column: 1, scope: !131)
-!173 = distinct !DISubprogram(name: "main", scope: !3, file: !3, line: 40, type: !174, scopeLine: 41, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!174 = !DISubroutineType(types: !175)
-!175 = !{!57}
-!176 = !DILocalVariable(name: "pushers", scope: !173, file: !3, line: 42, type: !177)
-!177 = !DICompositeType(tag: DW_TAG_array_type, baseType: !178, size: 64, elements: !201)
-!178 = !DIDerivedType(tag: DW_TAG_typedef, name: "pthread_t", file: !179, line: 31, baseType: !180)
-!179 = !DIFile(filename: "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include/sys/_pthread/_pthread_t.h", directory: "", checksumkind: CSK_MD5, checksum: "086fc6d7dc3c67fdb87e7376555dcfd7")
-!180 = !DIDerivedType(tag: DW_TAG_typedef, name: "__darwin_pthread_t", file: !181, line: 118, baseType: !182)
-!181 = !DIFile(filename: "/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk/usr/include/sys/_pthread/_pthread_types.h", directory: "", checksumkind: CSK_MD5, checksum: "4e2ea0e1af95894da0a6030a21a8ebee")
-!182 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !183, size: 64)
-!183 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "_opaque_pthread_t", file: !181, line: 103, size: 65536, elements: !184)
-!184 = !{!185, !187, !197}
-!185 = !DIDerivedType(tag: DW_TAG_member, name: "__sig", scope: !183, file: !181, line: 104, baseType: !186, size: 64)
-!186 = !DIBasicType(name: "long", size: 64, encoding: DW_ATE_signed)
-!187 = !DIDerivedType(tag: DW_TAG_member, name: "__cleanup_stack", scope: !183, file: !181, line: 105, baseType: !188, size: 64, offset: 64)
-!188 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !189, size: 64)
-!189 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "__darwin_pthread_handler_rec", file: !181, line: 57, size: 192, elements: !190)
-!190 = !{!191, !195, !196}
-!191 = !DIDerivedType(tag: DW_TAG_member, name: "__routine", scope: !189, file: !181, line: 58, baseType: !192, size: 64)
-!192 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !193, size: 64)
-!193 = !DISubroutineType(types: !194)
-!194 = !{null, !5}
-!195 = !DIDerivedType(tag: DW_TAG_member, name: "__arg", scope: !189, file: !181, line: 59, baseType: !5, size: 64, offset: 64)
-!196 = !DIDerivedType(tag: DW_TAG_member, name: "__next", scope: !189, file: !181, line: 60, baseType: !188, size: 64, offset: 128)
-!197 = !DIDerivedType(tag: DW_TAG_member, name: "__opaque", scope: !183, file: !181, line: 106, baseType: !198, size: 65408, offset: 128)
-!198 = !DICompositeType(tag: DW_TAG_array_type, baseType: !22, size: 65408, elements: !199)
-!199 = !{!200}
-!200 = !DISubrange(count: 8176)
-!201 = !{!202}
-!202 = !DISubrange(count: 1)
-!203 = !DILocation(line: 42, column: 15, scope: !173)
-!204 = !DILocalVariable(name: "poppers", scope: !173, file: !3, line: 43, type: !205)
-!205 = !DICompositeType(tag: DW_TAG_array_type, baseType: !178, size: 128, elements: !206)
-!206 = !{!207}
-!207 = !DISubrange(count: 2)
-!208 = !DILocation(line: 43, column: 15, scope: !173)
-!209 = !DILocalVariable(name: "i", scope: !210, file: !3, line: 45, type: !57)
-!210 = distinct !DILexicalBlock(scope: !173, file: !3, line: 45, column: 5)
-!211 = !DILocation(line: 45, column: 14, scope: !210)
-!212 = !DILocation(line: 45, column: 10, scope: !210)
-!213 = !DILocation(line: 45, column: 21, scope: !214)
-!214 = distinct !DILexicalBlock(scope: !210, file: !3, line: 45, column: 5)
-!215 = !DILocation(line: 45, column: 23, scope: !214)
-!216 = !DILocation(line: 45, column: 5, scope: !210)
-!217 = !DILocation(line: 47, column: 37, scope: !218)
-!218 = distinct !DILexicalBlock(scope: !219, file: !3, line: 47, column: 13)
-!219 = distinct !DILexicalBlock(scope: !214, file: !3, line: 46, column: 5)
-!220 = !DILocation(line: 47, column: 29, scope: !218)
-!221 = !DILocation(line: 47, column: 13, scope: !218)
-!222 = !DILocation(line: 47, column: 64, scope: !218)
-!223 = !DILocation(line: 47, column: 13, scope: !219)
-!224 = !DILocation(line: 49, column: 13, scope: !225)
-!225 = distinct !DILexicalBlock(scope: !218, file: !3, line: 48, column: 9)
-!226 = !DILocation(line: 51, column: 5, scope: !219)
-!227 = !DILocation(line: 45, column: 39, scope: !214)
-!228 = !DILocation(line: 45, column: 5, scope: !214)
-!229 = distinct !{!229, !216, !230, !82}
-!230 = !DILocation(line: 51, column: 5, scope: !210)
-!231 = !DILocalVariable(name: "i", scope: !232, file: !3, line: 53, type: !57)
-!232 = distinct !DILexicalBlock(scope: !173, file: !3, line: 53, column: 5)
-!233 = !DILocation(line: 53, column: 14, scope: !232)
-!234 = !DILocation(line: 53, column: 10, scope: !232)
-!235 = !DILocation(line: 53, column: 21, scope: !236)
-!236 = distinct !DILexicalBlock(scope: !232, file: !3, line: 53, column: 5)
-!237 = !DILocation(line: 53, column: 23, scope: !236)
-!238 = !DILocation(line: 53, column: 5, scope: !232)
-!239 = !DILocation(line: 55, column: 37, scope: !240)
-!240 = distinct !DILexicalBlock(scope: !241, file: !3, line: 55, column: 13)
-!241 = distinct !DILexicalBlock(scope: !236, file: !3, line: 54, column: 5)
-!242 = !DILocation(line: 55, column: 29, scope: !240)
-!243 = !DILocation(line: 55, column: 13, scope: !240)
-!244 = !DILocation(line: 55, column: 64, scope: !240)
-!245 = !DILocation(line: 55, column: 13, scope: !241)
-!246 = !DILocation(line: 57, column: 13, scope: !247)
-!247 = distinct !DILexicalBlock(scope: !240, file: !3, line: 56, column: 9)
-!248 = !DILocation(line: 59, column: 5, scope: !241)
-!249 = !DILocation(line: 53, column: 39, scope: !236)
-!250 = !DILocation(line: 53, column: 5, scope: !236)
-!251 = distinct !{!251, !238, !252, !82}
-!252 = !DILocation(line: 59, column: 5, scope: !232)
-!253 = !DILocalVariable(name: "i", scope: !254, file: !3, line: 61, type: !57)
-!254 = distinct !DILexicalBlock(scope: !173, file: !3, line: 61, column: 5)
-!255 = !DILocation(line: 61, column: 14, scope: !254)
-!256 = !DILocation(line: 61, column: 10, scope: !254)
-!257 = !DILocation(line: 61, column: 21, scope: !258)
-!258 = distinct !DILexicalBlock(scope: !254, file: !3, line: 61, column: 5)
-!259 = !DILocation(line: 61, column: 23, scope: !258)
-!260 = !DILocation(line: 61, column: 5, scope: !254)
-!261 = !DILocation(line: 63, column: 30, scope: !262)
-!262 = distinct !DILexicalBlock(scope: !258, file: !3, line: 62, column: 5)
-!263 = !DILocation(line: 63, column: 22, scope: !262)
-!264 = !DILocation(line: 63, column: 9, scope: !262)
-!265 = !DILocation(line: 64, column: 5, scope: !262)
-!266 = !DILocation(line: 61, column: 39, scope: !258)
-!267 = !DILocation(line: 61, column: 5, scope: !258)
-!268 = distinct !{!268, !260, !269, !82}
-!269 = !DILocation(line: 64, column: 5, scope: !254)
-!270 = !DILocalVariable(name: "i", scope: !271, file: !3, line: 66, type: !57)
-!271 = distinct !DILexicalBlock(scope: !173, file: !3, line: 66, column: 5)
-!272 = !DILocation(line: 66, column: 14, scope: !271)
-!273 = !DILocation(line: 66, column: 10, scope: !271)
-!274 = !DILocation(line: 66, column: 21, scope: !275)
-!275 = distinct !DILexicalBlock(scope: !271, file: !3, line: 66, column: 5)
-!276 = !DILocation(line: 66, column: 23, scope: !275)
-!277 = !DILocation(line: 66, column: 5, scope: !271)
-!278 = !DILocation(line: 68, column: 30, scope: !279)
-!279 = distinct !DILexicalBlock(scope: !275, file: !3, line: 67, column: 5)
-!280 = !DILocation(line: 68, column: 22, scope: !279)
-!281 = !DILocation(line: 68, column: 9, scope: !279)
-!282 = !DILocation(line: 69, column: 5, scope: !279)
-!283 = !DILocation(line: 66, column: 39, scope: !275)
-!284 = !DILocation(line: 66, column: 5, scope: !275)
-!285 = distinct !{!285, !277, !286, !82}
-!286 = !DILocation(line: 69, column: 5, scope: !271)
-!287 = !DILocation(line: 71, column: 5, scope: !173)
-!288 = !DILocation(line: 73, column: 5, scope: !173)
-!289 = !DILocation(line: 74, column: 1, scope: !173)
-!290 = distinct !DISubprogram(name: "ck_pr_md_load_ptr", scope: !291, file: !291, line: 105, type: !292, scopeLine: 105, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!291 = !DIFile(filename: "include/gcc/ppc64/ck_pr.h", directory: "/Users/stefanodalmas/Desktop/huawei/ck", checksumkind: CSK_MD5, checksum: "1c5aecf7376064f28c732d8a93471464")
-!292 = !DISubroutineType(types: !293)
-!293 = !{!5, !294}
-!294 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !295, size: 64)
-!295 = !DIDerivedType(tag: DW_TAG_const_type, baseType: null)
-!296 = !DILocalVariable(name: "target", arg: 1, scope: !290, file: !291, line: 105, type: !294)
-!297 = !DILocation(line: 105, column: 1, scope: !290)
-!298 = !DILocalVariable(name: "r", scope: !290, file: !291, line: 105, type: !5)
-!299 = !{i64 2148651871}
-!300 = distinct !DISubprogram(name: "ck_pr_fence_store", scope: !301, file: !301, line: 113, type: !302, scopeLine: 113, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!301 = !DIFile(filename: "include/ck_pr.h", directory: "/Users/stefanodalmas/Desktop/huawei/ck", checksumkind: CSK_MD5, checksum: "cffbc3bc631aa31cdde49d8ca6470a32")
-!302 = !DISubroutineType(types: !303)
-!303 = !{null}
-!304 = !DILocation(line: 113, column: 1, scope: !300)
-!305 = distinct !DISubprogram(name: "ck_pr_cas_ptr_value", scope: !291, file: !291, line: 177, type: !306, scopeLine: 178, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!306 = !DISubroutineType(types: !307)
-!307 = !{!308, !5, !5, !5, !5}
-!308 = !DIBasicType(name: "_Bool", size: 8, encoding: DW_ATE_boolean)
-!309 = !DILocalVariable(name: "target", arg: 1, scope: !305, file: !291, line: 177, type: !5)
-!310 = !DILocation(line: 177, column: 27, scope: !305)
-!311 = !DILocalVariable(name: "compare", arg: 2, scope: !305, file: !291, line: 177, type: !5)
-!312 = !DILocation(line: 177, column: 41, scope: !305)
-!313 = !DILocalVariable(name: "set", arg: 3, scope: !305, file: !291, line: 177, type: !5)
-!314 = !DILocation(line: 177, column: 56, scope: !305)
-!315 = !DILocalVariable(name: "value", arg: 4, scope: !305, file: !291, line: 177, type: !5)
-!316 = !DILocation(line: 177, column: 67, scope: !305)
-!317 = !DILocalVariable(name: "previous", scope: !305, file: !291, line: 179, type: !5)
-!318 = !DILocation(line: 179, column: 8, scope: !305)
-!319 = !DILocation(line: 189, column: 42, scope: !305)
-!320 = !DILocation(line: 190, column: 14, scope: !305)
-!321 = !DILocation(line: 191, column: 42, scope: !305)
-!322 = !DILocation(line: 181, column: 9, scope: !305)
-!323 = !{i64 1155983}
-!324 = !DILocation(line: 194, column: 28, scope: !305)
-!325 = !DILocation(line: 194, column: 35, scope: !305)
-!326 = !DILocation(line: 194, column: 9, scope: !305)
-!327 = !DILocation(line: 195, column: 17, scope: !305)
-!328 = !DILocation(line: 195, column: 29, scope: !305)
-!329 = !DILocation(line: 195, column: 26, scope: !305)
-!330 = !DILocation(line: 195, column: 9, scope: !305)
-!331 = distinct !DISubprogram(name: "ck_pr_fence_strict_store", scope: !291, file: !291, line: 80, type: !302, scopeLine: 80, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!332 = !DILocation(line: 80, column: 1, scope: !331)
-!333 = !{i64 2148649741}
-!334 = distinct !DISubprogram(name: "ck_pr_md_store_ptr", scope: !291, file: !291, line: 135, type: !335, scopeLine: 135, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !52)
-!335 = !DISubroutineType(types: !336)
-!336 = !{null, !5, !294}
-!337 = !DILocalVariable(name: "target", arg: 1, scope: !334, file: !291, line: 135, type: !5)
-!338 = !DILocation(line: 135, column: 1, scope: !334)
-!339 = !DILocalVariable(name: "v", arg: 2, scope: !334, file: !291, line: 135, type: !294)
-!340 = !{i64 2148655703}
-!341 = distinct !DISubprogram(name: "ck_pr_fence_load", scope: !301, file: !301, line: 112, type: !302, scopeLine: 112, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!342 = !DILocation(line: 112, column: 1, scope: !341)
-!343 = distinct !DISubprogram(name: "ck_pr_fence_strict_load", scope: !291, file: !291, line: 82, type: !302, scopeLine: 82, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!344 = !DILocation(line: 82, column: 1, scope: !343)
-!345 = !{i64 2148650142}
+!13 = !DIDerivedType(tag: DW_TAG_typedef, name: "uint32_t", file: !14, line: 26, baseType: !15)
+!14 = !DIFile(filename: "/usr/powerpc64le-linux-gnu/include/bits/stdint-uintn.h", directory: "", checksumkind: CSK_MD5, checksum: "006a4d9ce94ea5734db820ef3fdd4790")
+!15 = !DIDerivedType(tag: DW_TAG_typedef, name: "__uint32_t", file: !16, line: 42, baseType: !17)
+!16 = !DIFile(filename: "/usr/powerpc64le-linux-gnu/include/bits/types.h", directory: "", checksumkind: CSK_MD5, checksum: "0737a53e1b85eab0e0ba9675962d13f4")
+!17 = !DIBasicType(name: "unsigned int", size: 32, encoding: DW_ATE_unsigned)
+!18 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !5, size: 64)
+!19 = !{!0, !20, !26, !31}
+!20 = !DIGlobalVariableExpression(var: !21, expr: !DIExpression())
+!21 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !22, isLocal: true, isDefinition: true)
+!22 = !DICompositeType(tag: DW_TAG_array_type, baseType: !23, size: 200, elements: !24)
+!23 = !DIBasicType(name: "char", size: 8, encoding: DW_ATE_unsigned_char)
+!24 = !{!25}
+!25 = !DISubrange(count: 25)
+!26 = !DIGlobalVariableExpression(var: !27, expr: !DIExpression())
+!27 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !28, isLocal: true, isDefinition: true)
+!28 = !DICompositeType(tag: DW_TAG_array_type, baseType: !23, size: 224, elements: !29)
+!29 = !{!30}
+!30 = !DISubrange(count: 28)
+!31 = !DIGlobalVariableExpression(var: !32, expr: !DIExpression())
+!32 = distinct !DIGlobalVariable(scope: null, file: !3, line: 71, type: !33, isLocal: true, isDefinition: true)
+!33 = !DICompositeType(tag: DW_TAG_array_type, baseType: !34, size: 120, elements: !35)
+!34 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !23)
+!35 = !{!36}
+!36 = !DISubrange(count: 15)
+!37 = !DIDerivedType(tag: DW_TAG_typedef, name: "ck_stack_t", file: !8, line: 44, baseType: !38)
+!38 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "ck_stack", file: !8, line: 40, size: 128, elements: !39)
+!39 = !{!40, !41}
+!40 = !DIDerivedType(tag: DW_TAG_member, name: "head", scope: !38, file: !8, line: 41, baseType: !6, size: 64)
+!41 = !DIDerivedType(tag: DW_TAG_member, name: "generation", scope: !38, file: !8, line: 42, baseType: !42, size: 64, offset: 64)
+!42 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !23, size: 64)
+!43 = !{i32 7, !"Dwarf Version", i32 5}
+!44 = !{i32 2, !"Debug Info Version", i32 3}
+!45 = !{i32 1, !"wchar_size", i32 4}
+!46 = !{i32 8, !"PIC Level", i32 2}
+!47 = !{i32 7, !"PIE Level", i32 2}
+!48 = !{i32 7, !"uwtable", i32 2}
+!49 = !{i32 7, !"frame-pointer", i32 2}
+!50 = !{!"Debian clang version 19.1.7 (3+b1)"}
+!51 = distinct !DISubprogram(name: "pusher_fn", scope: !3, file: !3, line: 18, type: !52, scopeLine: 19, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!52 = !DISubroutineType(types: !53)
+!53 = !{!5, !5}
+!54 = !{}
+!55 = !DILocalVariable(name: "arg", arg: 1, scope: !51, file: !3, line: 18, type: !5)
+!56 = !DILocation(line: 18, column: 23, scope: !51)
+!57 = !DILocalVariable(name: "i", scope: !58, file: !3, line: 20, type: !59)
+!58 = distinct !DILexicalBlock(scope: !51, file: !3, line: 20, column: 5)
+!59 = !DIBasicType(name: "int", size: 32, encoding: DW_ATE_signed)
+!60 = !DILocation(line: 20, column: 14, scope: !58)
+!61 = !DILocation(line: 20, column: 10, scope: !58)
+!62 = !DILocation(line: 20, column: 21, scope: !63)
+!63 = distinct !DILexicalBlock(scope: !58, file: !3, line: 20, column: 5)
+!64 = !DILocation(line: 20, column: 23, scope: !63)
+!65 = !DILocation(line: 20, column: 5, scope: !58)
+!66 = !DILocalVariable(name: "entry", scope: !67, file: !3, line: 22, type: !68)
+!67 = distinct !DILexicalBlock(scope: !63, file: !3, line: 21, column: 5)
+!68 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !69, size: 64)
+!69 = !DIDerivedType(tag: DW_TAG_typedef, name: "ck_stack_entry_t", file: !8, line: 38, baseType: !7)
+!70 = !DILocation(line: 22, column: 27, scope: !67)
+!71 = !DILocation(line: 22, column: 35, scope: !67)
+!72 = !DILocation(line: 23, column: 14, scope: !73)
+!73 = distinct !DILexicalBlock(scope: !67, file: !3, line: 23, column: 13)
+!74 = !DILocation(line: 23, column: 13, scope: !67)
+!75 = !DILocation(line: 25, column: 13, scope: !76)
+!76 = distinct !DILexicalBlock(scope: !73, file: !3, line: 24, column: 9)
+!77 = !DILocation(line: 27, column: 36, scope: !67)
+!78 = !DILocation(line: 27, column: 9, scope: !67)
+!79 = !DILocation(line: 28, column: 5, scope: !67)
+!80 = !DILocation(line: 20, column: 39, scope: !63)
+!81 = !DILocation(line: 20, column: 5, scope: !63)
+!82 = distinct !{!82, !65, !83, !84}
+!83 = !DILocation(line: 28, column: 5, scope: !58)
+!84 = !{!"llvm.loop.mustprogress"}
+!85 = !DILocation(line: 29, column: 5, scope: !51)
+!86 = distinct !DISubprogram(name: "ck_stack_push_upmc", scope: !8, file: !8, line: 54, type: !87, scopeLine: 55, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!87 = !DISubroutineType(types: !88)
+!88 = !{null, !89, !6}
+!89 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !38, size: 64)
+!90 = !DILocalVariable(name: "target", arg: 1, scope: !86, file: !8, line: 54, type: !89)
+!91 = !DILocation(line: 54, column: 37, scope: !86)
+!92 = !DILocalVariable(name: "entry", arg: 2, scope: !86, file: !8, line: 54, type: !6)
+!93 = !DILocation(line: 54, column: 68, scope: !86)
+!94 = !DILocalVariable(name: "stack", scope: !86, file: !8, line: 56, type: !6)
+!95 = !DILocation(line: 56, column: 25, scope: !86)
+!96 = !DILocation(line: 58, column: 10, scope: !86)
+!97 = !DILocation(line: 58, column: 8, scope: !86)
+!98 = !DILocation(line: 59, column: 16, scope: !86)
+!99 = !DILocation(line: 59, column: 2, scope: !86)
+!100 = !DILocation(line: 59, column: 9, scope: !86)
+!101 = !DILocation(line: 59, column: 14, scope: !86)
+!102 = !DILocation(line: 60, column: 2, scope: !86)
+!103 = !DILocation(line: 62, column: 2, scope: !86)
+!104 = !DILocation(line: 62, column: 30, scope: !86)
+!105 = !DILocation(line: 62, column: 38, scope: !86)
+!106 = !DILocation(line: 62, column: 44, scope: !86)
+!107 = !DILocation(line: 62, column: 51, scope: !86)
+!108 = !DILocation(line: 62, column: 9, scope: !86)
+!109 = !DILocation(line: 62, column: 66, scope: !86)
+!110 = !DILocation(line: 63, column: 17, scope: !111)
+!111 = distinct !DILexicalBlock(scope: !86, file: !8, line: 62, column: 76)
+!112 = !DILocation(line: 63, column: 3, scope: !111)
+!113 = !DILocation(line: 63, column: 10, scope: !111)
+!114 = !DILocation(line: 63, column: 15, scope: !111)
+!115 = !DILocation(line: 64, column: 3, scope: !111)
+!116 = distinct !{!116, !103, !117, !84}
+!117 = !DILocation(line: 65, column: 2, scope: !86)
+!118 = !DILocation(line: 67, column: 2, scope: !86)
+!119 = distinct !DISubprogram(name: "popper_fn", scope: !3, file: !3, line: 32, type: !52, scopeLine: 33, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!120 = !DILocalVariable(name: "arg", arg: 1, scope: !119, file: !3, line: 32, type: !5)
+!121 = !DILocation(line: 32, column: 23, scope: !119)
+!122 = !DILocalVariable(name: "entry", scope: !119, file: !3, line: 34, type: !68)
+!123 = !DILocation(line: 34, column: 23, scope: !119)
+!124 = !DILocation(line: 35, column: 5, scope: !119)
+!125 = !DILocation(line: 35, column: 20, scope: !119)
+!126 = !DILocation(line: 35, column: 18, scope: !119)
+!127 = !DILocation(line: 35, column: 47, scope: !119)
+!128 = distinct !{!128, !124, !129, !84}
+!129 = !DILocation(line: 35, column: 55, scope: !119)
+!130 = !DILocation(line: 36, column: 10, scope: !119)
+!131 = !DILocation(line: 36, column: 5, scope: !119)
+!132 = !DILocation(line: 37, column: 5, scope: !119)
+!133 = distinct !DISubprogram(name: "ck_stack_pop_upmc", scope: !8, file: !8, line: 96, type: !134, scopeLine: 97, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!134 = !DISubroutineType(types: !135)
+!135 = !{!6, !89}
+!136 = !DILocalVariable(name: "target", arg: 1, scope: !133, file: !8, line: 96, type: !89)
+!137 = !DILocation(line: 96, column: 36, scope: !133)
+!138 = !DILocalVariable(name: "entry", scope: !133, file: !8, line: 98, type: !6)
+!139 = !DILocation(line: 98, column: 25, scope: !133)
+!140 = !DILocalVariable(name: "next", scope: !133, file: !8, line: 98, type: !6)
+!141 = !DILocation(line: 98, column: 33, scope: !133)
+!142 = !DILocation(line: 100, column: 10, scope: !133)
+!143 = !DILocation(line: 100, column: 8, scope: !133)
+!144 = !DILocation(line: 101, column: 6, scope: !145)
+!145 = distinct !DILexicalBlock(scope: !133, file: !8, line: 101, column: 6)
+!146 = !DILocation(line: 101, column: 12, scope: !145)
+!147 = !DILocation(line: 101, column: 6, scope: !133)
+!148 = !DILocation(line: 102, column: 3, scope: !145)
+!149 = !DILocation(line: 104, column: 2, scope: !133)
+!150 = !DILocation(line: 105, column: 9, scope: !133)
+!151 = !DILocation(line: 105, column: 16, scope: !133)
+!152 = !DILocation(line: 105, column: 7, scope: !133)
+!153 = !DILocation(line: 106, column: 2, scope: !133)
+!154 = !DILocation(line: 106, column: 30, scope: !133)
+!155 = !DILocation(line: 106, column: 38, scope: !133)
+!156 = !DILocation(line: 106, column: 44, scope: !133)
+!157 = !DILocation(line: 106, column: 51, scope: !133)
+!158 = !DILocation(line: 106, column: 9, scope: !133)
+!159 = !DILocation(line: 106, column: 65, scope: !133)
+!160 = !DILocation(line: 107, column: 7, scope: !161)
+!161 = distinct !DILexicalBlock(scope: !162, file: !8, line: 107, column: 7)
+!162 = distinct !DILexicalBlock(scope: !133, file: !8, line: 106, column: 75)
+!163 = !DILocation(line: 107, column: 13, scope: !161)
+!164 = !DILocation(line: 107, column: 7, scope: !162)
+!165 = !DILocation(line: 108, column: 4, scope: !161)
+!166 = !DILocation(line: 110, column: 3, scope: !162)
+!167 = !DILocation(line: 111, column: 10, scope: !162)
+!168 = !DILocation(line: 111, column: 17, scope: !162)
+!169 = !DILocation(line: 111, column: 8, scope: !162)
+!170 = distinct !{!170, !153, !171, !84}
+!171 = !DILocation(line: 112, column: 2, scope: !133)
+!172 = !DILocation(line: 114, column: 9, scope: !133)
+!173 = !DILocation(line: 114, column: 2, scope: !133)
+!174 = !DILocation(line: 115, column: 1, scope: !133)
+!175 = distinct !DISubprogram(name: "main", scope: !3, file: !3, line: 40, type: !176, scopeLine: 41, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!176 = !DISubroutineType(types: !177)
+!177 = !{!59}
+!178 = !DILocalVariable(name: "pushers", scope: !175, file: !3, line: 42, type: !179)
+!179 = !DICompositeType(tag: DW_TAG_array_type, baseType: !180, size: 64, elements: !183)
+!180 = !DIDerivedType(tag: DW_TAG_typedef, name: "pthread_t", file: !181, line: 27, baseType: !182)
+!181 = !DIFile(filename: "/usr/powerpc64le-linux-gnu/include/bits/pthreadtypes.h", directory: "", checksumkind: CSK_MD5, checksum: "8e06fe5d0f3f3d4ee6a7a8929dd2b809")
+!182 = !DIBasicType(name: "unsigned long", size: 64, encoding: DW_ATE_unsigned)
+!183 = !{!184}
+!184 = !DISubrange(count: 1)
+!185 = !DILocation(line: 42, column: 15, scope: !175)
+!186 = !DILocalVariable(name: "poppers", scope: !175, file: !3, line: 43, type: !187)
+!187 = !DICompositeType(tag: DW_TAG_array_type, baseType: !180, size: 128, elements: !188)
+!188 = !{!189}
+!189 = !DISubrange(count: 2)
+!190 = !DILocation(line: 43, column: 15, scope: !175)
+!191 = !DILocalVariable(name: "i", scope: !192, file: !3, line: 45, type: !59)
+!192 = distinct !DILexicalBlock(scope: !175, file: !3, line: 45, column: 5)
+!193 = !DILocation(line: 45, column: 14, scope: !192)
+!194 = !DILocation(line: 45, column: 10, scope: !192)
+!195 = !DILocation(line: 45, column: 21, scope: !196)
+!196 = distinct !DILexicalBlock(scope: !192, file: !3, line: 45, column: 5)
+!197 = !DILocation(line: 45, column: 23, scope: !196)
+!198 = !DILocation(line: 45, column: 5, scope: !192)
+!199 = !DILocation(line: 47, column: 37, scope: !200)
+!200 = distinct !DILexicalBlock(scope: !201, file: !3, line: 47, column: 13)
+!201 = distinct !DILexicalBlock(scope: !196, file: !3, line: 46, column: 5)
+!202 = !DILocation(line: 47, column: 29, scope: !200)
+!203 = !DILocation(line: 47, column: 13, scope: !200)
+!204 = !DILocation(line: 47, column: 64, scope: !200)
+!205 = !DILocation(line: 47, column: 13, scope: !201)
+!206 = !DILocation(line: 49, column: 13, scope: !207)
+!207 = distinct !DILexicalBlock(scope: !200, file: !3, line: 48, column: 9)
+!208 = !DILocation(line: 51, column: 5, scope: !201)
+!209 = !DILocation(line: 45, column: 39, scope: !196)
+!210 = !DILocation(line: 45, column: 5, scope: !196)
+!211 = distinct !{!211, !198, !212, !84}
+!212 = !DILocation(line: 51, column: 5, scope: !192)
+!213 = !DILocalVariable(name: "i", scope: !214, file: !3, line: 53, type: !59)
+!214 = distinct !DILexicalBlock(scope: !175, file: !3, line: 53, column: 5)
+!215 = !DILocation(line: 53, column: 14, scope: !214)
+!216 = !DILocation(line: 53, column: 10, scope: !214)
+!217 = !DILocation(line: 53, column: 21, scope: !218)
+!218 = distinct !DILexicalBlock(scope: !214, file: !3, line: 53, column: 5)
+!219 = !DILocation(line: 53, column: 23, scope: !218)
+!220 = !DILocation(line: 53, column: 5, scope: !214)
+!221 = !DILocation(line: 55, column: 37, scope: !222)
+!222 = distinct !DILexicalBlock(scope: !223, file: !3, line: 55, column: 13)
+!223 = distinct !DILexicalBlock(scope: !218, file: !3, line: 54, column: 5)
+!224 = !DILocation(line: 55, column: 29, scope: !222)
+!225 = !DILocation(line: 55, column: 13, scope: !222)
+!226 = !DILocation(line: 55, column: 64, scope: !222)
+!227 = !DILocation(line: 55, column: 13, scope: !223)
+!228 = !DILocation(line: 57, column: 13, scope: !229)
+!229 = distinct !DILexicalBlock(scope: !222, file: !3, line: 56, column: 9)
+!230 = !DILocation(line: 59, column: 5, scope: !223)
+!231 = !DILocation(line: 53, column: 39, scope: !218)
+!232 = !DILocation(line: 53, column: 5, scope: !218)
+!233 = distinct !{!233, !220, !234, !84}
+!234 = !DILocation(line: 59, column: 5, scope: !214)
+!235 = !DILocalVariable(name: "i", scope: !236, file: !3, line: 61, type: !59)
+!236 = distinct !DILexicalBlock(scope: !175, file: !3, line: 61, column: 5)
+!237 = !DILocation(line: 61, column: 14, scope: !236)
+!238 = !DILocation(line: 61, column: 10, scope: !236)
+!239 = !DILocation(line: 61, column: 21, scope: !240)
+!240 = distinct !DILexicalBlock(scope: !236, file: !3, line: 61, column: 5)
+!241 = !DILocation(line: 61, column: 23, scope: !240)
+!242 = !DILocation(line: 61, column: 5, scope: !236)
+!243 = !DILocation(line: 63, column: 30, scope: !244)
+!244 = distinct !DILexicalBlock(scope: !240, file: !3, line: 62, column: 5)
+!245 = !DILocation(line: 63, column: 22, scope: !244)
+!246 = !DILocation(line: 63, column: 9, scope: !244)
+!247 = !DILocation(line: 64, column: 5, scope: !244)
+!248 = !DILocation(line: 61, column: 39, scope: !240)
+!249 = !DILocation(line: 61, column: 5, scope: !240)
+!250 = distinct !{!250, !242, !251, !84}
+!251 = !DILocation(line: 64, column: 5, scope: !236)
+!252 = !DILocalVariable(name: "i", scope: !253, file: !3, line: 66, type: !59)
+!253 = distinct !DILexicalBlock(scope: !175, file: !3, line: 66, column: 5)
+!254 = !DILocation(line: 66, column: 14, scope: !253)
+!255 = !DILocation(line: 66, column: 10, scope: !253)
+!256 = !DILocation(line: 66, column: 21, scope: !257)
+!257 = distinct !DILexicalBlock(scope: !253, file: !3, line: 66, column: 5)
+!258 = !DILocation(line: 66, column: 23, scope: !257)
+!259 = !DILocation(line: 66, column: 5, scope: !253)
+!260 = !DILocation(line: 68, column: 30, scope: !261)
+!261 = distinct !DILexicalBlock(scope: !257, file: !3, line: 67, column: 5)
+!262 = !DILocation(line: 68, column: 22, scope: !261)
+!263 = !DILocation(line: 68, column: 9, scope: !261)
+!264 = !DILocation(line: 69, column: 5, scope: !261)
+!265 = !DILocation(line: 66, column: 39, scope: !257)
+!266 = !DILocation(line: 66, column: 5, scope: !257)
+!267 = distinct !{!267, !259, !268, !84}
+!268 = !DILocation(line: 69, column: 5, scope: !253)
+!269 = !DILocation(line: 71, column: 5, scope: !270)
+!270 = distinct !DILexicalBlock(scope: !271, file: !3, line: 71, column: 5)
+!271 = distinct !DILexicalBlock(scope: !175, file: !3, line: 71, column: 5)
+!272 = !DILocation(line: 71, column: 5, scope: !271)
+!273 = !DILocation(line: 73, column: 5, scope: !175)
+!274 = !DILocation(line: 74, column: 1, scope: !175)
+!275 = distinct !DISubprogram(name: "ck_pr_md_load_ptr", scope: !276, file: !276, line: 108, type: !277, scopeLine: 108, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!276 = !DIFile(filename: "ck/include/gcc/ppc/ck_pr.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "fa9350cbb5c8cc386a29ef93d7cb3fc7")
+!277 = !DISubroutineType(types: !278)
+!278 = !{!5, !279}
+!279 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !280, size: 64)
+!280 = !DIDerivedType(tag: DW_TAG_const_type, baseType: null)
+!281 = !DILocalVariable(name: "target", arg: 1, scope: !275, file: !276, line: 108, type: !279)
+!282 = !DILocation(line: 108, column: 1, scope: !275)
+!283 = !DILocalVariable(name: "r", scope: !275, file: !276, line: 108, type: !5)
+!284 = !{i64 2147965733}
+!285 = distinct !DISubprogram(name: "ck_pr_fence_store", scope: !286, file: !286, line: 117, type: !287, scopeLine: 117, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
+!286 = !DIFile(filename: "ck/include/ck_pr.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "a04525ce1c6aca0c6489b709b33f6356")
+!287 = !DISubroutineType(types: !288)
+!288 = !{null}
+!289 = !DILocation(line: 117, column: 1, scope: !285)
+!290 = distinct !DISubprogram(name: "ck_pr_cas_ptr_value", scope: !276, file: !276, line: 188, type: !291, scopeLine: 188, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !54)
+!291 = !DISubroutineType(types: !292)
+!292 = !{!293, !5, !5, !5, !5}
+!293 = !DIBasicType(name: "_Bool", size: 8, encoding: DW_ATE_boolean)
+!294 = !DILocalVariable(name: "target", arg: 1, scope: !290, file: !276, line: 188, type: !5)
+!295 = !DILocation(line: 188, column: 1, scope: !290)
+!296 = !DILocalVariable(name: "compare", arg: 2, scope: !290, file: !276, line: 188, type: !5)
+!297 = !DILocalVariable(name: "set", arg: 3, scope: !290, file: !276, line: 188, type: !5)
+!298 = !DILocalVariable(name: "value", arg: 4, scope: !290, file: !276, line: 188, type: !5)
+!299 = !DILocalVariable(name: "previous", scope: !290, file: !276, line: 188, type: !5)
+!300 = !{i64 2147971582}
+!301 = distinct !DISubprogram(name: "ck_pr_fence_strict_store", scope: !276, file: !276, line: 81, type: !287, scopeLine: 81, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
+!302 = !DILocation(line: 81, column: 1, scope: !301)
+!303 = !{i64 2147963564}
+!304 = distinct !DISubprogram(name: "ck_pr_fence_load", scope: !286, file: !286, line: 116, type: !287, scopeLine: 116, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
+!305 = !DILocation(line: 116, column: 1, scope: !304)
+!306 = distinct !DISubprogram(name: "ck_pr_fence_strict_load", scope: !276, file: !276, line: 83, type: !287, scopeLine: 83, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
+!307 = !DILocation(line: 83, column: 1, scope: !306)
+!308 = !{i64 2147963970}
