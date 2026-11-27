@@ -844,7 +844,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                         final List<Event> loads = transactionMap.getOrDefault(load, List.of(load));
                         // Only match with the last load of an instruction.
                         if (loads.getLast().equals(load)) {
-                            final boolean noIntermediaries = execExcluding(load).containsAll(intermediaries);
+                            final Set<Event> loadMutex = execExcluding(load);
+                            final boolean noIntermediaries = loadMutex.containsAll(intermediaries);
                             addLXSX(may, must, loads, stores, noIntermediaries, requiresMatchingAddresses);
                         }
                     }
@@ -1525,22 +1526,6 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 return Map.of(r0, new ExtendedDelta(disabled.inverse(), enabled.inverse()));
             }
             return Map.of();
-        }
-
-        @Override
-        public Map<Relation, ExtendedDelta> visitProjection(Projection def) {
-            return Constraint.Visitor.super.visitProjection(def);
-        }
-
-        @Override
-        public Map<Relation, ExtendedDelta> visitSetIdentity(SetIdentity def) {
-            final Relation r = origin == def.getDefinedRelation() ? def.getDomain() : def.getDefinedRelation();
-            return Map.of(r, new ExtendedDelta(disabled, enabled));
-        }
-
-        @Override
-        public Map<Relation, ExtendedDelta> visitProduct(CartesianProduct def) {
-            return Constraint.Visitor.super.visitProduct(def);
         }
 
         @Override
