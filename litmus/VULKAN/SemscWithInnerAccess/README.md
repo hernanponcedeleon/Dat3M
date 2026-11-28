@@ -1,12 +1,16 @@
-These test suite checks that redundant storage class semantics does not affect synchronization guarantees under the new model.
+This test suite checks that redundant storage class semantics do not affect synchronization guarantees under the new model.
 
-The `base` test is a variation of an atomic load buffer tests with variables located in different storage classes.
-The atomics have no semantics of the other variable but all instructions have semantics of a third unused storage class.
-Other tests introduce accesses to a variable in the third storage class and check that the ordering of atomics is guaranteed only if they influence the location order in this third storage class.
+The `base` test is a variation of an atomic load buffer test with the two variables in different storage classes: `a` in `sc1`, `b` in `sc2`.
+The atomics have no semantics of the other variable, but both carry the semantics of a third storage class `sc0`, which is not used by any access.
+In this case, the new model provides no ordering guarantees for the atomics.
 
-In the `base-ordered` test, synchronization the ordering of atomics is guaranteed because they synchronize the accesses to variable `c`.
-However, the ordering of atomics is not guaranteed in tests `base-unordered-1` and `base-unordered-2`.
-In the first case, the accesses are to different memory locations and thus not in location order.
-In the second case, the same-variable accesses are in the same thread and are thus ordered regardless of the atomics.
+The other tests add non-atomic accesses in `sc0` and check that the atomics are ordered only if reordering them would create a cycle in location order, meaning that none of the `semsc0` flags is redundant.
+This is the case in `cross-thread-{rw,wr,ww}-inscope`, where the atomics synchronize same-variable accesses with sufficient scope.
+In the remaining tests the `sc0` accesses cannot form a cycle:
+- in `single-*`, there is no second access to order against,
+- in `diff-loc-*`, the accesses are to different locations,
+- in `same-thread-*`, the accesses are ordered by program order, regardless of the atomics,
+- in `cross-thread-rr-*`, neither access is a write,
+- in the other `cross-thread-*`, the accesses lack sufficient scope.
 
-The remaining tests in the suite systematically test whether the atomics ordering is guaranteed depending on the accesses to the third storage class.
+The `cross-thread-{rw,wr}-nonpriv` variants give the same ordering results and differ only in the data race checks, where `filter (P1:r0 == 1)` determines which access comes first.

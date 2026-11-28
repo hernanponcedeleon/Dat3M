@@ -393,9 +393,14 @@ litmus/VULKAN/Basic/Semsc/semsc-combined.litmus,0
 litmus/VULKAN/Basic/AvVis/mp-avvis.litmus,0
 litmus/VULKAN/Basic/AvVis/mp-noavvis.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/base.litmus,1
-litmus/VULKAN/SemscWithInnerAccess/diff-locations-rw-priv.litmus,1
-litmus/VULKAN/SemscWithInnerAccess/diff-locations-rw-nonpriv.litmus,1
-litmus/VULKAN/SemscWithInnerAccess/diff-locations-rw-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-same-thread-rr-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-same-thread-rw-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-same-thread-wr-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-same-thread-ww-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-rr-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-rw-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-wr-inscope.litmus,1
+litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-ww-inscope.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/single-r-priv.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/single-r-nonpriv.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/single-r-inscope.litmus,1
@@ -426,6 +431,3 @@ litmus/VULKAN/SemscWithInnerAccess/same-thread-rw-inscope.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/same-thread-wr-priv.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/same-thread-wr-nonpriv.litmus,1
 litmus/VULKAN/SemscWithInnerAccess/same-thread-wr-inscope.litmus,1
-litmus/VULKAN/SemscWithInnerAccess/base-ordered.litmus,0
-litmus/VULKAN/SemscWithInnerAccess/base-unordered-1.litmus,1
-litmus/VULKAN/SemscWithInnerAccess/base-unordered-2.litmus,1
