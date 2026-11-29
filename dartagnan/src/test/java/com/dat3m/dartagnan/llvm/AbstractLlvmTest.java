@@ -6,7 +6,6 @@ import com.dat3m.dartagnan.test.ResourceHelper;
 import com.dat3m.dartagnan.task.verification.VerificationStatus;
 import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.utils.EnvironmentInfo;
-import com.dat3m.dartagnan.utils.OperatingSystem;
 import org.sosy_lab.java_smt.SolverContextFactory.Solvers;
 
 import java.nio.file.Path;
