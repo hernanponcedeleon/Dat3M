@@ -37,7 +37,6 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Option;
 import org.sosy_lab.common.configuration.Options;
@@ -153,17 +152,9 @@ public class RefinementSolver extends SMTModelChecker<VerificationTask> implemen
     }
 
     protected Context preprocessAndAnalyze(Task task) throws InvalidConfigurationException {
-        final Configuration config = task.getConfig();
-
-        preprocessProgram(task, config);
-        preprocessMemoryModel(task);
+        TaskProcessor.preprocessTask(task);
         instrumentPolaritySeparation(task.getMemoryModel());
-
-        final Context analysisContext = Context.create();
-        performStaticProgramAnalyses(task, analysisContext, config);
-        performStaticWmmAnalyses(task, analysisContext, config);
-        performIntervalAnalysis(task, analysisContext, config);
-        return analysisContext;
+        return TaskProcessor.performStaticAnalyses(task, Context.create());
     }
 
     @Override

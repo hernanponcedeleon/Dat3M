@@ -7,7 +7,6 @@ import com.dat3m.dartagnan.task.SMTModelChecker;
 import com.dat3m.dartagnan.task.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.java_smt.api.BooleanFormula;
 import org.sosy_lab.java_smt.api.BooleanFormulaManager;
@@ -30,22 +29,14 @@ public class AssumeSolver extends SMTModelChecker<VerificationTask> implements V
         return new AssumeSolver(task);
     }
 
-    protected Context preprocessAndAnalyse(Task task) throws InvalidConfigurationException {
-        final Configuration config = task.getConfig();
-
-        preprocessProgram(task, config);
-        preprocessMemoryModel(task);
-
-        final Context analysisContext = Context.create();
-        performStaticProgramAnalyses(task, analysisContext, config);
-        performStaticWmmAnalyses(task, analysisContext, config);
-        performIntervalAnalysis(task, analysisContext, config);
-        return analysisContext;
+    protected Context preprocessAndAnalyze(Task task) throws InvalidConfigurationException {
+        TaskProcessor.preprocessTask(task);
+        return TaskProcessor.performStaticAnalyses(task, Context.create());
     }
 
     @Override
     public VerificationResult verify() throws InterruptedException, SolverException, InvalidConfigurationException {
-        final Context analysisContext = preprocessAndAnalyse(task);
+        final Context analysisContext = preprocessAndAnalyze(task);
 
         initSMTSolver(task.getConfig());
         final SolverContext solverContext = this.solverContext;
