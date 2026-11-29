@@ -24,6 +24,9 @@ import org.sosy_lab.common.configuration.InvalidConfigurationException;
 
 import java.util.List;
 
+// This class holds the typical processing and analysis steps that we do to solve tasks
+// It is currently a set of static utility, but we might make this a proper class
+// in the future that could subsume/combine the pipelines for Program and Wmm processing.
 public class TaskProcessor {
 
     private static final Logger logger = LoggerFactory.getLogger(TaskProcessor.class);
