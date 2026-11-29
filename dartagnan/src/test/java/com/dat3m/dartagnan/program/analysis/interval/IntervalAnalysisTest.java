@@ -13,6 +13,7 @@ import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.program.processing.ProcessingManager;
 import com.dat3m.dartagnan.task.Context;
 import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.TaskProcessor;
 import com.dat3m.dartagnan.wmm.Wmm;
 import org.junit.Test;
 import org.sosy_lab.common.configuration.Configuration;
@@ -27,7 +28,6 @@ import static com.dat3m.dartagnan.configuration.Property.PROGRAM_SPEC;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.test.ResourceHelper.getRootPath;
 import static com.dat3m.dartagnan.test.TestHelper.parseWmm;
-import static com.dat3m.dartagnan.task.SMTModelChecker.*;
 import static org.junit.Assert.assertEquals;
 
 
@@ -47,10 +47,7 @@ public class IntervalAnalysisTest {
                 .withTarget(Arch.C11)
                 .build(p, wmm, EnumSet.of(PROGRAM_SPEC));
 
-        final Context context = Context.create();
-        performStaticProgramAnalyses(task, context, config);
-        performStaticWmmAnalyses(task, context, config);
-        performIntervalAnalysis(task, context, config);
+        final Context context = TaskProcessor.performStaticAnalyses(task, Context.create());
         return context.get(IntervalAnalysis.class);
     }
 

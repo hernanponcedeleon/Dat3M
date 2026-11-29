@@ -8,13 +8,12 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.memory.FinalMemoryValue;
 import com.dat3m.dartagnan.smt.ProverWithTracker;
-import com.dat3m.dartagnan.task.SMTModelChecker;
+import com.dat3m.dartagnan.solver.SMTModelChecker;
 import com.dat3m.dartagnan.task.*;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Option;
 import org.sosy_lab.common.configuration.Options;
@@ -54,19 +53,13 @@ public class EnumerationSolver extends SMTModelChecker<EnumerationTask> {
         return new EnumerationSolver(task);
     }
 
-    protected Context preprocessAndAnalyse(Task task) throws InvalidConfigurationException {
-        final Configuration config = task.getConfig();
-        preprocessProgram(task, config);
-        preprocessMemoryModel(task);
-
-        final Context analysisContext = Context.create();
-        performStaticProgramAnalyses(task, analysisContext, config);
-        performStaticWmmAnalyses(task, analysisContext, config);
-        return analysisContext;
+    protected Context preprocessAndAnalyze(Task task) throws InvalidConfigurationException {
+        TaskProcessor.preprocessTask(task);
+        return TaskProcessor.performStaticAnalyses(task, Context.create());
     }
 
     public EnumerationResult enumerate() throws InterruptedException, SolverException, InvalidConfigurationException {
-        final Context analysisContext = preprocessAndAnalyse(task);
+        final Context analysisContext = preprocessAndAnalyze(task);
 
         initSMTSolver(task.getConfig());
         final SolverContext solverContext = this.solverContext;

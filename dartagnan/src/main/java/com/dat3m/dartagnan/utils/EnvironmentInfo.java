@@ -3,6 +3,7 @@ package com.dat3m.dartagnan.utils;
 import com.dat3m.dartagnan.Dartagnan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.sosy_lab.java_smt.SolverContextFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,6 +14,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+
+import static com.dat3m.dartagnan.utils.EnvironmentInfo.Architecture.X86_64;
+import static com.dat3m.dartagnan.utils.OperatingSystem.LINUX;
+import static org.sosy_lab.java_smt.SolverContextFactory.Solvers.YICES2;
+import static org.sosy_lab.java_smt.SolverContextFactory.Solvers.Z3;
 
 public class EnvironmentInfo {
 
@@ -77,6 +83,12 @@ public class EnvironmentInfo {
             case "aarch64", "arm64" -> Architecture.ARM64;
             default -> Architecture.OTHER;
         };
+    }
+
+    public static SolverContextFactory.Solvers getDefaultSolver() {
+        return getOperatingSystem() == LINUX && getArchitecture() == X86_64
+                ? YICES2
+                : Z3;
     }
 
     private static String getOSInfo() {

@@ -26,7 +26,7 @@ import com.dat3m.dartagnan.program.processing.ThreadCreation;
 import com.dat3m.dartagnan.program.processing.compilation.Compilation;
 import com.dat3m.dartagnan.task.Context;
 import com.dat3m.dartagnan.task.Task;
-import com.dat3m.dartagnan.task.SMTModelChecker;
+import com.dat3m.dartagnan.task.TaskProcessor;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.Wmm;
 import com.dat3m.dartagnan.wmm.analysis.RelationAnalysis;
@@ -52,7 +52,6 @@ import static com.dat3m.dartagnan.test.ResourceHelper.getRootPath;
 import static com.dat3m.dartagnan.test.ResourceHelper.getTestResourcePath;
 import static com.dat3m.dartagnan.test.TestHelper.parseProgram;
 import static com.dat3m.dartagnan.test.TestHelper.parseWmm;
-import static com.dat3m.dartagnan.task.SMTModelChecker.*;
 import static com.dat3m.dartagnan.wmm.RelationNameRepository.*;
 import static org.junit.Assert.*;
 
@@ -741,13 +740,11 @@ public class AnalysisTest {
                 .withBound(1)
                 .withTarget(Arch.C11)
                 .build(program, wmm, EnumSet.of(PROGRAM_SPEC));
-        preprocessProgram(task, task.getConfig());
+        TaskProcessor.preprocessTask(task);
         final Relation loc = wmm.getRelation(LOC);
         final List<Integer> sizes = new LinkedList<>();
         for (int i = 0; i < ITERATIONS; i++) {
-            final Context context = Context.create();
-            performStaticProgramAnalyses(task, context, config);
-            performStaticWmmAnalyses(task, context, config);
+            final Context context = TaskProcessor.performStaticAnalyses(task, Context.create());
             final RelationAnalysis relationAnalysis = context.get(RelationAnalysis.class);
             sizes.add(relationAnalysis.getKnowledge(loc).getMaySet().size());
         }
@@ -864,11 +861,9 @@ public class AnalysisTest {
                 .setOption(MIXED_SIZE, "true")
                 .setOption(ALIAS_METHOD, LINEAR_MD_FIELDS.asStringOption())
                 .build();
-        Task task = Task.builder().build(program, wmm, EnumSet.of(PROGRAM_SPEC));
-        Context analysisContext = Context.create();
-        SMTModelChecker.preprocessProgram(task, config);
-        SMTModelChecker.performStaticProgramAnalyses(task, analysisContext, config);
-        SMTModelChecker.performStaticWmmAnalyses(task, analysisContext, config);
+        Task task = Task.builder().withConfig(config).build(program, wmm, EnumSet.of(PROGRAM_SPEC));
+        TaskProcessor.preprocessTask(task);
+        Context analysisContext = TaskProcessor.performStaticAnalyses(task, Context.create());
 
         RelationAnalysis.Knowledge rmwKnowledge = analysisContext.get(RelationAnalysis.class).getKnowledge(rmw);
         assertEquals(4, rmwKnowledge.getMaySet().size());
