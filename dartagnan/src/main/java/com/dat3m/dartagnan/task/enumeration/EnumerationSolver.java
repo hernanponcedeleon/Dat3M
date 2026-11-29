@@ -8,7 +8,7 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.memory.FinalMemoryValue;
 import com.dat3m.dartagnan.smt.ProverWithTracker;
-import com.dat3m.dartagnan.task.SMTModelChecker;
+import com.dat3m.dartagnan.solver.SMTModelChecker;
 import com.dat3m.dartagnan.task.*;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;

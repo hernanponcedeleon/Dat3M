@@ -1,12 +1,12 @@
-package com.dat3m.dartagnan.task;
+package com.dat3m.dartagnan.solver;
 
 import com.dat3m.dartagnan.GlobalSettings;
+import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.utils.EnvironmentInfo;
 import com.dat3m.dartagnan.smt.ProverWithTracker;
 
 import com.google.common.base.Preconditions;
 import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.sosy_lab.common.ShutdownManager;
 import org.sosy_lab.common.configuration.*;
 import org.sosy_lab.java_smt.SolverContextFactory;

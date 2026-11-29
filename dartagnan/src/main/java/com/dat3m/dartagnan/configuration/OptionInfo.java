@@ -16,7 +16,7 @@ import com.dat3m.dartagnan.program.ProgramPrinter;
 import com.dat3m.dartagnan.task.TaskSolverBase;
 import com.dat3m.dartagnan.task.verification.VerificationTaskSolver;
 import com.dat3m.dartagnan.task.enumeration.EnumerationSolver;
-import com.dat3m.dartagnan.task.SMTModelChecker;
+import com.dat3m.dartagnan.solver.SMTModelChecker;
 import com.dat3m.dartagnan.task.verification.RefinementSolver;
 import com.dat3m.dartagnan.witness.graphviz.ExecutionGraphVisualizer;
 import com.dat3m.dartagnan.witness.svcomp.SvcompOutputGenerator;

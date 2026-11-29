@@ -3,7 +3,7 @@ package com.dat3m.dartagnan.task.verification;
 import com.dat3m.dartagnan.configuration.Property;
 import com.dat3m.dartagnan.encoding.*;
 import com.dat3m.dartagnan.smt.ProverWithTracker;
-import com.dat3m.dartagnan.task.SMTModelChecker;
+import com.dat3m.dartagnan.solver.SMTModelChecker;
 import com.dat3m.dartagnan.task.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
