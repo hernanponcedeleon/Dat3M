@@ -29,14 +29,7 @@ public abstract class SMTModelChecker<TTask extends Task> implements AutoCloseab
                 name = SOLVER,
                 description = "Uses the specified SMT solver as a backend.",
                 toUppercase = true)
-        private SolverContextFactory.Solvers solver = getDefaultSolver();
-
-        private static SolverContextFactory.Solvers getDefaultSolver() {
-            return EnvironmentInfo.getOperatingSystem() == LINUX
-                    && EnvironmentInfo.getArchitecture() == X86_64
-                    ? SolverContextFactory.Solvers.YICES2
-                    : SolverContextFactory.Solvers.Z3;
-        }
+        private SolverContextFactory.Solvers solver = EnvironmentInfo.getDefaultSolver();
 
         public SolverContextFactory.Solvers getSolver() {
             return solver;

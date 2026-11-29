@@ -33,7 +33,7 @@ public abstract class AbstractLlvmTest extends AbstractVerificationTaskSolverTes
     }
 
     protected Solvers getSolver() {
-        return EnvironmentInfo.getOperatingSystem() == OperatingSystem.LINUX ? Solvers.YICES2 : Solvers.Z3;
+        return EnvironmentInfo.getDefaultSolver();
     }
 
     protected String getWmmName() {
