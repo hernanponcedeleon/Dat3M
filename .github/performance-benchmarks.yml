@@ -77,6 +77,12 @@ benchmarks:
       - cat: cat/vmm.cat
         target: c11
 
+  - program: benchmarks/lfds/wsq.c
+    runs: 3
+    configurations:
+      - cat: cat/aarch64.cat
+        target: arm8
+
   - program: benchmarks/challenging/cna.c
     runs: 3
     configurations:
@@ -85,9 +91,3 @@ benchmarks:
         options: ["--bound=2"]
       - cat: cat/vmm.cat
         target: c11
-
-  - program: benchmarks/challenging/wsq.c
-    runs: 3
-    configurations:
-      - cat: cat/aarch64.cat
-        target: arm8
