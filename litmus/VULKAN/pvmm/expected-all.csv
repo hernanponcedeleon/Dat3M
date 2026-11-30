@@ -1,28 +1,5 @@
 test,vulkan,vulkan-new,vulkan-update,
 ,,,,
-3.1-problem-semsc-mp-a,PASS,PASS,PASS,
-3.1-problem-semsc-mp-b,FAIL,PASS,PASS,Figure 5a
-3.1-problem-semsc-mp-c,FAIL,FAIL,FAIL,
-3.1-problem-semsc-mp-fences-a,PASS,PASS,PASS,
-3.1-problem-semsc-mp-fences-b,PASS,PASS,PASS,Figure 5b
-3.1-problem-semsc-mp-fences-c,FAIL,FAIL,FAIL,
-,,,,
-3.1-x-problem-semsc-lb-a,PASS,PASS,PASS,
-3.1-x-problem-semsc-lb-b,FAIL,PASS,PASS,Figure 14a
-3.1-x-problem-semsc-lb-c,FAIL,PASS,PASS,
-3.1-x-problem-semsc-lb-c-acqrel,FAIL,PASS,PASS,
-3.1-x-problem-semsc-lb-d,PASS,PASS,PASS,Figure 14b
-3.1-x-problem-semsc-lb-d-acqrel,PASS,PASS,PASS,
-3.1-x-problem-semsc-lb-fence-a,PASS,PASS,PASS,
-3.1-x-problem-semsc-lb-fence-b,FAIL,PASS,PASS,
-,,,,
-3.1-x-problem-semsc-mp-a,PASS,PASS,PASS,
-3.1-x-problem-semsc-mp-b,FAIL,PASS,PASS,
-3.1-x-problem-semsc-mp-c,PASS,PASS,PASS,
-3.1-x-problem-semsc-mp-fences-a,PASS,PASS,PASS,
-3.1-x-problem-semsc-mp-fences-b,FAIL,PASS,PASS,
-3.1-x-problem-semsc-mp-fences-c,PASS,PASS,PASS,
-,,,,
 3.4-problem-race-asmo3-a,FAIL,FAIL,FAIL,
 3.4-problem-race-asmo3-b,FAIL,FAIL,FAIL,
 3.4-problem-race-asmo3-c,FAIL,FAIL,FAIL,
