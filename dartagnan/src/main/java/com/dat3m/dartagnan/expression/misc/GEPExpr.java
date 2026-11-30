@@ -11,6 +11,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
 import java.util.List;
+import java.util.Objects;
 
 import static com.dat3m.dartagnan.expression.utils.ExpressionHelper.isAggregateLike;
 
@@ -55,5 +56,15 @@ public final class GEPExpr extends NaryExpressionBase<Type, ExpressionKind.Other
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitGEPExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), indexingType, stride);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof GEPExpr other && indexingType.equals(other.indexingType) && Objects.equals(stride, other.stride);
     }
 }

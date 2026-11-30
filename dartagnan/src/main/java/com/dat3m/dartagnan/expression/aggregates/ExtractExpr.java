@@ -8,6 +8,8 @@ import com.dat3m.dartagnan.expression.base.UnaryExpressionBase;
 import com.dat3m.dartagnan.expression.utils.ExpressionHelper;
 import com.google.common.collect.ImmutableList;
 
+import java.util.Objects;
+
 public final class ExtractExpr extends UnaryExpressionBase<Type, ExpressionKind.Other> {
 
     private final ImmutableList<Integer> indices;
@@ -22,5 +24,15 @@ public final class ExtractExpr extends UnaryExpressionBase<Type, ExpressionKind.
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitExtractExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), indices);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof ExtractExpr other && indices.equals(other.indices);
     }
 }
