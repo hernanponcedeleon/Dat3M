@@ -6,6 +6,8 @@ import com.dat3m.dartagnan.expression.base.CastExpressionBase;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.utils.ExpressionHelper;
 
+import java.util.Objects;
+
 public final class IntSizeCast extends CastExpressionBase<IntegerType, IntegerType> {
 
     private final boolean preserveSign;
@@ -39,5 +41,15 @@ public final class IntSizeCast extends CastExpressionBase<IntegerType, IntegerTy
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitIntSizeCastExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), preserveSign);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof IntSizeCast other && preserveSign == other.preserveSign;
     }
 }

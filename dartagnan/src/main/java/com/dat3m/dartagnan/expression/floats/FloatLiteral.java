@@ -6,6 +6,7 @@ import com.dat3m.dartagnan.expression.type.FloatType;
 import com.google.common.base.Preconditions;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 /*
     NOTE: This class cannot represent all floating point special values, e.g., the various versions of NaN.
@@ -56,14 +57,14 @@ public final class FloatLiteral extends LiteralExpressionBase<FloatType> {
 
     @Override
     public int hashCode() {
-        return getType().hashCode() ^ 0xa185f6b3 + absValue.hashCode();
+        return Objects.hash(getType(), absValue, isNeg, isNaN, isInf);
     }
 
     @Override
     public boolean equals(Object o) {
         return this == o || (o instanceof FloatLiteral val
                 && getType().equals(val.getType())
-                && absValue.equals(val.absValue)
+                && Objects.equals(absValue, val.absValue)
                 && isNaN == val.isNaN
                 && isInf == val.isInf
                 && isNeg == val.isNeg);

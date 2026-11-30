@@ -8,6 +8,8 @@ import com.dat3m.dartagnan.expression.base.BinaryExpressionBase;
 import com.dat3m.dartagnan.expression.utils.ExpressionHelper;
 import com.google.common.collect.ImmutableList;
 
+import java.util.Objects;
+
 public final class InsertExpr extends BinaryExpressionBase<Type, ExpressionKind.Other> {
 
     private final ImmutableList<Integer> indices;
@@ -26,5 +28,15 @@ public final class InsertExpr extends BinaryExpressionBase<Type, ExpressionKind.
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitInsertExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), indices);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof InsertExpr other && indices.equals(other.indices);
     }
 }

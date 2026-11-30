@@ -7,6 +7,8 @@ import com.dat3m.dartagnan.expression.type.FloatType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.utils.ExpressionHelper;
 
+import java.util.Objects;
+
 public final class IntToFloatCast extends CastExpressionBase<FloatType, IntegerType> {
 
     private final boolean isSigned;
@@ -22,5 +24,15 @@ public final class IntToFloatCast extends CastExpressionBase<FloatType, IntegerT
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitIntToFloatCastExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), isSigned);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof IntToFloatCast other && isSigned == other.isSigned;
     }
 }
