@@ -401,6 +401,14 @@ litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-rr-inscope.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-rw-inscope.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-wr-inscope.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/diff-loc-cross-thread-ww-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-same-thread-rr-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-same-thread-rw-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-same-thread-wr-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-same-thread-ww-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-cross-thread-rr-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-cross-thread-rw-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-cross-thread-wr-inscope.litmus,0
+litmus/VULKAN/SemscWithInnerAccess/alias-cross-thread-ww-inscope.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/single-r-priv.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/single-r-nonpriv.litmus,0
 litmus/VULKAN/SemscWithInnerAccess/single-r-inscope.litmus,0

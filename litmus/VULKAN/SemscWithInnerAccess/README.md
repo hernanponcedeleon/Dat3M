@@ -14,3 +14,8 @@ In the remaining tests the `sc0` accesses cannot form a cycle:
 - in the other `cross-thread-*`, the accesses lack sufficient scope.
 
 The `cross-thread-{rw,wr}-nonpriv` variants give the same ordering results and differ only in the data race checks, where `filter (P1:r0 == 1)` determines which access comes first.
+
+The `alias-*` tests repeat the `diff-loc-*` cases with the two variables mapped to the same location.
+The atomics are not ordered in these tests either, as program order only orders accesses to the same variable.
+A conflicting aliased pair is racy unless it is ordered as a read before a write, and that ordering only applies across threads.
+This makes `alias-cross-thread-rw` not racy, while `alias-same-thread-rw` is.
