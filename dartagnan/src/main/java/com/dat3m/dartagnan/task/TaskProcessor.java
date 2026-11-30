@@ -83,7 +83,8 @@ public class TaskProcessor {
                 analysisContext, config));
         final AliasAnalysis alias = AliasAnalysis.fromConfig(program, analysisContext, config, logger.isWarnEnabled());
         analysisContext.register(AliasAnalysis.class, alias);
-        analysisContext.register(ThreadSymmetry.class, ThreadSymmetry.fromConfig(program, config));
+        analysisContext.register(ThreadSymmetry.class,
+                ThreadSymmetry.fromConfig(program, task.getProgressModel(), alias, config));
 
         for(Thread thread : program.getThreads()) {
             for(Event e : thread.getEvents()) {

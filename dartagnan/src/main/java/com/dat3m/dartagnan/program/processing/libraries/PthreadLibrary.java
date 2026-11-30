@@ -146,6 +146,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
     private Type pointerType;
     private FunctionType threadType;
     private Function pthreadSelf;
+    private boolean mayTrackOwners;
 
     public PthreadLibrary(Configuration config) throws InvalidConfigurationException {
         super(config);
@@ -177,6 +178,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         pointerType = program.getPointerType();
         threadType = types.getFunctionType(program.getPointerType(), List.of(program.getPointerType()));
         pthreadSelf = getOrDeclarePthreadSelf(program);
+        mayTrackOwners = mayUseOwnedMutexes(program);
         logger.info("Linking pthread library matching {}", clib);
         super.link(program);
     }
@@ -191,6 +193,26 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
             program.addFunction(function);
             return function;
         });
+    }
+
+    // Mutex types other than the default can only be set by pthread_mutexattr_settype or by static initializers.
+    private boolean mayUseOwnedMutexes(Program program) {
+        if (clib == MINGW) {
+            return false;
+        }
+        if (program.getFunctions().stream().anyMatch(f -> f.getName().endsWith("pthread_mutexattr_settype"))) {
+            return true;
+        }
+        final int offset = clib == DARWIN_LIBC ? 0 : archType.getBitWidth() == 64 ? 16 : 12;
+        final Set<BigInteger> ownedValues = clib == DARWIN_LIBC
+                ? Set.of(BigInteger.valueOf(DARWIN_RECURSIVE_MUTEX_SIG),
+                        BigInteger.valueOf(DARWIN_ERRORCHECK_MUTEX_SIG))
+                : Set.of(BigInteger.valueOf(PthreadMutexTypeValue.RECURSIVE.value(clib)),
+                        BigInteger.valueOf(PthreadMutexTypeValue.ERRORCHECK.value(clib)));
+        return program.getMemory().getObjects().stream()
+                .filter(obj -> obj.getInitializedFields().contains(offset))
+                .anyMatch(obj -> !(obj.getInitialValue(offset) instanceof IntLiteral value)
+                        || ownedValues.contains(value.getValue()));
     }
 
     private static CLibImplementation deriveClibFromProgram(Program program) {
@@ -793,9 +815,13 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 expressions.makeEQ(type, getMutexTypeValue(PthreadMutexTypeValue.ERRORCHECK)));
     }
 
-    // The lock word of a mutex owned by the caller.
+    // The lock word of a mutex owned by the caller. If no mutex tracks its owner, any locked value works, and
+    // using the same one in all threads keeps their code identical (see ThreadSymmetry).
     private Expression newLoadSelf(FunctionCall call, List<Event> events) {
         final IntegerType type = getMutexWordType();
+        if (!mayTrackOwners) {
+            return expressions.makeOne(type);
+        }
         final Register tid = call.getFunction().newUniqueRegister("__pthread_mutex_self", archType);
         events.add(newValueFunctionCall(tid, pthreadSelf, List.of()));
         return expressions.makeAdd(expressions.makeIntegerCast(tid, type, false), expressions.makeOne(type));

@@ -1,0 +1,28 @@
+OPENCL symmetry_barrier_id
+
+(*
+ * Thread symmetry: symmetric threads must use the same barriers.
+ *
+ * P0 and P1 run the same code except for the barrier instance: only P0 synchronizes with P2 (through B1), so P2 can
+ * read P0's store before the barrier. Swapping P0 and P1 is not a symmetry.
+ *)
+
+{ [x]=0; [y]=0; }
+
+P0@wg 0, dev 0 (global atomic_int* x) {
+  B1: barrier(CLK_GLOBAL_MEM_FENCE);
+  atomic_store_explicit(x, 1, memory_order_relaxed);
+}
+
+P1@wg 0, dev 0 (global atomic_int* x) {
+  B2: barrier(CLK_GLOBAL_MEM_FENCE);
+  atomic_store_explicit(x, 1, memory_order_relaxed);
+}
+
+P2@wg 0, dev 0 (global atomic_int* x, global atomic_int* y) {
+  int r0 = atomic_load_explicit(x, memory_order_relaxed);
+  B1: barrier(CLK_GLOBAL_MEM_FENCE);
+  atomic_store_explicit(y, r0, memory_order_relaxed);
+}
+
+exists (y=1)
