@@ -18,6 +18,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Label;
+import com.dat3m.dartagnan.program.event.core.Local;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.utils.OperatingSystem;
@@ -259,7 +260,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
 
             final Event terminator = block.events.getLast();
             for (final Map.Entry<String, List<Event>> phiNode : phiNodes.getOrDefault(block.name, Map.of()).entrySet()) {
-                for (Event event : phiNode.getValue()) {
+                for (Event event : sequentializePhiAssignments(phiNode.getValue())) {
                     event.copyAllMetadataFrom(terminator);
                     function.append(event);
                 }
@@ -530,6 +531,37 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         newNode.add(newLabel(from.name + "." + to.name));
         phiNodesFrom.put(to.name, newNode);
         return newNode;
+    }
+
+    // LLVM evaluates all phi nodes at the start of a block in parallel, i.e., every incoming value is read
+    // before any phi register gets assigned.
+    // The assignments of an edge are executed sequentially, so an assignment that reads a phi register
+    // already overwritten by a previous assignment of the same edge would observe the new value.
+    // Such assignments first compute their value into a fresh register, before any phi register is assigned.
+    private List<Event> sequentializePhiAssignments(List<Event> phiNode) {
+        final List<Event> assignments = phiNode.subList(1, phiNode.size());
+        final Set<Register> assigned = new HashSet<>();
+        final List<Event> prologue = new ArrayList<>();
+        for (Event event : assignments) {
+            final Local assignment = (Local) event;
+            final boolean readsAssigned = assignment.getRegisterReads().stream()
+                    .anyMatch(read -> assigned.contains(read.register()));
+            if (readsAssigned) {
+                final Register oldValue = function.newUniqueRegister(assignment.getResultRegister().getName(),
+                        assignment.getExpr().getType());
+                prologue.add(newLocal(oldValue, assignment.getExpr()));
+                assignment.setExpr(oldValue);
+            }
+            assigned.add(assignment.getResultRegister());
+        }
+        if (prologue.isEmpty()) {
+            return phiNode;
+        }
+        final List<Event> result = new ArrayList<>(phiNode.size() + prologue.size());
+        result.add(phiNode.getFirst());
+        result.addAll(prologue);
+        result.addAll(assignments);
+        return result;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

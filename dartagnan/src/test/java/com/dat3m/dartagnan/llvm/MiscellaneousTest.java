@@ -142,6 +142,8 @@ public class MiscellaneousTest extends AbstractLlvmTest {
                 {"zext", IMM, PASS, 1},
                 {"fallThroughCondJump", IMM, PASS, 1},
                 {"fallThroughCondJump_f", IMM, FAIL, 1},
+                {"phi_parallel", IMM, PASS, 3},
+                {"phi_parallel_f", IMM, FAIL, 3},
                 {"ilp32-long-cas", IMM, PASS, 1},
                 {"ilp32-ubsan-struct", IMM, PASS, 1},
                 {"deadNullCheckUnreachable", IMM, PASS, 1},
