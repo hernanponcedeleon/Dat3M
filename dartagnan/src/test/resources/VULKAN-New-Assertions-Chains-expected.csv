@@ -444,6 +444,7 @@ litmus/VULKAN/Semsc/mp-atomic-unordered.litmus,1
 litmus/VULKAN/Semsc/mp-atomic-ordered.litmus,0
 litmus/VULKAN/Semsc/mp-fences-base.litmus,1
 litmus/VULKAN/Semsc/mp-fences-unordered.litmus,1
+litmus/VULKAN/Semsc/mp-fences-unordered-acqrel.litmus,1
 litmus/VULKAN/Semsc/mp-fences-ordered.litmus,0
 litmus/VULKAN/Semsc/lb-atomic-unordered-3sc.litmus,1
 litmus/VULKAN/Semsc/lb-fences-unordered-3sc.litmus,1
@@ -452,6 +453,7 @@ litmus/VULKAN/Semsc/lb-fences-unordered-3sc-extra-fence.litmus,1
 litmus/VULKAN/Semsc/lb-atomic-unordered-3sc-extra-fence.litmus,1
 litmus/VULKAN/Semsc/mp-atomic-unordered-3sc.litmus,1
 litmus/VULKAN/Semsc/mp-fences-unordered-3sc.litmus,1
+litmus/VULKAN/Semsc/mp-fences-unordered-3sc-acqrel.litmus,1
 litmus/VULKAN/Semsc/lb-atomic-base.litmus,1
 litmus/VULKAN/Semsc/lb-atomic-ordered-1.litmus,0
 litmus/VULKAN/Semsc/lb-atomic-ordered-2.litmus,0
