@@ -539,7 +539,8 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitNreC11AtomicOp(NreC11AtomicOpContext ctx){
         Expression value = returnExpressionOrOne(ctx.value);
-        Event event = EventFactory.Atomic.newRMWOp(getAddress(ctx.address), value, ctx.op, ctx.c11Mo().mo);
+        final String mo = ctx.c11Mo() != null ? ctx.c11Mo().mo : C11.DEFAULT_MO;
+        Event event = EventFactory.Atomic.newRMWOp(getAddress(ctx.address), value, ctx.op, mo);
         return append(event, ctx);
     }
 

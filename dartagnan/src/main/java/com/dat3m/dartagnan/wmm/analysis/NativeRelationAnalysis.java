@@ -716,18 +716,6 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         }
 
         @Override
-        public MutableKnowledge visitCASDependency(CASDependency casDep) {
-            final IndexedEventGraph must = newGraphForDefinition(casDep);
-            for (Event e : program.getThreadEvents()) {
-                if (e.hasTag(IMM.CASDEPORIGIN)) {
-                    // The target of a CASDep is always the successor of the origin
-                    must.add(e, e.getSuccessor());
-                }
-            }
-            return new MutableKnowledge(must, newGraph(must));
-        }
-
-        @Override
         public MutableKnowledge visitSameInstruction(SameInstruction si) {
             final IndexedEventGraph must = newGraphForDefinition(si);
             for (InstructionBoundary end : program.getThreadEvents(InstructionBoundary.class)) {

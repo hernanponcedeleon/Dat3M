@@ -8,6 +8,12 @@
  * following GenMC's implementation
  *)
 
+(*
+ * NOTE: our compilation of CAS introduces a ctrl-dep that covers the usage of casdep.
+ * Therefore we can treat casdep as an empty relation.
+ *)
+ let casdep = 0
+
 (* coherence *)
 let rs = [W];po-loc;[W] | [W];(po-loc?;rf;rmw)*                                                                                     (* release sequence *)
 (* GenMC uses the same sw definition as RC11 *)

@@ -357,7 +357,6 @@ public class WmmEncoder {
                 Internal.class,
                 AMOPairs.class,
                 DirectControlDependency.class,
-                CASDependency.class,
                 SameInstruction.class,
                 SameScope.class,
                 SyncWith.class,

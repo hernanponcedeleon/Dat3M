@@ -298,17 +298,6 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
         }
 
         @Override
-        public RelationAnalysis.Knowledge visitCASDependency(CASDependency definition) {
-            long start = System.currentTimeMillis();
-            Map<Event, Set<Event>> data = program.getThreadEvents().stream()
-                    .filter(e1 -> e1.hasTag(Tag.IMM.CASDEPORIGIN))
-                    .collect(Collectors.toMap(e1 -> e1, e1 -> Set.of(e1.getSuccessor())));
-            ImmutableEventGraph must = new ImmutableMapEventGraph(data);
-            time(definition, start, System.currentTimeMillis());
-            return new RelationAnalysis.Knowledge(must, must);
-        }
-
-        @Override
         public RelationAnalysis.Knowledge visitLinuxCriticalSections(LinuxCriticalSections definition) {
             long start = System.currentTimeMillis();
             RelationAnalysis.Knowledge base = nativeInitializer.visitLinuxCriticalSections(definition);

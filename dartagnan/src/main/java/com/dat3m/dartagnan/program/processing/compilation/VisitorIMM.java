@@ -17,7 +17,7 @@ import static com.dat3m.dartagnan.program.event.Tag.IMM.extractLoadMo;
 import static com.dat3m.dartagnan.program.event.Tag.IMM.extractStoreMo;
 import static com.google.common.base.Verify.verify;
 
-class VisitorIMM extends VisitorBase {
+class VisitorIMM extends Compiler.Visitor {
 
     @Override
     public List<Event> visitLoad(Load e) {
@@ -51,13 +51,12 @@ class VisitorIMM extends VisitorBase {
         Expression expectedAddr = e.getAddressOfExpected();
         Type type = resultRegister.getType();
         Register booleanResultRegister = type instanceof BooleanType ? resultRegister :
-                e.getFunction().newRegister(types.getBooleanType());
+                funcToBeCompiled.newRegister(types.getBooleanType());
         Local castResult = type instanceof BooleanType ? null :
                 newLocal(resultRegister, expressions.makeCast(booleanResultRegister, type));
-        Register regExpected = e.getFunction().newRegister(type);
-        Register regValue = e.getFunction().newRegister(type);
+        Register regExpected = funcToBeCompiled.newRegister(type);
+        Register regValue = funcToBeCompiled.newRegister(type);
         Load loadExpected = newLoad(regExpected, expectedAddr);
-        loadExpected.addTags(Tag.IMM.CASDEPORIGIN);
         Store storeExpected = newStore(expectedAddr, regValue);
         Label casFail = newLabel("CAS_fail");
         Label casEnd = newLabel("CAS_end");
@@ -69,11 +68,9 @@ class VisitorIMM extends VisitorBase {
 
         return eventSequence(
                 loadExpected,
-                optionalFence(mo),
                 loadValue,
                 casCmpResult,
                 branchOnCasCmpResult,
-                optionalFence(mo),
                 storeValue,
                 gotoCasEnd,
                 casFail,
@@ -89,14 +86,12 @@ class VisitorIMM extends VisitorBase {
         Expression address = e.getAddress();
         String mo = e.getMo();
 
-        Register dummyReg = e.getFunction().newRegister(resultRegister.getType());
+        Register dummyReg = funcToBeCompiled.newRegister(resultRegister.getType());
         Load load = newRMWLoadWithMo(resultRegister, address, extractLoadMo(mo));
 
         return eventSequence(
-                optionalFence(mo),
                 load,
                 newLocal(dummyReg, expressions.makeIntBinary(resultRegister, e.getOperator(), e.getOperand())),
-                optionalFence(mo),
                 newRMWStoreWithMo(load, address, dummyReg, extractStoreMo(mo))
         );
     }
@@ -105,7 +100,6 @@ class VisitorIMM extends VisitorBase {
     public List<Event> visitAtomicLoad(AtomicLoad e) {
         String mo = e.getMo();
         return eventSequence(
-                optionalFence(mo),
                 newLoadWithMo(e.getResultRegister(), e.getAddress(), extractLoadMo(mo))
         );
     }
@@ -114,7 +108,6 @@ class VisitorIMM extends VisitorBase {
     public List<Event> visitAtomicStore(AtomicStore e) {
         String mo = e.getMo();
         return eventSequence(
-                optionalFence(mo),
                 newStoreWithMo(e.getAddress(), e.getMemValue(), extractStoreMo(mo))
         );
     }
@@ -134,16 +127,11 @@ class VisitorIMM extends VisitorBase {
         Load load = newRMWLoadWithMo(e.getResultRegister(), address, mo);
 
         return eventSequence(
-                optionalFence(mo),
                 load,
-                optionalFence(mo),
                 newRMWStoreWithMo(load, address, e.getValue(), extractStoreMo(mo))
         );
     }
 
-    private Event optionalFence(String mo) {
-        return mo.equals(Tag.C11.MO_SC) ? newFence(Tag.C11.MO_SC) : null;
-    }
 
     // =============================================================================================
     // =========================================== LLVM ============================================
@@ -185,7 +173,7 @@ class VisitorIMM extends VisitorBase {
         Expression address = e.getAddress();
         String mo = e.getMo();
 
-        Register dummyReg = e.getFunction().newRegister(resultRegister.getType());
+        Register dummyReg = funcToBeCompiled.newRegister(resultRegister.getType());
         Local localOp = newLocal(dummyReg, expressions.makeIntBinary(resultRegister, e.getOperator(), e.getOperand()));
 
         Load load = newRMWLoadExclusiveWithMo(resultRegister, address, extractLoadMo(mo));

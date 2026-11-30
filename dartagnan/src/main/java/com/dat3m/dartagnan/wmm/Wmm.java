@@ -187,7 +187,6 @@ public class Wmm {
             case RF -> new ReadFrom(r);
             case AMO -> new AMOPairs(r);
             case LXSX -> new LXSXPairs(r);
-            case CASDEP -> new CASDependency(r);
             case SI -> new SameInstruction(r);
             case CRIT -> new LinuxCriticalSections(r);
             case IDD -> new DirectDataDependency(r);

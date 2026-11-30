@@ -232,8 +232,6 @@ public final class Tag {
     public static final class IMM {
         private IMM() { }
 
-        public static final String CASDEPORIGIN = "__CASDEPORIGIN";
-
         public static String extractStoreMo(String cMo) {
             return switch (cMo) {
                 case C11.MO_ACQUIRE_RELEASE -> C11.MO_RELEASE;
