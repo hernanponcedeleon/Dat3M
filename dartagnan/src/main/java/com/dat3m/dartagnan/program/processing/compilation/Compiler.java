@@ -14,10 +14,10 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
 import com.dat3m.dartagnan.program.event.arch.tso.TSOXchg;
+import com.dat3m.dartagnan.program.event.lang.catomic.AtomicOp;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.LlvmCmpXchg;
 import com.dat3m.dartagnan.program.event.lang.llvm.LlvmLoad;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmRMWNoReturn;
 import com.dat3m.dartagnan.program.event.lang.llvm.LlvmStore;
 
 import com.dat3m.dartagnan.program.processing.compilation.VisitorPower.PowerScheme;
@@ -202,7 +202,7 @@ public final class Compiler {
         // We do not fall back to a returning RMW: its read would add ordering a real compiler might not have,
         // which can yield wrong verdicts.
         @Override
-        public List<Event> visitLlvmRMWNoReturn(LlvmRMWNoReturn e) {
+        public List<Event> visitAtomicOp(AtomicOp e) {
             throw error(e);
         }
 
@@ -218,15 +218,13 @@ public final class Compiler {
             final Expression expected = e.getExpectedValue();
             final Expression newValue = e.getStoreValue();
             return EventFactory.eventSequence(
-                    newLlvmCmpXchg(e, oldValue, success, e.getAddress(), expected, newValue, e.getMo(), e.isStrong()),
+                    newLlvmCmpXchg(oldValue, success, e.getAddress(), expected, newValue, e.getMo(), e.isStrong()),
                     EventFactory.newLocal(e.getResultRegister(), expressions.makeConstruct(type, List.of(r0, r1)))
             );
         }
 
-        // Compiles a compare-exchange whose result is split into the old value and a success flag.
-        // The original event is passed for tags that the compiled events should inherit.
-        protected List<Event> newLlvmCmpXchg(Event original, Register oldValue, Register success, Expression address,
-                Expression expected, Expression newValue, String mo, boolean strong) {
+        protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+                Expression newValue, String mo, boolean strong) {
             throw new UnsupportedOperationException("Compilation of LlvmCmpXchg by %s.".formatted(getClass()));
         }
 
