@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
 import org.sosy_lab.common.configuration.Configuration;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -99,8 +99,8 @@ public class DynamicSpinLoopDetection implements ProgramProcessor {
     }
 
     private void collectSideEffects(LoopData loop, LiveRegistersAnalysis liveRegsAna) {
-        final Set<Register> writtenRegisters = new HashSet<>();
-        final Set<Register> readRegisters = new HashSet<>();
+        final Set<Register> writtenRegisters = new LinkedHashSet<>();
+        final Set<Register> readRegisters = new LinkedHashSet<>();
         Event cur = loop.getStart();
         do {
             if (cur instanceof RegReader reader) {
