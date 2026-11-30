@@ -30,7 +30,7 @@ public class LKMMStore extends StoreBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMStore(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMStore(this) : visitor.visitLanguageEvent(this);
     }
 
 }

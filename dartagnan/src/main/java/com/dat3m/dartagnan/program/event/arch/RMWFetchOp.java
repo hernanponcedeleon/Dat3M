@@ -28,6 +28,6 @@ public class RMWFetchOp extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitRMWFetchOp(this);
+        return visitor instanceof ArchEventVisitor<T> v ? v.visitRMWFetchOp(this) : visitor.visitLanguageEvent(this);
     }
 }

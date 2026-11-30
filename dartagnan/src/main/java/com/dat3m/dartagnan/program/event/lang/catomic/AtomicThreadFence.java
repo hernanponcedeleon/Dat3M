@@ -27,6 +27,6 @@ public class AtomicThreadFence extends FenceBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicThreadFence(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicThreadFence(this) : visitor.visitLanguageEvent(this);
     }
 }

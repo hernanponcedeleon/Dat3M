@@ -12,13 +12,7 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
-import com.dat3m.dartagnan.program.event.arch.tso.TSOXchg;
-import com.dat3m.dartagnan.program.event.lang.catomic.AtomicOp;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.LlvmCmpXchg;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmLoad;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmStore;
 
 import com.dat3m.dartagnan.program.processing.compilation.VisitorPower.PowerScheme;
 import com.google.common.base.Preconditions;
@@ -129,6 +123,7 @@ public final class Compiler {
     // =============================================================================================
     // Base class of the compilation schemes. By default, events are kept as they are.
 
+    // Compilers implement the visitor interfaces of the dialects they can compile (e.g. LLVMEventVisitor).
     abstract static class Visitor implements EventVisitor<List<Event>> {
 
         protected final TypeFactory types = TypeFactory.getInstance();
@@ -143,71 +138,16 @@ public final class Compiler {
             return Collections.singletonList(e);
         }
 
+        // Language events that the compiler has no scheme for are rejected instead of being kept or strengthened.
+        // For example, no-return RMWs (AtomicOp) are only compiled by C11 and ARMv8: falling back to a returning RMW
+        // would add ordering a real compiler might not have, which can yield wrong verdicts.
         @Override
-        public List<Event> visitStoreExclusive(StoreExclusive e) {
+        public List<Event> visitLanguageEvent(Event e) {
             throw error(e);
         }
 
-        @Override
-        public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMXchg(LKMMXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitTSOXchg(TSOXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLlvmLoad(LlvmLoad e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLlvmStore(LlvmStore e) {
-            throw error(e);
-        }
-
-        // No-return RMWs are only supported by targets with a known compilation scheme (C11 and ARMv8).
-        // We do not fall back to a returning RMW: its read would add ordering a real compiler might not have,
-        // which can yield wrong verdicts.
-        @Override
-        public List<Event> visitAtomicOp(AtomicOp e) {
-            throw error(e);
-        }
-
-        @Override
-        public final List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
+        // Splits the aggregate result of the compare-exchange for newLlvmCmpXchg.
+        protected final List<Event> compileLlvmCmpXchg(LlvmCmpXchg e) {
             final Type resultType = e.getResultRegister().getType();
             verify(resultType instanceof AggregateType t && t.getFields().size() == 2, "Invalid result type of '%s'", e);
             final AggregateType type = (AggregateType) resultType;

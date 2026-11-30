@@ -43,6 +43,6 @@ public class TSOXchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitTSOXchg(this);
+        return visitor instanceof TSOEventVisitor<T> v ? v.visitTSOXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

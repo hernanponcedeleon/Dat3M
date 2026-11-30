@@ -31,6 +31,6 @@ public class AtomicFetchOp extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicFetchOp(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicFetchOp(this) : visitor.visitLanguageEvent(this);
     }
 }

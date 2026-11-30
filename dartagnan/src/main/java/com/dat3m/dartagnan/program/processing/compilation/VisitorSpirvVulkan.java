@@ -17,7 +17,7 @@ import java.util.Set;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorSpirvVulkan extends VisitorVulkan {
+public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLoad(Load e) {

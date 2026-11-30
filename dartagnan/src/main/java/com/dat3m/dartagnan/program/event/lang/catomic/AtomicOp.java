@@ -39,6 +39,6 @@ public class AtomicOp extends RMWOpBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicOp(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicOp(this) : visitor.visitLanguageEvent(this);
     }
 }

@@ -27,6 +27,6 @@ public class Xchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitXchg(this);
+        return visitor instanceof ArchEventVisitor<T> v ? v.visitXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

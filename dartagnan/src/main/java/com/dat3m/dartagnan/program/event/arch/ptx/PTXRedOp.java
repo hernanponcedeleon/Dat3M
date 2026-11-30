@@ -27,6 +27,6 @@ public class PTXRedOp extends RMWOpBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitPtxRedOp(this);
+        return visitor instanceof PTXEventVisitor<T> v ? v.visitPtxRedOp(this) : visitor.visitLanguageEvent(this);
     }
 }

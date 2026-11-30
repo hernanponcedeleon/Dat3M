@@ -35,6 +35,6 @@ public class AtomicLoad extends LoadBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicLoad(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicLoad(this) : visitor.visitLanguageEvent(this);
     }
 }

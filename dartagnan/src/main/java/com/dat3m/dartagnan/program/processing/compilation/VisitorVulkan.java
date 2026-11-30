@@ -9,13 +9,15 @@ import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanRMW;
 import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanRMWOp;
 import com.dat3m.dartagnan.program.event.core.*;
 
+import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanEventVisitor;
+
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorVulkan extends Compiler.Visitor {
+public class VisitorVulkan extends Compiler.Visitor implements VulkanEventVisitor<List<Event>> {
 
     private static final Set<String> commonTags = Set.of(
             Tag.Vulkan.SUB_GROUP, Tag.Vulkan.WORK_GROUP,

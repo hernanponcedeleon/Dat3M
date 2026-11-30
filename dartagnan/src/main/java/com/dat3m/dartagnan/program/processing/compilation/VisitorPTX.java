@@ -11,11 +11,13 @@ import com.dat3m.dartagnan.program.event.arch.ptx.PTXRedOp;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.RMWStore;
 
+import com.dat3m.dartagnan.program.event.arch.ptx.PTXEventVisitor;
+
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorPTX extends Compiler.Visitor {
+public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitPtxAtomOp(PTXAtomOp e) {

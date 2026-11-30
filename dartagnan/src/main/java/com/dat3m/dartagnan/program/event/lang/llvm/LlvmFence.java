@@ -27,6 +27,6 @@ public class LlvmFence extends FenceBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmFence(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmFence(this) : visitor.visitLanguageEvent(this);
     }
 }

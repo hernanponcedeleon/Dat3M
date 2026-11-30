@@ -35,6 +35,6 @@ public class LlvmLoad extends LoadBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmLoad(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmLoad(this) : visitor.visitLanguageEvent(this);
     }
 }

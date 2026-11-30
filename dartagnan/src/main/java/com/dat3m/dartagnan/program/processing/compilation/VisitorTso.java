@@ -12,12 +12,14 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.catomic.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
+import com.dat3m.dartagnan.program.event.arch.tso.TSOEventVisitor;
+
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Verify.verify;
 
-class VisitorTso extends Compiler.Visitor {
+class VisitorTso extends Compiler.Visitor implements TSOEventVisitor<List<Event>>, LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitTSOXchg(TSOXchg e) {
@@ -77,6 +79,11 @@ class VisitorTso extends Compiler.Visitor {
                 newLocal(dummyReg, expressions.makeIntBinary(resultRegister, e.getOperator(), e.getOperand())),
                 newRMWStore(load, address, dummyReg)
         ));
+    }
+
+    @Override
+    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
+        return compileLlvmCmpXchg(e);
     }
 
     @Override

@@ -8,11 +8,14 @@ import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.linux.LKMMFetchOp;
 
+import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+import com.dat3m.dartagnan.program.event.lang.linux.LKMMEventVisitor;
+
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-class VisitorArm7 extends Compiler.Visitor {
+class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     protected VisitorArm7() {}
 

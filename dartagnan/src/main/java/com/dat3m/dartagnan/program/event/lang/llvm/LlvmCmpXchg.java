@@ -36,6 +36,6 @@ public class LlvmCmpXchg extends RMWCmpXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmCmpXchg(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmCmpXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

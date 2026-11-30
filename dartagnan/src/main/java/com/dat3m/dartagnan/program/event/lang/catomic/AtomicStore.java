@@ -33,6 +33,6 @@ public class AtomicStore extends StoreBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicStore(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicStore(this) : visitor.visitLanguageEvent(this);
     }
 }

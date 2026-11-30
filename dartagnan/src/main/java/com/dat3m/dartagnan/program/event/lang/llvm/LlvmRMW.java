@@ -31,6 +31,6 @@ public class LlvmRMW extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmRMW(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmRMW(this) : visitor.visitLanguageEvent(this);
     }
 }

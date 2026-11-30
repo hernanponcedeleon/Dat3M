@@ -19,7 +19,7 @@ import java.util.List;
 import static com.dat3m.dartagnan.program.Program.SourceLanguage.LITMUS;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorLKMM extends Compiler.Visitor {
+public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {

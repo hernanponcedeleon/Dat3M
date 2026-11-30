@@ -20,7 +20,7 @@ import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.program.event.Tag.ARMv8.*;
 import static com.google.common.base.Verify.verify;
 
-class VisitorArm8 extends Compiler.Visitor {
+class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     // If the source WMM does not allow OOTA behaviors (e.g. RC11)
     // we need to strength the compilation following the paper
@@ -182,6 +182,11 @@ class VisitorArm8 extends Compiler.Visitor {
                 localOp,
                 store
         );
+    }
+
+    @Override
+    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
+        return compileLlvmCmpXchg(e);
     }
 
     @Override

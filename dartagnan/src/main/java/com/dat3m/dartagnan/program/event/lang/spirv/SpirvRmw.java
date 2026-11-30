@@ -39,6 +39,6 @@ public class SpirvRmw extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitSpirvRMW(this);
+        return visitor instanceof SpirvEventVisitor<T> v ? v.visitSpirvRMW(this) : visitor.visitLanguageEvent(this);
     }
 }

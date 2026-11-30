@@ -30,6 +30,6 @@ public class LKMMFetchOp extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMFetchOp(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMFetchOp(this) : visitor.visitLanguageEvent(this);
     }
 }

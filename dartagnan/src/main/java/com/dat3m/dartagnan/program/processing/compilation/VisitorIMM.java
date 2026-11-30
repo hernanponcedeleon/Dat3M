@@ -17,7 +17,7 @@ import static com.dat3m.dartagnan.program.event.Tag.IMM.extractLoadMo;
 import static com.dat3m.dartagnan.program.event.Tag.IMM.extractStoreMo;
 import static com.google.common.base.Verify.verify;
 
-class VisitorIMM extends Compiler.Visitor {
+class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLoad(Load e) {
@@ -185,6 +185,11 @@ class VisitorIMM extends Compiler.Visitor {
                 localOp,
                 store
         );
+    }
+
+    @Override
+    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
+        return compileLlvmCmpXchg(e);
     }
 
     @Override

@@ -14,7 +14,7 @@ import java.util.Set;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorSpirvOpenCL extends VisitorC11 {
+public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLoad(Load e) {

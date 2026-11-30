@@ -46,6 +46,6 @@ public class StoreExclusive extends StoreBase implements RegWriter {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitStoreExclusive(this);
+        return visitor instanceof ArchEventVisitor<T> v ? v.visitStoreExclusive(this) : visitor.visitLanguageEvent(this);
     }
 }

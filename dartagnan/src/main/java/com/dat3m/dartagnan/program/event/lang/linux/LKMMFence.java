@@ -25,6 +25,6 @@ public class LKMMFence extends FenceBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMFence(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMFence(this) : visitor.visitLanguageEvent(this);
     }
 }

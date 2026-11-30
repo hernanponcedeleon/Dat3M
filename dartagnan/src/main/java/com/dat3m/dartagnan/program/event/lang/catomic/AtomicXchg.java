@@ -29,6 +29,6 @@ public class AtomicXchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicXchg(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

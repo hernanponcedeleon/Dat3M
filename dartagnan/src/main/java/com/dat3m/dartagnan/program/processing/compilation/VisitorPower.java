@@ -14,12 +14,14 @@ import com.dat3m.dartagnan.program.event.lang.catomic.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
+import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Verify.verify;
 
-public class VisitorPower extends Compiler.Visitor {
+public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     // The compilation schemes below follows the paper
     // "Clarifying and Compiling C/C++ Concurrency: from C++11 to POWER"
@@ -123,6 +125,11 @@ public class VisitorPower extends Compiler.Visitor {
                 store,
                 optionalBarrierAfter(e.getMo())
         );
+    }
+
+    @Override
+    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
+        return compileLlvmCmpXchg(e);
     }
 
     @Override

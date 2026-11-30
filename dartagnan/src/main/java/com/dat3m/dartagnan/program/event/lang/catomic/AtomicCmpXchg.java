@@ -101,7 +101,7 @@ public class AtomicCmpXchg extends SingleAccessMemoryEvent implements RegWriter 
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicCmpXchg(this);
+        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicCmpXchg(this) : visitor.visitLanguageEvent(this);
     }
 
 }
