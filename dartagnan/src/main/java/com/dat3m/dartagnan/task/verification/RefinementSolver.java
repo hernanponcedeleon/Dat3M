@@ -386,7 +386,6 @@ public class RefinementSolver extends SMTModelChecker<VerificationTask> implemen
         //  i.e., use a white list of known relations instead of a black list of unknown one's.
         return def instanceof AMOPairs || def instanceof SameInstruction || def instanceof Free // Basic
                 || def instanceof LinuxCriticalSections // LKMM
-                || def instanceof CASDependency // IMM
                 // GPUs
                 || def instanceof SameScope || def instanceof SyncWith
                 || def instanceof SyncFence || def instanceof SyncBar || def instanceof SameVirtualLocation;

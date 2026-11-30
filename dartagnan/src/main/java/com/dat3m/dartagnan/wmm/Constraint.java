@@ -72,7 +72,6 @@ public interface Constraint extends MetadataCarrier<Constraint> {
         default T visitControlDependency(DirectControlDependency ctrlDirect) { return visitDefinition(ctrlDirect); }
         default T visitAddressDependency(DirectAddressDependency addrDirect) { return visitDefinition(addrDirect); }
         // ----- Target-specific definitions
-        default T visitCASDependency(CASDependency casDep) { return visitDefinition(casDep); } // IMM
         default T visitLinuxCriticalSections(LinuxCriticalSections rscs) { return visitDefinition(rscs); } // Linux
         // ------ GPU definitions
         default T visitSameVirtualLocation(SameVirtualLocation vloc) { return visitDefinition(vloc); }

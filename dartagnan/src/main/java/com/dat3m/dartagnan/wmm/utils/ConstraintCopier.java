@@ -187,11 +187,6 @@ public final class ConstraintCopier implements Constraint.Visitor<Constraint> {
     }
 
     @Override
-    public CASDependency visitCASDependency(CASDependency casDep) {
-        return new CASDependency(translate(casDep.getDefinedRelation()));
-    }
-
-    @Override
     public LinuxCriticalSections visitLinuxCriticalSections(LinuxCriticalSections rscs) {
         return new LinuxCriticalSections(translate(rscs.getDefinedRelation()));
     }
