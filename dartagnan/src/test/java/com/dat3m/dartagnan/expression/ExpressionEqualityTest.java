@@ -37,6 +37,12 @@ public class ExpressionEqualityTest {
         assertDistinct(expressions.makeIntExtract(y, 0, 7), expressions.makeIntExtract(y, 8, 15));
     }
 
+    @Test
+    public void signOfInfinities() {
+        assertDistinct(expressions.makePlusInf(f32), expressions.makeMinusInf(f32));
+        assertEquals(expressions.makePlusInf(f32), expressions.makePlusInf(f32));
+    }
+
     private static void assertDistinct(Expression e1, Expression e2) {
         assertEquals(e1.getType(), e2.getType());
         assertNotEquals(e1, e2);
