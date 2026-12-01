@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.encoding;
 
 import com.dat3m.dartagnan.program.Thread;
-import com.dat3m.dartagnan.program.analysis.ThreadSymmetry;
+import com.dat3m.dartagnan.program.analysis.symmetry.ThreadSymmetry;
 import com.dat3m.dartagnan.utils.equivalence.EquivalenceClass;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -8,6 +8,7 @@ import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.analysis.*;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.analysis.interval.IntervalAnalysis;
+import com.dat3m.dartagnan.program.analysis.symmetry.ThreadSymmetry;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.processing.ProcessingManager;
 import com.dat3m.dartagnan.task.verification.VerificationTask;
@@ -83,8 +84,7 @@ public class TaskProcessor {
                 analysisContext, config));
         final AliasAnalysis alias = AliasAnalysis.fromConfig(program, analysisContext, config, logger.isWarnEnabled());
         analysisContext.register(AliasAnalysis.class, alias);
-        analysisContext.register(ThreadSymmetry.class,
-                ThreadSymmetry.fromConfig(program, task.getProgressModel(), alias, config));
+        analysisContext.register(ThreadSymmetry.class, ThreadSymmetry.of(program, task.getProgressModel(), alias));
 
         for(Thread thread : program.getThreads()) {
             for(Event e : thread.getEvents()) {
