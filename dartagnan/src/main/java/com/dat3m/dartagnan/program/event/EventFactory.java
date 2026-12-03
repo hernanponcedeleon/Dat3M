@@ -21,7 +21,6 @@ import com.dat3m.dartagnan.program.event.core.annotations.*;
 import com.dat3m.dartagnan.program.event.core.special.*;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.event.functions.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.dat3m.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
@@ -410,59 +409,6 @@ public class EventFactory {
 
         public static RMWOp newRmwOp(Expression address, IntBinaryOp op, Expression operand) {
             return new RMWOp(address, op, operand);
-        }
-    }
-
-    // =============================================================================================
-    // ========================================== Atomics ==========================================
-    // =============================================================================================
-
-    public static class Atomic {
-        private Atomic() {
-        }
-
-        public static CCmpXchg newCompareExchange(Register register, Expression address, Expression expectedAddr, Expression desiredValue, String mo, boolean isStrong) {
-            return new CCmpXchg(register, address, expectedAddr, desiredValue, mo, isStrong);
-        }
-
-        public static CCmpXchg newCompareExchange(Register register, Expression address, Expression expectedAddr, Expression desiredValue, String mo) {
-            return newCompareExchange(register, address, expectedAddr, desiredValue, mo, false);
-        }
-
-        public static CFetchOp newFetchOp(Register register, Expression address, Expression value, IntBinaryOp op, String mo) {
-            return new CFetchOp(register, address, op, value, mo);
-        }
-
-        public static CFetchOp newFADD(Register register, Expression address, Expression value, String mo) {
-            return newFetchOp(register, address, value, IntBinaryOp.ADD, mo);
-        }
-
-        public static CStoreOp newRMWOp(Expression address, Expression value, IntBinaryOp op, String mo) {
-            return new CStoreOp(address, op, value, mo);
-        }
-
-        public static CFetchOp newIncrement(Register register, Expression address, String mo) {
-            if (!(register.getType() instanceof IntegerType integerType)) {
-                throw new IllegalArgumentException(
-                        String.format("Non-integer type %s for increment operation.", register.getType()));
-            }
-            return newFetchOp(register, address, expressions.makeOne(integerType), IntBinaryOp.ADD, mo);
-        }
-
-        public static CLoad newLoad(Register register, Expression address, String mo) {
-            return new CLoad(register, address, mo);
-        }
-
-        public static CStore newStore(Expression address, Expression value, String mo) {
-            return new CStore(address, value, mo);
-        }
-
-        public static CFence newFence(String mo) {
-            return new CFence(mo);
-        }
-
-        public static CXchg newExchange(Register register, Expression address, Expression value, String mo) {
-            return new CXchg(register, address, value, mo);
         }
     }
 

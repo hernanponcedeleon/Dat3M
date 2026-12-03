@@ -3,7 +3,7 @@ package com.dat3m.dartagnan.frontend.litmus;
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.ParserInterface;
 import com.dat3m.dartagnan.frontend.litmus.aarch64.ParserLitmusAArch64;
-import com.dat3m.dartagnan.frontend.litmus.c.ParserLitmusC;
+import com.dat3m.dartagnan.frontend.c.litmus.ParserLitmusC;
 import com.dat3m.dartagnan.frontend.litmus.ppc.ParserLitmusPPC;
 import com.dat3m.dartagnan.frontend.litmus.ptx.ParserLitmusPTX;
 import com.dat3m.dartagnan.frontend.litmus.riscv.ParserLitmusRISCV;
