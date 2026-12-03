@@ -36,6 +36,7 @@ def parse_arguments():
     parser.add_argument("--base-checkout", type=Path, required=True)
     parser.add_argument("--head-checkout", type=Path, required=True)
     parser.add_argument("--timeout", type=float, required=True, help="timeout for one verification run in seconds")
+    parser.add_argument("--solver", help="solver passed to every Dartagnan run (default: Dartagnan's default)")
     parser.add_argument("--jobs", type=int, required=True, help="number of benchmark runs to execute in parallel")
     parser.add_argument("--min-average-seconds", type=float, default=0,
                         help="minimum average runtime for inclusion in the report (default: 0, includes all benchmarks)")
@@ -137,13 +138,14 @@ def parse_result(output):
     return match.group("result")
 
 
-def run_benchmark(revision_dir, benchmark, run, timeout):
+def run_benchmark(revision_dir, benchmark, run, timeout, solver):
     executable = revision_dir / "dartagnan" / "target" / "dartagnan"
     command = [
         str(executable),
         benchmark["cat"],
         f"--target={benchmark['target']}",
         *benchmark["options"],
+        *([f"--solver={solver}"] if solver else []),
         benchmark["program"],
     ]
     environment = os.environ | {
@@ -241,7 +243,7 @@ def paired_improvement(base_times, head_times):
     return {"average": average, "lower": average - margin, "upper": average + margin}
 
 
-def measure_benchmark(benchmark, base_checkout, head_checkout, timeout):
+def measure_benchmark(benchmark, base_checkout, head_checkout, timeout, solver):
     measurements = []
     base_times = []
     head_times = []
@@ -254,7 +256,7 @@ def measure_benchmark(benchmark, base_checkout, head_checkout, timeout):
         )
         # Alternate the measurement order to avoid consistently favoring the revision that runs first.
         for revision, directory, times, results in (revisions if run % 2 == 0 else reversed(revisions)):
-            time, result = run_benchmark(directory, benchmark, run + 1, timeout)
+            time, result = run_benchmark(directory, benchmark, run + 1, timeout, solver)
             times.append(time)
             results.append(result)
             measurements.append({
@@ -395,7 +397,8 @@ def main():
     with ThreadPoolExecutor(max_workers=arguments.jobs) as executor:
         futures = [
             executor.submit(
-                measure_benchmark, benchmark, arguments.base_checkout, arguments.head_checkout, arguments.timeout
+                measure_benchmark, benchmark, arguments.base_checkout, arguments.head_checkout, arguments.timeout,
+                arguments.solver,
             )
             for benchmark in benchmarks
         ]
