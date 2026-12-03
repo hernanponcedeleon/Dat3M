@@ -859,7 +859,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             final boolean sameType = sameType(loads, stores);
             for (int i = 0; i < loads.size(); i++) {
                 final MemoryCoreEvent ld = (MemoryCoreEvent) loads.get(i);
-                final MemoryCoreEvent st = (MemoryCoreEvent) stores.get(i);
+                final MemoryCoreEvent st = sameType ? (MemoryCoreEvent) stores.get(i) : null;
                 if (sameType && requiresMatchingAddresses) {
                     may.add(ld, st);
                 } else {
@@ -877,8 +877,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 return false;
             }
             for (int i = 0; i < loads.size(); i++) {
-                if (loads.get(i) instanceof MemoryCoreEvent ld && stores.get(i) instanceof MemoryCoreEvent st &&
-                        ld.getAccessType().equals(st.getAccessType())) {
+                if (!(loads.get(i) instanceof MemoryCoreEvent ld) || !(stores.get(i) instanceof MemoryCoreEvent st) ||
+                        !ld.getAccessType().equals(st.getAccessType())) {
                     return false;
                 }
             }
