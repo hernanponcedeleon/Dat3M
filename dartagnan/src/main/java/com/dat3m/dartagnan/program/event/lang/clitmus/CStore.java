@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.catomic;
+package com.dat3m.dartagnan.program.event.lang.clitmus;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.event.EventVisitor;
@@ -8,16 +8,16 @@ import com.google.common.base.Preconditions;
 import static com.dat3m.dartagnan.program.event.Tag.C11.MO_ACQUIRE;
 import static com.dat3m.dartagnan.program.event.Tag.C11.MO_ACQUIRE_RELEASE;
 
-public class AtomicStore extends StoreBase {
+public class CStore extends StoreBase {
 
-    public AtomicStore(Expression address, Expression value, String mo){
+    public CStore(Expression address, Expression value, String mo){
         Preconditions.checkArgument(!mo.isEmpty(), "Atomic events cannot have empty memory order");
         super(address, value, mo);
         Preconditions.checkArgument(!mo.equals(MO_ACQUIRE) && !mo.equals(MO_ACQUIRE_RELEASE),
                 getClass().getSimpleName() + " cannot have memory order: " + mo);
     }
 
-    private AtomicStore(AtomicStore other) {
+    private CStore(CStore other) {
         super(other);
     }
 
@@ -27,12 +27,12 @@ public class AtomicStore extends StoreBase {
     }
 
     @Override
-    public AtomicStore getCopy() {
-        return new AtomicStore(this);
+    public CStore getCopy() {
+        return new CStore(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicStore(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof CEventVisitor<T> v ? v.visitCStore(this) : visitor.visitLanguageEvent(this);
     }
 }

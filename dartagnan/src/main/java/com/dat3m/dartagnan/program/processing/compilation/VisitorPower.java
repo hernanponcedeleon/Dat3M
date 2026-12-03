@@ -10,7 +10,7 @@ import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.Tag.C11;
 import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
@@ -21,7 +21,7 @@ import java.util.List;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Verify.verify;
 
-public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     // The compilation schemes below follows the paper
     // "Clarifying and Compiling C/C++ Concurrency: from C++11 to POWER"
@@ -128,12 +128,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
-        return compileLlvmCmpXchg(e);
-    }
-
-    @Override
-    protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+    public List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
             Expression newValue, String mo, boolean strong) {
         verify(success.getType() instanceof BooleanType, "Non-boolean success register.");
 
@@ -171,7 +166,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     // =============================================================================================
 
     @Override
-    public List<Event> visitAtomicCmpXchg(AtomicCmpXchg e) {
+    public List<Event> visitCCmpXchg(CCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Expression value = e.getStoreValue();
@@ -211,7 +206,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 
@@ -232,7 +227,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -255,7 +250,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         Expression value = e.getMemValue();
         Expression address = e.getAddress();
 
@@ -270,7 +265,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitAtomicThreadFence(AtomicThreadFence e) {
+    public List<Event> visitCThreadFence(CThreadFence e) {
         String mo = e.getMo();
         Event fence = mo.equals(Tag.C11.MO_SC) ? newSync() : newLwSync();
 
@@ -280,7 +275,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitAtomicXchg(AtomicXchg e) {
+    public List<Event> visitCXchg(CXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 

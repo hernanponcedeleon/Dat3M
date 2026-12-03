@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.catomic;
+package com.dat3m.dartagnan.program.event.lang.clitmus;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.Register;
@@ -6,14 +6,14 @@ import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWXchgBase;
 import com.google.common.base.Preconditions;
 
-public class AtomicXchg extends RMWXchgBase {
+public class CXchg extends RMWXchgBase {
 
-    public AtomicXchg(Register register, Expression address, Expression value, String mo) {
+    public CXchg(Register register, Expression address, Expression value, String mo) {
         Preconditions.checkArgument(!mo.isEmpty(), "Atomic events cannot have empty memory order");
         super(register, address, value, mo);
     }
 
-    private AtomicXchg(AtomicXchg other) {
+    private CXchg(CXchg other) {
         super(other);
     }
 
@@ -23,12 +23,12 @@ public class AtomicXchg extends RMWXchgBase {
     }
 
     @Override
-    public AtomicXchg getCopy() {
-        return new AtomicXchg(this);
+    public CXchg getCopy() {
+        return new CXchg(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicXchg(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof CEventVisitor<T> v ? v.visitCXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

@@ -9,7 +9,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.arch.*;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import com.google.common.base.Preconditions;
@@ -20,7 +20,7 @@ import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.program.event.Tag.ARMv8.*;
 import static com.google.common.base.Verify.verify;
 
-class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     // If the source WMM does not allow OOTA behaviors (e.g. RC11)
     // we need to strength the compilation following the paper
@@ -185,12 +185,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
-        return compileLlvmCmpXchg(e);
-    }
-
-    @Override
-    protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+    public List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
             Expression newValue, String mo, boolean strong) {
         verify(success.getType() instanceof BooleanType, "Non-boolean success register.");
 
@@ -229,7 +224,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // =============================================================================================
 
     @Override
-    public List<Event> visitAtomicCmpXchg(AtomicCmpXchg e) {
+    public List<Event> visitCCmpXchg(CCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Expression value = e.getStoreValue();
@@ -267,7 +262,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -287,7 +282,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         return eventSequence(
                 newLoadWithMo(e.getResultRegister(), e.getAddress(), extractLoadMoFromCMo(e.getMo()))
         );
@@ -296,7 +291,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // No-return RMWs compile to ST<op>[L], whose read is tagged NoRet like for visitRMWOp.
     // Their orders (relaxed, release, seq_cst) only affect the store part.
     @Override
-    public List<Event> visitAtomicOp(AtomicOp e) {
+    public List<Event> visitCStoreOp(CStoreOp e) {
         final String mo = e.getMo();
         final Expression address = e.getAddress();
         final Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -311,14 +306,14 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         return eventSequence(
                 newStoreWithMo(e.getAddress(), e.getMemValue(), useRC11Scheme ? MO_REL : extractStoreMoFromCMo(e.getMo()))
         );
     }
 
     @Override
-    public List<Event> visitAtomicThreadFence(AtomicThreadFence e) {
+    public List<Event> visitCThreadFence(CThreadFence e) {
         Event fence = switch (e.getMo()) {
             case Tag.C11.MO_RELEASE, Tag.C11.MO_ACQUIRE_RELEASE, Tag.C11.MO_SC -> newDmbIsh();
             case Tag.C11.MO_ACQUIRE -> newDsbIshLd();
@@ -331,7 +326,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitAtomicXchg(AtomicXchg e) {
+    public List<Event> visitCXchg(CXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();

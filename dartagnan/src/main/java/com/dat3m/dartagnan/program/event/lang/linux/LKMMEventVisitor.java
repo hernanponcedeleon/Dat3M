@@ -2,8 +2,6 @@ package com.dat3m.dartagnan.program.event.lang.linux;
 
 import com.dat3m.dartagnan.program.event.EventVisitor;
 
-// Visitor for Linux kernel (LKMM) events.
-// Events whose method is not overridden are visited by EventVisitor.visitLanguageEvent.
 public interface LKMMEventVisitor<T> extends EventVisitor<T> {
 
     default T visitLKMMAddUnless(LKMMAddUnless e) { return visitLanguageEvent(e); }

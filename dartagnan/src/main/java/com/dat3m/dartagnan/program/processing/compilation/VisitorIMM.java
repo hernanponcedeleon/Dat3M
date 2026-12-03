@@ -7,7 +7,7 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
 import java.util.List;
@@ -17,7 +17,7 @@ import static com.dat3m.dartagnan.program.event.Tag.IMM.extractLoadMo;
 import static com.dat3m.dartagnan.program.event.Tag.IMM.extractStoreMo;
 import static com.google.common.base.Verify.verify;
 
-class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event>>, AtomicEventVisitor<List<Event>> {
+class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLoad(Load e) {
@@ -44,7 +44,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
     // =============================================================================================
 
     @Override
-    public List<Event> visitAtomicCmpXchg(AtomicCmpXchg e) {
+    public List<Event> visitCCmpXchg(CCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -81,7 +81,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -97,7 +97,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
     }
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         String mo = e.getMo();
         return eventSequence(
                 newLoadWithMo(e.getResultRegister(), e.getAddress(), extractLoadMo(mo))
@@ -105,7 +105,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         String mo = e.getMo();
         return eventSequence(
                 newStoreWithMo(e.getAddress(), e.getMemValue(), extractStoreMo(mo))
@@ -113,14 +113,14 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
     }
 
     @Override
-    public List<Event> visitAtomicThreadFence(AtomicThreadFence e) {
+    public List<Event> visitCThreadFence(CThreadFence e) {
         return eventSequence(
                 newFence(e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitAtomicXchg(AtomicXchg e) {
+    public List<Event> visitCXchg(CXchg e) {
         Expression address = e.getAddress();
         String mo = e.getMo();
 
@@ -186,14 +186,8 @@ class VisitorIMM extends Compiler.Visitor implements LLVMEventVisitor<List<Event
                 store
         );
     }
-
     @Override
-    public List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
-        return compileLlvmCmpXchg(e);
-    }
-
-    @Override
-    protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+    public List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
             Expression newValue, String mo, boolean strong) {
         verify(success.getType() instanceof BooleanType, "Non-boolean success register.");
 

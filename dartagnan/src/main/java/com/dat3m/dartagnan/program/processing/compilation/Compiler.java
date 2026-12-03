@@ -131,41 +131,17 @@ public final class Compiler {
 
         protected Function funcToBeCompiled;
 
-        protected Visitor() { }
+        protected Visitor() {
+        }
 
         @Override
         public List<Event> visitEvent(Event e) {
             return Collections.singletonList(e);
         }
 
-        // Language events that the compiler has no scheme for are rejected instead of being kept or strengthened.
-        // For example, no-return RMWs (AtomicOp) are only compiled by C11 and ARMv8: falling back to a returning RMW
-        // would add ordering a real compiler might not have, which can yield wrong verdicts.
         @Override
         public List<Event> visitLanguageEvent(Event e) {
             throw error(e);
-        }
-
-        // Splits the aggregate result of the compare-exchange for newLlvmCmpXchg.
-        protected final List<Event> compileLlvmCmpXchg(LlvmCmpXchg e) {
-            final Type resultType = e.getResultRegister().getType();
-            verify(resultType instanceof AggregateType t && t.getFields().size() == 2, "Invalid result type of '%s'", e);
-            final AggregateType type = (AggregateType) resultType;
-            final Register oldValue = funcToBeCompiled.newUniqueRegister("LlvmCmpXchg.oldValue", e.getExpectedValue().getType());
-            final Register success = funcToBeCompiled.newUniqueRegister("LlvmCmpXchg.success", types.getBooleanType());
-            final Expression r0 = expressions.makeCast(oldValue, type.getFields().get(0).type());
-            final Expression r1 = expressions.makeCast(success, type.getFields().get(1).type());
-            final Expression expected = e.getExpectedValue();
-            final Expression newValue = e.getStoreValue();
-            return EventFactory.eventSequence(
-                    newLlvmCmpXchg(oldValue, success, e.getAddress(), expected, newValue, e.getMo(), e.isStrong()),
-                    EventFactory.newLocal(e.getResultRegister(), expressions.makeConstruct(type, List.of(r0, r1)))
-            );
-        }
-
-        protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
-                Expression newValue, String mo, boolean strong) {
-            throw new UnsupportedOperationException("Compilation of LlvmCmpXchg by %s.".formatted(getClass()));
         }
 
         private IllegalArgumentException error(Event e) {

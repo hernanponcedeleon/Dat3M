@@ -1,17 +1,17 @@
-package com.dat3m.dartagnan.program.event.lang.catomic;
+package com.dat3m.dartagnan.program.event.lang.clitmus;
 
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.FenceBase;
 import com.google.common.base.Preconditions;
 
-public class AtomicThreadFence extends FenceBase {
+public class CThreadFence extends FenceBase {
 
-    public AtomicThreadFence(String mo) {
+    public CThreadFence(String mo) {
         Preconditions.checkArgument(!mo.isEmpty(), "Atomic events cannot have empty memory order");
         super("atomic_thread_fence", mo);
     }
 
-    private AtomicThreadFence(AtomicThreadFence other){
+    private CThreadFence(CThreadFence other){
         super(other);
     }
 
@@ -21,12 +21,12 @@ public class AtomicThreadFence extends FenceBase {
     }
 
     @Override
-    public AtomicThreadFence getCopy(){
-        return new AtomicThreadFence(this);
+    public CThreadFence getCopy(){
+        return new CThreadFence(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof AtomicEventVisitor<T> v ? v.visitAtomicThreadFence(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof CEventVisitor<T> v ? v.visitCThreadFence(this) : visitor.visitLanguageEvent(this);
     }
 }
