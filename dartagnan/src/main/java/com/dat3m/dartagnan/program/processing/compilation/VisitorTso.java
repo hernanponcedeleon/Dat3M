@@ -180,7 +180,7 @@ class VisitorTso extends Compiler.Visitor implements TSOEventVisitor<List<Event>
     }
 
     @Override
-    public List<Event> visitCThreadFence(CThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         return eventSequence(
                 optionalMFence(e.getMo())
         );

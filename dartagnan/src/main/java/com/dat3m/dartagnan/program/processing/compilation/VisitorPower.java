@@ -265,7 +265,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitCThreadFence(CThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         String mo = e.getMo();
         Event fence = mo.equals(Tag.C11.MO_SC) ? newSync() : newLwSync();
 

@@ -457,8 +457,8 @@ public class EventFactory {
             return new CStore(address, value, mo);
         }
 
-        public static CThreadFence newFence(String mo) {
-            return new CThreadFence(mo);
+        public static CFence newFence(String mo) {
+            return new CFence(mo);
         }
 
         public static CXchg newExchange(Register register, Expression address, Expression value, String mo) {

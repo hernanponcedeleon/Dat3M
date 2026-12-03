@@ -289,7 +289,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitCThreadFence(CThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         Event fence = switch (e.getMo()) {
             case Tag.C11.MO_ACQUIRE         -> newRRWFence();
             case Tag.C11.MO_RELEASE         -> newRWWFence();

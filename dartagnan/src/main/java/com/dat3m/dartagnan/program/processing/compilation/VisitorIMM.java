@@ -113,7 +113,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
     }
 
     @Override
-    public List<Event> visitCThreadFence(CThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         return eventSequence(
                 newFence(e.getMo())
         );

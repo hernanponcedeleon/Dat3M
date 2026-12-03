@@ -125,7 +125,7 @@ public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisit
     }
 
     @Override
-    public List<Event> visitCThreadFence(CThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         return tagList(e, eventSequence(
                 newFence(e.getMo())
         ));
