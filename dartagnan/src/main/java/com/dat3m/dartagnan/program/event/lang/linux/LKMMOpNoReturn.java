@@ -29,6 +29,6 @@ public class LKMMOpNoReturn extends RMWOpBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-		return visitor.visitLKMMOpNoReturn(this);
+		return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMOpNoReturn(this) : visitor.visitLanguageEvent(this);
 	}
 }

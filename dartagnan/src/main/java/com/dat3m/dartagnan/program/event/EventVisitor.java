@@ -1,17 +1,9 @@
 package com.dat3m.dartagnan.program.event;
 
-import com.dat3m.dartagnan.program.event.arch.*;
-import com.dat3m.dartagnan.program.event.arch.ptx.*;
-import com.dat3m.dartagnan.program.event.arch.tso.*;
-import com.dat3m.dartagnan.program.event.arch.vulkan.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.annotations.CodeAnnotation;
 import com.dat3m.dartagnan.program.event.core.threading.ThreadArgument;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
 import com.dat3m.dartagnan.program.event.lang.dat3m.NonDetChoice;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
-import com.dat3m.dartagnan.program.event.lang.spirv.*;
 import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
 import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 
@@ -48,69 +40,16 @@ public interface EventVisitor<T> {
     default T visitCodeAnnotation(CodeAnnotation e) { return visitEvent(e); }
 
     // ============================== Language-level events ==============================
+    // Events of a language dialect (LLVM, C11 atomics, LKMM, SPIR-V, architecture instructions, ...) are visited by
+    // that dialect's visitor interface (e.g. LLVMEventVisitor), located in the dialect's event package.
+    // If the visitor does not implement it, the event is visited here.
+    default T visitLanguageEvent(Event e) {
+        return e instanceof MemoryEvent memEvent ? visitMemEvent(memEvent) : visitEvent(e);
+    }
 
-    // ------------------ Common Events ------------------
-    default T visitStoreExclusive(StoreExclusive e) { return visitMemEvent(e); }
-    default T visitXchg(Xchg xchg) { return visitMemEvent(xchg); }
-    default T visitCas(CAS cas) { return visitMemEvent(cas); }
-    default T visitRMWOp(RMWOp rmwOp) { return visitMemEvent(rmwOp); }
-    default T visitRMWFetchOp(RMWFetchOp rmwOp) { return visitMemEvent(rmwOp); }
-
-    // ------------------ Linux Events ------------------
-    default T visitLKMMAddUnless(LKMMAddUnless e) { return visitMemEvent(e); }
-    default T visitLKMMCmpXchg(LKMMCmpXchg e) { return visitMemEvent(e); }
-    default T visitLKMMFetchOp(LKMMFetchOp e) { return visitMemEvent(e); }
-    default T visitLKMMOpNoReturn(LKMMOpNoReturn e) { return visitMemEvent(e); }
-    default T visitLKMMOpAndTest(LKMMOpAndTest e) { return visitMemEvent(e); }
-    default T visitLKMMOpReturn(LKMMOpReturn e) { return visitMemEvent(e); }
-    default T visitLKMMXchg(LKMMXchg e) { return visitMemEvent(e); }
-    default T visitLKMMFence(LKMMFence e) { return visitEvent(e); }
-    default T visitLKMMLoad(LKMMLoad e) { return visitMemEvent(e); }
-    default T visitLKMMStore(LKMMStore e) { return visitMemEvent(e); }
-
-    // Linux Lock Events
-    default T visitLKMMLock(LKMMLock e) { return visitMemEvent(e); }
-    default T visitLKMMUnlock(LKMMUnlock e) { return visitMemEvent(e); }
-
-    // ------------------ TSO Events ------------------
-    default T visitTSOXchg(TSOXchg e) { return visitMemEvent(e); }
-
-    // ------------------ C-Atomic Events ------------------
-    default T visitAtomicCmpXchg(AtomicCmpXchg e) { return visitMemEvent(e); }
-    default T visitAtomicFetchOp(AtomicFetchOp e) { return visitMemEvent(e); }
-    default T visitAtomicLoad(AtomicLoad e) { return visitMemEvent(e); }
-    default T visitAtomicStore(AtomicStore e) { return visitMemEvent(e); }
-    default T visitAtomicThreadFence(AtomicThreadFence e) { return visitEvent(e); }
-    default T visitAtomicXchg(AtomicXchg e) { return visitMemEvent(e); }
-    default T visitAtomicOp(AtomicOp e) { return visitMemEvent(e); }
-
-    // ------------------ LLVM Events ------------------
-    default T visitLlvmCmpXchg(LlvmCmpXchg e) { return visitMemEvent(e); }
-    default T visitLlvmRMW(LlvmRMW e) { return visitMemEvent(e); }
-    default T visitLlvmLoad(LlvmLoad e) { return visitMemEvent(e); }
-    default T visitLlvmStore(LlvmStore e) { return visitMemEvent(e); }
-    default T visitLlvmXchg(LlvmXchg e) { return visitMemEvent(e); }
-    default T visitLlvmFence(LlvmFence e) { return visitEvent(e); }
-
-    // ------------------ SVCOMP Events ------------------
+    // ------------------ Intermediate events ------------------
     default T visitBeginAtomic(BeginAtomic e) { return visitEvent(e); }
     default T visitEndAtomic(EndAtomic e) { return visitEvent(e); }
     default T visitNonDetChoice(NonDetChoice e) { return visitEvent(e); }
-
-    // ------------------ GPU Events ------------------
-    default T visitPtxRedOp(PTXRedOp e) { return visitMemEvent(e); }
-    default T visitPtxAtomOp(PTXAtomOp e) { return visitMemEvent(e); }
-    default T visitPtxAtomCAS(PTXAtomCAS e) { return visitMemEvent(e); }
-    default T visitPtxAtomExch(PTXAtomExch e) { return visitMemEvent(e); }
-    default T visitVulkanRMW(VulkanRMW e) { return visitMemEvent(e); }
-    default T visitVulkanRMWOp(VulkanRMWOp e) { return visitMemEvent(e); }
-    default T visitVulkanCmpXchg(VulkanCmpXchg e) { return visitMemEvent(e); }
-
-    // ------------------ Spir-V Events ------------------
-    default T visitSpirvLoad(SpirvLoad e) { return visitMemEvent(e); }
-    default T visitSpirvStore(SpirvStore e) { return visitMemEvent(e); }
-    default T visitSpirvRMW(SpirvRmw e) { return visitMemEvent(e); }
-    default T visitSpirvXchg(SpirvXchg e) { return visitMemEvent(e); }
-    default T visitSpirvCmpXchg(SpirvCmpXchg e) { return visitMemEvent(e); }
 
 }

@@ -30,6 +30,6 @@ public class LlvmXchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmXchg(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

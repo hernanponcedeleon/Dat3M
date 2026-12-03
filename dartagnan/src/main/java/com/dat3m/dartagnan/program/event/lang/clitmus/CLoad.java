@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.catomic;
+package com.dat3m.dartagnan.program.event.lang.clitmus;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.Register;
@@ -9,17 +9,17 @@ import com.google.common.base.Preconditions;
 import static com.dat3m.dartagnan.program.event.Tag.C11.MO_ACQUIRE_RELEASE;
 import static com.dat3m.dartagnan.program.event.Tag.C11.MO_RELEASE;
 
-public class AtomicLoad extends LoadBase {
+public class CLoad extends LoadBase {
 
 
-    public AtomicLoad(Register register, Expression address, String mo) {
+    public CLoad(Register register, Expression address, String mo) {
         Preconditions.checkArgument(!mo.isEmpty(), "Atomic events cannot have empty memory order");
         super(register, address, mo);
         Preconditions.checkArgument(!mo.equals(MO_RELEASE) && !mo.equals(MO_ACQUIRE_RELEASE),
                 getClass().getSimpleName() + " cannot have memory order: " + mo);
     }
 
-    private AtomicLoad(AtomicLoad other) {
+    private CLoad(CLoad other) {
         super(other);
     }
 
@@ -29,12 +29,12 @@ public class AtomicLoad extends LoadBase {
     }
 
     @Override
-    public AtomicLoad getCopy() {
-        return new AtomicLoad(this);
+    public CLoad getCopy() {
+        return new CLoad(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicLoad(this);
+        return visitor instanceof CEventVisitor<T> v ? v.visitCLoad(this) : visitor.visitLanguageEvent(this);
     }
 }

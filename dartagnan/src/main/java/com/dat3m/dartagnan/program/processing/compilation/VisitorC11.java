@@ -10,7 +10,7 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
 import java.util.List;
@@ -19,7 +19,7 @@ import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.program.event.Tag.C11.*;
 import static com.google.common.base.Verify.verify;
 
-public class VisitorC11 extends Compiler.Visitor {
+public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisitor, CEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitLoad(Load e) {
@@ -36,7 +36,7 @@ public class VisitorC11 extends Compiler.Visitor {
     // =============================================================================================
 
     @Override
-    public List<Event> visitAtomicCmpXchg(AtomicCmpXchg e) {
+    public List<Event> visitCCmpXchg(CCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -73,7 +73,7 @@ public class VisitorC11 extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -91,7 +91,7 @@ public class VisitorC11 extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicOp(AtomicOp e) {
+    public List<Event> visitCStoreOp(CStoreOp e) {
         Expression address = e.getAddress();
         String mo = e.getMo();
 
@@ -111,28 +111,28 @@ public class VisitorC11 extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         return tagList(e, eventSequence(
                 newLoadWithMo(e.getResultRegister(), e.getAddress(), loadMO(e.getMo()))
         ));
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         return tagList(e, eventSequence(
                 newStoreWithMo(e.getAddress(), e.getMemValue(), storeMO(e.getMo()))
         ));
     }
 
     @Override
-    public List<Event> visitAtomicThreadFence(AtomicThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         return tagList(e, eventSequence(
                 newFence(e.getMo())
         ));
     }
 
     @Override
-    public List<Event> visitAtomicXchg(AtomicXchg e) {
+    public List<Event> visitCXchg(CXchg e) {
         Expression address = e.getAddress();
         String mo = e.getMo();
 
@@ -205,7 +205,7 @@ public class VisitorC11 extends Compiler.Visitor {
     }
 
     @Override
-    protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+    public List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
             Expression newValue, String mo, boolean strong) {
         verify(success.getType() instanceof BooleanType, "Non-boolean success register.");
 

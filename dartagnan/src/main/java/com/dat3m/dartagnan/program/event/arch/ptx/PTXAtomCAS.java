@@ -27,7 +27,7 @@ public class PTXAtomCAS extends RMWCmpXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitPtxAtomCAS(this);
+        return visitor instanceof PTXEventVisitor<T> v ? v.visitPtxAtomCAS(this) : visitor.visitLanguageEvent(this);
     }
 
 }

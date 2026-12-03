@@ -1,24 +1,12 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
-import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
-import com.dat3m.dartagnan.expression.Type;
-import com.dat3m.dartagnan.expression.type.AggregateType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
-import com.dat3m.dartagnan.program.event.arch.tso.TSOXchg;
-import com.dat3m.dartagnan.program.event.lang.catomic.AtomicOp;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmCmpXchg;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmLoad;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmStore;
 
 import com.dat3m.dartagnan.program.processing.compilation.VisitorPower.PowerScheme;
 import com.google.common.base.Preconditions;
@@ -34,7 +22,6 @@ import java.util.Map;
 
 import static com.dat3m.dartagnan.configuration.OptionNames.*;
 import static com.dat3m.dartagnan.program.processing.compilation.VisitorPower.PowerScheme.LEADING_SYNC;
-import static com.google.common.base.Verify.verify;
 
 /*
     Compiles single events of a source language to a target architecture.
@@ -129,6 +116,7 @@ public final class Compiler {
     // =============================================================================================
     // Base class of the compilation schemes. By default, events are kept as they are.
 
+    // Compilers implement the visitor interfaces of the dialects they can compile (e.g. LLVMEventVisitor).
     abstract static class Visitor implements EventVisitor<List<Event>> {
 
         protected final TypeFactory types = TypeFactory.getInstance();
@@ -136,7 +124,8 @@ public final class Compiler {
 
         protected Function funcToBeCompiled;
 
-        protected Visitor() { }
+        protected Visitor() {
+        }
 
         @Override
         public List<Event> visitEvent(Event e) {
@@ -144,88 +133,8 @@ public final class Compiler {
         }
 
         @Override
-        public List<Event> visitStoreExclusive(StoreExclusive e) {
+        public List<Event> visitLanguageEvent(Event e) {
             throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLKMMXchg(LKMMXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitTSOXchg(TSOXchg e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLlvmLoad(LlvmLoad e) {
-            throw error(e);
-        }
-
-        @Override
-        public List<Event> visitLlvmStore(LlvmStore e) {
-            throw error(e);
-        }
-
-        // No-return RMWs are only supported by targets with a known compilation scheme (C11 and ARMv8).
-        // We do not fall back to a returning RMW: its read would add ordering a real compiler might not have,
-        // which can yield wrong verdicts.
-        @Override
-        public List<Event> visitAtomicOp(AtomicOp e) {
-            throw error(e);
-        }
-
-        @Override
-        public final List<Event> visitLlvmCmpXchg(LlvmCmpXchg e) {
-            final Type resultType = e.getResultRegister().getType();
-            verify(resultType instanceof AggregateType t && t.getFields().size() == 2, "Invalid result type of '%s'", e);
-            final AggregateType type = (AggregateType) resultType;
-            final Register oldValue = funcToBeCompiled.newUniqueRegister("LlvmCmpXchg.oldValue", e.getExpectedValue().getType());
-            final Register success = funcToBeCompiled.newUniqueRegister("LlvmCmpXchg.success", types.getBooleanType());
-            final Expression r0 = expressions.makeCast(oldValue, type.getFields().get(0).type());
-            final Expression r1 = expressions.makeCast(success, type.getFields().get(1).type());
-            final Expression expected = e.getExpectedValue();
-            final Expression newValue = e.getStoreValue();
-            return EventFactory.eventSequence(
-                    newLlvmCmpXchg(oldValue, success, e.getAddress(), expected, newValue, e.getMo(), e.isStrong()),
-                    EventFactory.newLocal(e.getResultRegister(), expressions.makeConstruct(type, List.of(r0, r1)))
-            );
-        }
-
-        protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
-                Expression newValue, String mo, boolean strong) {
-            throw new UnsupportedOperationException("Compilation of LlvmCmpXchg by %s.".formatted(getClass()));
         }
 
         private IllegalArgumentException error(Event e) {

@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.catomic;
+package com.dat3m.dartagnan.program.event.lang.clitmus;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionVisitor;
@@ -19,14 +19,14 @@ import static com.dat3m.dartagnan.program.Register.UsageType.DATA;
 // TODO: Add mo-on-failure
 // NOTE: We do not inherit from RMWCmpXchgBase because it defines a "expected value" but a C11 CAS
 // defines a "expected address".
-public class AtomicCmpXchg extends SingleAccessMemoryEvent implements RegWriter {
+public class CCmpXchg extends SingleAccessMemoryEvent implements RegWriter {
 
     private Register resultRegister;
     private Expression expectedAddr;
     private Expression storeValue;
     private boolean isStrong;
 
-    public AtomicCmpXchg(Register register, Expression address, Expression expectedAddr, Expression value, String mo, boolean isStrong) {
+    public CCmpXchg(Register register, Expression address, Expression expectedAddr, Expression value, String mo, boolean isStrong) {
         Preconditions.checkArgument(!mo.isEmpty(), "Atomic events cannot have empty memory order");
         super(address, register.getType(), mo);
         this.resultRegister = register;
@@ -36,7 +36,7 @@ public class AtomicCmpXchg extends SingleAccessMemoryEvent implements RegWriter 
         addTags(Tag.WRITE, Tag.READ, Tag.RMW);
     }
 
-    private AtomicCmpXchg(AtomicCmpXchg other) {
+    private CCmpXchg(CCmpXchg other) {
         super(other);
         this.resultRegister = other.resultRegister;
         this.expectedAddr = other.expectedAddr;
@@ -95,13 +95,13 @@ public class AtomicCmpXchg extends SingleAccessMemoryEvent implements RegWriter 
     }
 
     @Override
-    public AtomicCmpXchg getCopy() {
-        return new AtomicCmpXchg(this);
+    public CCmpXchg getCopy() {
+        return new CCmpXchg(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitAtomicCmpXchg(this);
+        return visitor instanceof CEventVisitor<T> v ? v.visitCCmpXchg(this) : visitor.visitLanguageEvent(this);
     }
 
 }

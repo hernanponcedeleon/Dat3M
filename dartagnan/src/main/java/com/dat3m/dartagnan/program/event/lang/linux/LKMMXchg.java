@@ -29,6 +29,6 @@ public class LKMMXchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMXchg(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

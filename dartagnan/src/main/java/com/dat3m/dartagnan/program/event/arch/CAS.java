@@ -27,6 +27,6 @@ public class CAS extends RMWCmpXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitCas(this);
+        return visitor instanceof ArchEventVisitor<T> v ? v.visitCas(this) : visitor.visitLanguageEvent(this);
     }
 }

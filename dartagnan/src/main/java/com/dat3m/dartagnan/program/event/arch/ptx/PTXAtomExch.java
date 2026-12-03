@@ -27,7 +27,7 @@ public class PTXAtomExch extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitPtxAtomExch(this);
+        return visitor instanceof PTXEventVisitor<T> v ? v.visitPtxAtomExch(this) : visitor.visitLanguageEvent(this);
     }
 
 }

@@ -53,7 +53,7 @@ public class SpirvCmpXchg extends RMWCmpXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitSpirvCmpXchg(this);
+        return visitor instanceof SpirvEventVisitor<T> v ? v.visitSpirvCmpXchg(this) : visitor.visitLanguageEvent(this);
     }
 
     private Set<String> mkEqTags(Set<String> eqTags) {

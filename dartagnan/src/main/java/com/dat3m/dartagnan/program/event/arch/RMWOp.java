@@ -27,6 +27,6 @@ public class RMWOp extends RMWOpBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitRMWOp(this);
+        return visitor instanceof ArchEventVisitor<T> v ? v.visitRMWOp(this) : visitor.visitLanguageEvent(this);
     }
 }

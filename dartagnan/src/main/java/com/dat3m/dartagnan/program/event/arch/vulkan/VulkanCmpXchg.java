@@ -30,6 +30,6 @@ public class VulkanCmpXchg extends RMWCmpXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitVulkanCmpXchg(this);
+        return visitor instanceof VulkanEventVisitor<T> v ? v.visitVulkanCmpXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

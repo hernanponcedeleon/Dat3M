@@ -79,7 +79,7 @@ public class LKMMAddUnless extends SingleAccessMemoryEvent implements RegWriter 
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMAddUnless(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMAddUnless(this) : visitor.visitLanguageEvent(this);
     }
 
     @Override

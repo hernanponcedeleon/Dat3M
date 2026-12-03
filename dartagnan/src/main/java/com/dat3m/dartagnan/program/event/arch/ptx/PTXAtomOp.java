@@ -28,7 +28,7 @@ public class PTXAtomOp extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitPtxAtomOp(this);
+        return visitor instanceof PTXEventVisitor<T> v ? v.visitPtxAtomOp(this) : visitor.visitLanguageEvent(this);
     }
 
 }

@@ -32,6 +32,6 @@ public class LKMMUnlock extends StoreBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMUnlock(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMUnlock(this) : visitor.visitLanguageEvent(this);
     }
 }

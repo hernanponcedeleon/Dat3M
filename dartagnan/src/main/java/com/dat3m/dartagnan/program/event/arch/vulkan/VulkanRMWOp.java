@@ -30,6 +30,6 @@ public class VulkanRMWOp extends RMWOpResultBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitVulkanRMWOp(this);
+        return visitor instanceof VulkanEventVisitor<T> v ? v.visitVulkanRMWOp(this) : visitor.visitLanguageEvent(this);
     }
 }

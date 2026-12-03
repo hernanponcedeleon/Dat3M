@@ -38,6 +38,6 @@ public class SpirvXchg extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitSpirvXchg(this);
+        return visitor instanceof SpirvEventVisitor<T> v ? v.visitSpirvXchg(this) : visitor.visitLanguageEvent(this);
     }
 }

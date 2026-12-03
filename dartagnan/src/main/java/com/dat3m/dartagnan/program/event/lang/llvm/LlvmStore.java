@@ -33,6 +33,6 @@ public class LlvmStore extends StoreBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLlvmStore(this);
+        return visitor instanceof LLVMEventVisitor<T> v ? v.visitLlvmStore(this) : visitor.visitLanguageEvent(this);
     }
 }

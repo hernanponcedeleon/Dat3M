@@ -38,7 +38,7 @@ public class SpirvLoad extends LoadBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitSpirvLoad(this);
+        return visitor instanceof SpirvEventVisitor<T> v ? v.visitSpirvLoad(this) : visitor.visitLanguageEvent(this);
     }
 
     private void validate() {

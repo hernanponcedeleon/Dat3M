@@ -9,15 +9,17 @@ import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.arch.tso.TSOXchg;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
+
+import com.dat3m.dartagnan.program.event.arch.tso.TSOEventVisitor;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Verify.verify;
 
-class VisitorTso extends Compiler.Visitor {
+class VisitorTso extends Compiler.Visitor implements TSOEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>> {
 
     @Override
     public List<Event> visitTSOXchg(TSOXchg e) {
@@ -80,7 +82,7 @@ class VisitorTso extends Compiler.Visitor {
     }
 
     @Override
-    protected List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
+    public List<Event> newLlvmCmpXchg(Register oldValue, Register success, Expression address, Expression expected,
             Expression newValue, String mo, boolean strong) {
         verify(success.getType() instanceof BooleanType, "Non-boolean success register.");
 
@@ -112,7 +114,7 @@ class VisitorTso extends Compiler.Visitor {
     // =============================================================================================
 
     @Override
-    public List<Event> visitAtomicCmpXchg(AtomicCmpXchg e) {
+    public List<Event> visitCCmpXchg(CCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Expression value = e.getStoreValue();
@@ -148,7 +150,7 @@ class VisitorTso extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Register dummyReg = funcToBeCompiled.newRegister(resultRegister.getType());
 
@@ -163,14 +165,14 @@ class VisitorTso extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         return eventSequence(
                 newLoad(e.getResultRegister(), e.getAddress())
         );
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         return eventSequence(
                 newStore(e.getAddress(), e.getMemValue()),
                 optionalMFence(e.getMo())
@@ -178,14 +180,14 @@ class VisitorTso extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicThreadFence(AtomicThreadFence e) {
+    public List<Event> visitCFence(CFence e) {
         return eventSequence(
                 optionalMFence(e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitAtomicXchg(AtomicXchg e) {
+    public List<Event> visitCXchg(CXchg e) {
         Expression address = e.getAddress();
         Load load = newRMWLoad(e.getResultRegister(), address);
 

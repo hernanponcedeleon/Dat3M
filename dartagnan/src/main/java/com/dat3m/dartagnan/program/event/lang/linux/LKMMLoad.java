@@ -31,6 +31,6 @@ public class LKMMLoad extends LoadBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMLoad(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMLoad(this) : visitor.visitLanguageEvent(this);
     }
 }

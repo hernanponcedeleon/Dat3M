@@ -29,6 +29,6 @@ public class VulkanRMW extends RMWXchgBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitVulkanRMW(this);
+        return visitor instanceof VulkanEventVisitor<T> v ? v.visitVulkanRMW(this) : visitor.visitLanguageEvent(this);
     }
 }

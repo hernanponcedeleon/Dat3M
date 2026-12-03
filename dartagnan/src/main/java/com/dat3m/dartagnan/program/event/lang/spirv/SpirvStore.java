@@ -37,7 +37,7 @@ public class SpirvStore extends StoreBase {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitSpirvStore(this);
+        return visitor instanceof SpirvEventVisitor<T> v ? v.visitSpirvStore(this) : visitor.visitLanguageEvent(this);
     }
 
     private void validateMemoryOrder() {

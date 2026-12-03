@@ -39,6 +39,6 @@ public class LKMMLock extends SingleAccessMemoryEvent {
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor.visitLKMMLock(this);
+        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMLock(this) : visitor.visitLanguageEvent(this);
     }
 }

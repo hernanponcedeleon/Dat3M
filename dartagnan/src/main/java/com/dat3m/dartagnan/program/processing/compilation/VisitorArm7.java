@@ -3,16 +3,19 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
+import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.linux.LKMMFetchOp;
+
+import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+import com.dat3m.dartagnan.program.event.lang.linux.LKMMEventVisitor;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-class VisitorArm7 extends Compiler.Visitor {
+class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
 
     protected VisitorArm7() {}
 
@@ -30,7 +33,7 @@ class VisitorArm7 extends Compiler.Visitor {
     // The rest of the synchronization is expected to be done via inline asm.
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         return eventSequence(
                 newLoad(e.getResultRegister(), e.getAddress()),
                 isAtomicAcquire(e.getMo()) ? newDmbIsh() : null
@@ -38,7 +41,7 @@ class VisitorArm7 extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         return eventSequence(
                 isAtomicRelease(e.getMo()) ? newDmbIsh() : null,
                 newStore(e.getAddress(), e.getMemValue())
@@ -46,7 +49,7 @@ class VisitorArm7 extends Compiler.Visitor {
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         final Expression value = expressions.makeIntBinary(e.getResultRegister(), e.getOperator(), e.getOperand());
         final Load load = newRMWLoad(e.getResultRegister(), e.getAddress());
         return eventSequence(
