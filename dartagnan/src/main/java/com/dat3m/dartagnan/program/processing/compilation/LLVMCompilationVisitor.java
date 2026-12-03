@@ -17,6 +17,8 @@ import java.util.List;
 import static com.google.common.base.Verify.verify;
 
 // We have this extra interface for LLVM to provide some utility methods.
+// TODO: In the future we will want to move this class into the LLVM package, however,
+//  the current code structure does not allow this due to package visibility restrictions.
 interface LLVMCompilationVisitor extends LLVMEventVisitor<List<Event>> {
 
     @Override
