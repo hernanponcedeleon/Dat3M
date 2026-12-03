@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.encoding;
 
 import com.dat3m.dartagnan.program.Thread;
-import com.dat3m.dartagnan.program.analysis.ThreadSymmetry;
+import com.dat3m.dartagnan.program.analysis.symmetry.ThreadSymmetry;
 import com.dat3m.dartagnan.utils.equivalence.EquivalenceClass;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +23,7 @@ public class SymmetryEncoder {
 
     private static final String CO = "co";
     private static final String CF = "cf";
+    private static final String NONE = "none";
 
     private final EncodingContext context;
 
@@ -31,9 +32,9 @@ public class SymmetryEncoder {
                     The target to break symmetry on. Allowed options are:
                     - "co" to break symmetry on the coherence order of symmetric stores (see CoSymmetryBreaking).
                     - "cf" to break symmetry on the control flow (see CfSymmetryBreaking).
-                    - The empty string to disable symmetry breaking.""",
+                    - "none" to disable symmetry breaking.""",
             secure = true)
-    private String symmBreakTarget = "";
+    private String symmBreakTarget = CO;
 
     // =====================================================================
 
@@ -42,12 +43,12 @@ public class SymmetryEncoder {
         config.inject(this);
 
         switch (symmBreakTarget) {
-            case "" -> logger.info("Symmetry breaking disabled.");
+            case NONE -> logger.info("Symmetry breaking disabled.");
             case CO -> logger.info("Breaking symmetry on coherence.");
             case CF -> logger.info("Breaking symmetry on control flow.");
             default -> throw new InvalidConfigurationException(String.format(
-                    "Unknown value \"%s\" for option %s. Allowed values are \"%s\", \"%s\", and \"\".",
-                    symmBreakTarget, BREAK_SYMMETRY_ON, CO, CF));
+                    "Unknown value \"%s\" for option %s. Allowed values are \"%s\", \"%s\", and \"%s\".",
+                    symmBreakTarget, BREAK_SYMMETRY_ON, CO, CF, NONE));
         }
     }
 
@@ -56,7 +57,7 @@ public class SymmetryEncoder {
     }
 
     public BooleanFormula encodeFullSymmetryBreaking() {
-        if (!symmBreakTarget.isEmpty()) {
+        if (!symmBreakTarget.equals(NONE)) {
             final Set<? extends EquivalenceClass<Thread>> classes =
                     context.getAnalysisContext().requires(ThreadSymmetry.class).getNonTrivialClasses();
             logger.info("Found {} class(es) of symmetric threads: {}", classes.size(), classes.stream()

@@ -13,6 +13,7 @@ import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import org.sosy_lab.common.configuration.Configuration;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +44,10 @@ public class CoreCodeVerification implements FunctionProcessor {
             // We add SVCOMP atomic blocks here as well, despite them not being part of the core package.
             // TODO: We might want to find a more systematic way to extend the core with these custom events.
     ));
+
+    public static Set<Class<? extends Event>> getCoreClasses() {
+        return Collections.unmodifiableSet(CORE_CLASSES);
+    }
 
     @Override
     public void run(Function function) {

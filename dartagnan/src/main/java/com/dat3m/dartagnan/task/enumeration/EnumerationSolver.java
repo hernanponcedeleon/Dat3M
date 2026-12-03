@@ -68,7 +68,6 @@ public class EnumerationSolver extends SMTModelChecker<EnumerationTask> {
         EncodingContext context = EncodingContext.of(task, analysisContext, solverContext.getFormulaManager());
         ProgramEncoder programEncoder = ProgramEncoder.withContext(context);
         WmmEncoder wmmEncoder = WmmEncoder.withContext(context);
-        SymmetryEncoder symmetryEncoder = SymmetryEncoder.withContext(context);
         PropertyEncoder propertyEncoder = PropertyEncoder.withContext(context, wmmEncoder);
 
         logger.info("Starting encoding using {}", solverContext.getVersion());
@@ -76,8 +75,6 @@ public class EnumerationSolver extends SMTModelChecker<EnumerationTask> {
         prover.addConstraint(programEncoder.encodeFullProgram());
         prover.writeComment("Memory model encoding");
         prover.addConstraint(wmmEncoder.encodeFullMemoryModel());
-        prover.writeComment("Symmetry breaking encoding");
-        prover.addConstraint(symmetryEncoder.encodeFullSymmetryBreaking());
 
         checkForInterrupts();
 

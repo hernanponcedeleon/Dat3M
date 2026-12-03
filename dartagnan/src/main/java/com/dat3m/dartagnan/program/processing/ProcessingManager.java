@@ -21,11 +21,6 @@ public class ProcessingManager implements ProgramProcessor {
     private final List<ProgramProcessor> programProcessors = new ArrayList<>();
 
     // =========================== Configurables ===========================
-    @Option(name = REDUCE_SYMMETRY,
-            description = "Reduces the symmetry of the program (unsound in general).",
-            secure = true)
-    private boolean reduceSymmetry = false;
-
     @Option(name = CONSTANT_PROPAGATION,
             description = "Performs constant propagation.",
             secure = true)
@@ -143,7 +138,6 @@ public class ProcessingManager implements ProgramProcessor {
                 ),
                 ThreadCreation.fromConfig(config),
                 ResolveNonDetChoices.newInstance(),
-                reduceSymmetry ? SymmetryReduction.fromConfig(config) : null,
                 NaiveDevirtualisation.newInstance(),
                 Inlining.fromConfig(config),
                 intrinsics.lateInliningPass(),

@@ -13,7 +13,9 @@ import org.sosy_lab.common.log.LogManager;
 import java.lang.annotation.Annotation;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 public enum ProgressModel {
     FAIR,       // All threads are fairly scheduled.
@@ -74,6 +76,13 @@ public enum ProgressModel {
 
         public ProgressModel getDefaultProgress() {
             return defaultProgress;
+        }
+
+        // HSA, HSA_OBE, and LOBE favor threads with lower ids.
+        public boolean dependsOnThreadIds() {
+            final Set<ProgressModel> idDependent = EnumSet.of(HSA, HSA_OBE, LOBE);
+            return idDependent.contains(defaultProgress)
+                    || scope2Progress.values().stream().anyMatch(idDependent::contains);
         }
 
         @Override

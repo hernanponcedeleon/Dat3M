@@ -44,6 +44,16 @@ public class MiscellaneousTest extends AbstractLlvmTest {
         if (name.equals("memcpy_s")) {
             task = task.withOption(OptionNames.MIXED_SIZE, "true");
         }
+        if (name.startsWith("symmetry_cf_")) {
+            task = task.withOption(OptionNames.BREAK_SYMMETRY_ON, "cf");
+        }
+        if (name.startsWith("symmetry_co_")) {
+            task = task.withOption(OptionNames.BREAK_SYMMETRY_ON, "co");
+        }
+        if (name.equals("symmetry_co_alloc_flags_f")) {
+            // Only calloc'ed memory reads zero, so the workers differ.
+            task = task.withOption(OptionNames.MEMORY_IS_ZEROED, "false");
+        }
         if (name.startsWith("calloc_nondet_size") || name.startsWith("calloc_huge_size")) {
             // Uninitialized memory is nondeterministic, so only calloc'ed memory reads zero.
             task = task.withOption(OptionNames.MEMORY_IS_ZEROED, "false");
@@ -88,6 +98,23 @@ public class MiscellaneousTest extends AbstractLlvmTest {
                 {"pthread_mutex_recursive_cond", IMM, PASS, 1},
                 {"pthread_mutex_recursive_macos", IMM, PASS, 1},
                 {"pthread_mutex_recursive_static_macos_f", IMM, FAIL, 1},
+                {"symmetry_cf_thread_arg_f", IMM, FAIL, 1},
+                {"symmetry_cf_create_gap_f", IMM, FAIL, 1},
+                {"symmetry_cf_join_gap_f", IMM, FAIL, 1},
+                {"symmetry_cf_serial_f", IMM, FAIL, 1},
+                {"symmetry_cf_return_f", IMM, FAIL, 1},
+                {"symmetry_cf_conditional_f", IMM, FAIL, 1},
+                {"symmetry_cf_relay_f", IMM, FAIL, 1},
+                {"symmetry_co_alloc_flags_f", IMM, FAIL, 1},
+                {"symmetry_co_alloc_failure_f", IMM, FAIL, 1},
+                {"symmetry_co_alloc_layout_f", IMM, FAIL, 1},
+                {"symmetry_co_nondet_f", IMM, FAIL, 1},
+                {"symmetry_co_nondet_type_f", IMM, FAIL, 1},
+                {"symmetry_large_alignment", IMM, PASS, 1},
+                {"symmetry_co_create_gap_f", IMM, FAIL, 1},
+                {"symmetry_co_thread_arg_f", IMM, FAIL, 1},
+                {"symmetry_co_lost_update_f", IMM, FAIL, 1},
+                {"symmetry_co_mutex_f", IMM, FAIL, 1},
                 {"recursion", IMM, UNKNOWN, 1},
                 {"recursion", IMM, PASS, 2},
                 {"thread_chaining", IMM, PASS, 1},

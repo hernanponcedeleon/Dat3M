@@ -1,0 +1,21 @@
+C symmetry_litmus_positive
+
+(*
+ * Thread symmetry: positive case for statically created threads.
+ *
+ * P0 and P1 run the same code and the condition only refers to shared memory: swapping them is a symmetry.
+ *)
+
+{ [x] = 0; [y] = 0; }
+
+P0 (atomic_int* x, atomic_int* y) {
+  int r0 = atomic_load_explicit(x, memory_order_relaxed);
+  atomic_store_explicit(y, r0 + 1, memory_order_relaxed);
+}
+
+P1 (atomic_int* x, atomic_int* y) {
+  int r0 = atomic_load_explicit(x, memory_order_relaxed);
+  atomic_store_explicit(y, r0 + 1, memory_order_relaxed);
+}
+
+exists (y=1)

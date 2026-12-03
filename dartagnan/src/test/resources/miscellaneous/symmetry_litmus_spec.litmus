@@ -1,0 +1,24 @@
+C symmetry_litmus_spec
+
+(*
+ * Thread symmetry: the specification must not refer to the registers of symmetric threads.
+ *
+ * P0 and P1 run the same code, but the condition asks for P1 to read the initial value and P0 to read P1's store.
+ * Swapping them is not a symmetry. If P0 and P1 were treated as symmetric, breaking on coherence would require P0's
+ * store to come first, dropping this execution in favour of its mirror (P0 reads 0, P1 reads 1), which does not
+ * satisfy the condition.
+ *)
+
+{ [x] = 0; }
+
+P0 (atomic_int* x) {
+  int r0 = atomic_load_explicit(x, memory_order_relaxed);
+  atomic_store_explicit(x, 1, memory_order_relaxed);
+}
+
+P1 (atomic_int* x) {
+  int r0 = atomic_load_explicit(x, memory_order_relaxed);
+  atomic_store_explicit(x, 1, memory_order_relaxed);
+}
+
+exists (0:r0=1 /\ 1:r0=0)
