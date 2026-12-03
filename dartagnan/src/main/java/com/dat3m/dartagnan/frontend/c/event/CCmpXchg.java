@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.c;
+package com.dat3m.dartagnan.frontend.c.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionVisitor;
