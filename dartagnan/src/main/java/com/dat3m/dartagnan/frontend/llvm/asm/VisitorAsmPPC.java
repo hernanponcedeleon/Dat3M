@@ -5,6 +5,7 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.arch.ppc.event.PowerEventFactory;
 import com.dat3m.dartagnan.parsers.AsmPPCBaseVisitor;
 import com.dat3m.dartagnan.parsers.AsmPPCParser.*;
 import com.dat3m.dartagnan.program.Function;
@@ -78,7 +79,7 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
     public Object visitLoad(LoadContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.Power.newLoad(register, address));
+        asmInstructions.add(PowerEventFactory.newLoad(register, address));
         return null;
     }
 
@@ -89,7 +90,7 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
         expectedType = address.getType();
         Expression offset = (Expression) ctx.value().accept(this);
         Expression newAddress = expressions.makeAdd(address,offset);
-        asmInstructions.add(EventFactory.Power.newLoadReserve(register, newAddress));
+        asmInstructions.add(PowerEventFactory.newLoadReserve(register, newAddress));
         return null;
     }
 
@@ -97,7 +98,7 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
     public Object visitStore(StoreContext ctx) {
         Register value = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.Power.newStore(address, value));
+        asmInstructions.add(PowerEventFactory.newStore(address, value));
         return null;
     }
 
@@ -110,7 +111,7 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
         Expression newAddress = expressions.makeAdd(address,offset);
         Register resultRegister = llvmFunction.getOrNewRegister("CondStoreResult", value.getType());
         this.comparator = new CmpInstruction(resultRegister,expressions.makeZero((IntegerType) value.getType()));
-        asmInstructions.add(EventFactory.Power.newStoreConditional(resultRegister, newAddress, value));
+        asmInstructions.add(PowerEventFactory.newStoreConditional(resultRegister, newAddress, value));
         return null;
     }
 
@@ -260,7 +261,7 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
 
     @Override
     public Object visitPpcFence(PpcFenceContext ctx) {
-        asmInstructions.add(EventFactory.Power.newBarrier(ctx.PPCFence().getText()));
+        asmInstructions.add(PowerEventFactory.newBarrier(ctx.PPCFence().getText()));
         return null;
     }
 

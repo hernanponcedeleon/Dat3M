@@ -5,15 +5,12 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.booleans.BoolLiteral;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
-import com.dat3m.dartagnan.expression.integers.IntUnaryExpr;
 import com.dat3m.dartagnan.expression.type.FunctionType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.Thread;
-import com.dat3m.dartagnan.program.event.arch.*;
-import com.dat3m.dartagnan.program.event.arch.tso.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.annotations.*;
 import com.dat3m.dartagnan.program.event.core.special.*;
@@ -30,7 +27,6 @@ import com.dat3m.dartagnan.program.memory.MemoryObject;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.google.common.base.Preconditions.checkArgument;
 
 public class EventFactory {
 
@@ -379,38 +375,6 @@ public class EventFactory {
     }
 
     // =============================================================================================
-    // ========================================== Common ===========================================
-    // =============================================================================================
-
-    /*
-        "Common" contains events that are shared between different architectures, yet are no core events.
-     */
-    public static class Common {
-        private Common() {
-        }
-
-        public static StoreExclusive newExclusiveStore(Register register, Expression address, Expression value, String mo) {
-            return new StoreExclusive(register, address, value, mo);
-        }
-
-        public static Xchg newXchg(Register register, Expression address, Expression storeValue) {
-            return new Xchg(register, address, storeValue);
-        }
-
-        public static CAS newCAS(Register srcReg, Expression address, Expression cmpVal, Expression storeValue) {
-            return new CAS(srcReg, address, cmpVal, storeValue);
-        }
-
-        public static RMWFetchOp newRmwFetchOp(Register resultReg, Expression address, IntBinaryOp op, Expression operand) {
-            return new RMWFetchOp(resultReg, address, op, operand);
-        }
-
-        public static RMWOp newRmwOp(Expression address, IntBinaryOp op, Expression operand) {
-            return new RMWOp(address, op, operand);
-        }
-    }
-
-    // =============================================================================================
     // =========================================== LLVM ============================================
     // =============================================================================================
 
@@ -459,170 +423,6 @@ public class EventFactory {
 
         public static EndAtomic newEndAtomic(BeginAtomic begin) {
             return new EndAtomic(begin);
-        }
-    }
-
-    // =============================================================================================
-    // ============================================ ARM ============================================
-    // =============================================================================================
-
-    public static class AArch64 {
-        private AArch64() {
-        }
-
-        public enum MemoryOrder {
-            PLAIN, ACQUIRE, RELEASE, ACQ_REL
-        }
-
-        public static Event newLoad(Register value, Expression address, MemoryOrder mo) {
-            return EventFactory.newLoadWithMo(value, address, toAcqTag(mo));
-        }
-
-        public static Event newStore(Expression address, Expression value, MemoryOrder mo) {
-            return EventFactory.newStoreWithMo(address, value, toRelTag(mo));
-        }
-
-        public static Event newLoadExclusive(Register value, Expression address, MemoryOrder mo) {
-            return EventFactory.newRMWLoadExclusiveWithMo(value, address, toAcqTag(mo));
-        }
-
-        public static Event newStoreExclusive(Register status, Expression address, Expression value, MemoryOrder mo) {
-            return EventFactory.Common.newExclusiveStore(status, address, value, toRelTag(mo));
-        }
-
-        public static Event newLoadOp(Register register, Expression address, IntBinaryOp operator, Expression operand,
-                MemoryOrder mo) {
-            final Event ld = EventFactory.Common.newRmwFetchOp(register, address, operator, operand);
-            ld.addTags(toAcqTag(mo), toRelTag(mo));
-            ld.setMetadata(LDOP_PRINTING);
-            return ld;
-        }
-
-        public static Event newStoreOp(Expression address, IntBinaryOp operator, Expression operand, MemoryOrder mo) {
-            checkArgument(mo.equals(MemoryOrder.PLAIN) || mo.equals(MemoryOrder.RELEASE),
-                    "Invalid memory order '%s' for newStoreOp", mo);
-            final Event st = EventFactory.Common.newRmwOp(address, operator, operand);
-            st.addTags(toRelTag(mo));
-            st.setMetadata(STOP_PRINTING);
-            return st;
-        }
-
-        public static Event newSwap(Register register, Expression address, Expression value, MemoryOrder mo) {
-            final Event swp = EventFactory.Common.newXchg(register, address, value);
-            swp.addTags(toAcqTag(mo), toRelTag(mo));
-            swp.setMetadata(SWP_PRINTING);
-            return swp;
-        }
-
-        public static Event newCas(Register register, Expression address, Expression expected, Expression desired,
-                MemoryOrder mo) {
-            final Event cas = EventFactory.Common.newCAS(register, address, expected, desired);
-            cas.addTags(toAcqTag(mo), toRelTag(mo));
-            cas.setMetadata(CAS_PRINTING);
-            return cas;
-        }
-
-        public static GenericVisibleEvent newBarrier(String type, String option) {
-            final String typeUpper = type.toUpperCase();
-            final String optionUpper = option.toUpperCase();
-            checkArgument(BARRIER_TYPE.contains(typeUpper), "Unknown barrier type '%s'.", type);
-            checkArgument(BARRIER_OPT.contains(optionUpper), "Unknown barrier option '%s'.", option);
-            final String name = "%s.%s".formatted(typeUpper, optionUpper);
-            return new GenericVisibleEvent(name, name, Tag.FENCE, typeUpper);
-        }
-
-        private static final Set<String> BARRIER_TYPE = Set.of("DMB", "DSB", "ISB");
-
-        private static final Set<String> BARRIER_OPT = Set.of(
-                "SY", "LD", "ST", "ISH", "ISHLD", "ISHST", "OSH", "OSHLD", "OSHST", "NSH", "NSHLD", "NSHST"
-        );
-
-        private static String toAcqTag(MemoryOrder mo) {
-            return switch (mo) {
-                case ACQUIRE, ACQ_REL -> Tag.ARMv8.MO_ACQ;
-                default -> "";
-            };
-        }
-
-        private static String toRelTag(MemoryOrder mo) {
-            return switch (mo) {
-                case RELEASE, ACQ_REL -> Tag.ARMv8.MO_REL;
-                default -> "";
-            };
-        }
-
-        private static final Event.CustomPrinting LDOP_PRINTING = e -> {
-            if (!(e instanceof RMWFetchOp ldop)) {
-                return Optional.empty();
-            }
-            final String acq = ldop.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-            final String rel = ldop.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
-            final String op = opToArmOpCode(ldop.getOperator());
-            final String size = getArmSizeSuffix(ldop.getAccessType());
-            final Expression operand = ldop.getOperand() instanceof IntUnaryExpr x ? x.getOperand() : ldop.getOperand();
-            final Register loadReg = ldop.getResultRegister();
-            final Expression address = ldop.getAddress();
-            return Optional.of("LD%s%s%s%s %s, %s, [%s]".formatted(op, acq, rel, size, loadReg, operand, address));
-        };
-
-        private static final Event.CustomPrinting STOP_PRINTING = e -> {
-            if (!(e instanceof RMWOp stop)) {
-                return Optional.empty();
-            }
-            final String rel = stop.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
-            final String op = opToArmOpCode(stop.getOperator());
-            final String size = getArmSizeSuffix(stop.getAccessType());
-            final Expression operand = stop.getOperand() instanceof IntUnaryExpr x ? x.getOperand() : stop.getOperand();
-            final Expression address = stop.getAddress();
-            return Optional.of("ST%s%s%s %s, [%s]".formatted(op, rel, size, operand, address));
-        };
-
-        private static final Event.CustomPrinting SWP_PRINTING = e -> {
-            if (!(e instanceof Xchg xchg)) {
-                return Optional.empty();
-            }
-            final String acq = xchg.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-            final String rel = xchg.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
-            final String size = getArmSizeSuffix(xchg.getAccessType());
-            final Expression value = xchg.getValue();
-            final Register loadReg = xchg.getResultRegister();
-            final Expression address = xchg.getAddress();
-            return Optional.of("SWP%s%s%s %s, %s, [%s]".formatted(acq, rel, size, value, loadReg, address));
-        };
-
-        private static final Event.CustomPrinting CAS_PRINTING = e -> {
-            if (!(e instanceof CAS cas)) {
-                return Optional.empty();
-            }
-            final String acq = cas.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-            final String rel = cas.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
-            final String size = getArmSizeSuffix(cas.getAccessType());
-            final Expression value = cas.getStoreValue();
-            final Register loadReg = cas.getResultRegister();
-            final Expression address = cas.getAddress();
-            return Optional.of("CAS%s%s%s %s, %s, [%s]".formatted(acq, rel, size, loadReg, value, address));
-        };
-
-        private static String opToArmOpCode(IntBinaryOp op) {
-            return switch (op) {
-                case ADD -> "ADD";
-                case XOR -> "EOR";
-                case OR -> "SET";
-                case AND -> "CLR";
-                case SMIN -> "SMIN";
-                case SMAX -> "SMAX";
-                case UMIN -> "UMIN";
-                case UMAX -> "UMAX";
-                default -> throw new RuntimeException("Invalid op: " + op);
-            };
-        }
-
-        private static String getArmSizeSuffix(Type type) {
-            return switch (((IntegerType) type).getBitWidth()) {
-                case 16 -> "H";
-                case 8 -> "B";
-                default -> "";
-            };
         }
     }
 
@@ -687,126 +487,6 @@ public class EventFactory {
             srcuSync.addTags(Tag.Linux.SRCU_SYNC);
             return srcuSync;
         }
-    }
-
-
-    // =============================================================================================
-    // ============================================ X86 ============================================
-    // =============================================================================================
-    public static class X86 {
-        private X86() {
-        }
-
-        public static TSOXchg newExchange(MemoryObject address, Register register) {
-            return new TSOXchg(address, register);
-        }
-
-        public static Event newMemoryFence(String type) {
-            final String name = switch (type) {
-                case "mfence" -> type;
-                case "lfence", "sfence" -> throw new UnsupportedOperationException("X86 fence '%s'.".formatted(type));
-                default -> throw new IllegalArgumentException("Invalid X86 fence '%s'".formatted(type));
-            };
-            return newFence(name);
-        }
-    }
-
-
-    // =============================================================================================
-    // =========================================== RISCV ===========================================
-    // =============================================================================================
-    public static class RISCV {
-        private RISCV() {
-        }
-
-        public enum MemoryOrder {
-            PLAIN, ACQUIRE, RELEASE, ACQ_REL
-        }
-
-        public static Event newLoad(Register value, Expression address, MemoryOrder mo) {
-            return EventFactory.newLoadWithMo(value, address, toTag(mo));
-        }
-
-        public static Event newStore(Expression address, Expression value, MemoryOrder mo) {
-            return EventFactory.newStoreWithMo(address, value, toTag(mo));
-        }
-
-        public static Event newLoadReserve(Register value, Expression address, MemoryOrder mo) {
-            final Load load = EventFactory.newRMWLoadExclusiveWithMo(value, address, toTag(mo));
-            load.addTags(Tag.RISCV.LRSC);
-            return load;
-        }
-
-        public static Event newStoreConditional(Register status, Expression address, Expression value, MemoryOrder mo) {
-            return Common.newExclusiveStore(status, address, value, toTag(mo));
-        }
-
-        public static Event newAmoSwap(Register register, Expression address, Expression value, MemoryOrder mo) {
-            final Event swp = EventFactory.Common.newXchg(register, address, value);
-            swp.addTags(toTag(mo));
-            return swp;
-        }
-
-        public static Event newAmoOr(Register register, Expression address, Expression value, MemoryOrder mo) {
-            final Event swp = EventFactory.Common.newRmwFetchOp(register, address, IntBinaryOp.OR, value);
-            swp.addTags(toTag(mo));
-            return swp;
-        }
-
-        public static Event newAmoAdd(Register register, Expression address, Expression value, MemoryOrder mo) {
-            final Event swp = EventFactory.Common.newRmwFetchOp(register, address, IntBinaryOp.ADD, value);
-            swp.addTags(toTag(mo));
-            return swp;
-        }
-
-        public static Event newFence(String mode) {
-            checkArgument(FENCE_MODE.contains(mode), "Invalid fence mode '%s'.", mode);
-            return EventFactory.newFence("Fence."+mode);
-        }
-
-        private static String toTag(MemoryOrder mo) {
-            return switch(mo) {
-                case PLAIN -> "";
-                case ACQUIRE -> Tag.RISCV.MO_ACQ;
-                case RELEASE -> Tag.RISCV.MO_REL;
-                case ACQ_REL -> Tag.RISCV.MO_ACQ_REL;
-            };
-        }
-
-        private static final Set<String> FENCE_MODE = Set.of(
-                "r.r", "r.w", "r.rw", "w.r", "w.w", "w.rw", "rw.r", "rw.w", "rw.rw", "tso", "i"
-        );
-    }
-
-    // =============================================================================================
-    // =========================================== Power ===========================================
-    // =============================================================================================
-    public static class Power {
-        private Power() {
-        }
-
-        public static Event newLoad(Register value, Expression address) {
-            return EventFactory.newLoad(value, address);
-        }
-
-        public static Event newLoadReserve(Register value, Expression address) {
-            return EventFactory.newRMWLoadExclusive(value, address);
-        }
-
-        public static Event newStore(Expression address, Expression value) {
-            return EventFactory.newStore(address, value);
-        }
-
-        public static Event newStoreConditional(Register status, Expression address, Expression value) {
-            return EventFactory.Common.newExclusiveStore(status, address, value, "");
-        }
-
-        public static GenericVisibleEvent newBarrier(String type) {
-            checkArgument(BARRIER_TYPE.contains(type), "Invalid barrier '%s'.", type);
-            return newFence(type);
-        }
-
-        private static final Set<String> BARRIER_TYPE = Set.of("isync", "sync", "lwsync");
     }
 
     // =============================================================================================

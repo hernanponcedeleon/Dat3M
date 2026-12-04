@@ -1,10 +1,11 @@
-package com.dat3m.dartagnan.frontend.litmus.riscv;
+package com.dat3m.dartagnan.frontend.arch.riscv.litmus;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.arch.riscv.event.RISCVEventFactory;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusRISCVBaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusRISCVParser.*;
@@ -19,7 +20,7 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import java.util.List;
 
 import static com.dat3m.dartagnan.frontend.utils.ProgramBuilder.replaceZeroRegisters;
-import static com.dat3m.dartagnan.program.event.EventFactory.RISCV.MemoryOrder.*;
+import static com.dat3m.dartagnan.frontend.arch.riscv.event.RISCVEventFactory.MemoryOrder.*;
 
 public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
 
@@ -181,21 +182,21 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
 	public Object visitLw(LwContext ctx) {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register ra = programBuilder.getOrErrorRegister(mainThread, ctx.register(1).getText());
-        return append(EventFactory.RISCV.newLoad(r1, ra, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newLoad(r1, ra, getMo(ctx.moRISCV())), ctx);
 	}
 
 	@Override
 	public Object visitSw(SwContext ctx) {
         Register r1 = programBuilder.getOrErrorRegister(mainThread, ctx.register(0).getText());
         Register ra = programBuilder.getOrErrorRegister(mainThread, ctx.register(1).getText());
-        return append(EventFactory.RISCV.newStore(ra, r1, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newStore(ra, r1, getMo(ctx.moRISCV())), ctx);
 	}
 
 	@Override
 	public Object visitLr(LrContext ctx) {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register ra = programBuilder.getOrErrorRegister(mainThread, ctx.register(1).getText());
-        return append(EventFactory.RISCV.newLoadReserve(r1, ra, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newLoadReserve(r1, ra, getMo(ctx.moRISCV())), ctx);
 	}
 
 	@Override
@@ -203,7 +204,7 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register r2 = programBuilder.getOrNewRegister(mainThread, ctx.register(1).getText(), archType);
         Register ra = programBuilder.getOrErrorRegister(mainThread, ctx.register(2).getText());
-        return append(EventFactory.RISCV.newStoreConditional(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newStoreConditional(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
 	}
 
 	@Override
@@ -222,7 +223,7 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
 
 	@Override
 	public Object visitFence(FenceContext ctx) {
-        return append(EventFactory.RISCV.newFence(ctx.fenceMode().mode), ctx);
+        return append(RISCVEventFactory.newFence(ctx.fenceMode().mode), ctx);
 	}
 
 	@Override
@@ -230,7 +231,7 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register r2 = programBuilder.getOrNewRegister(mainThread, ctx.register(1).getText(), archType);
         Register ra = programBuilder.getOrNewRegister(mainThread, ctx.register(2).getText(), archType);
-        return append(EventFactory.RISCV.newAmoAdd(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newAmoAdd(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
     }
 
 	@Override
@@ -238,7 +239,7 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register r2 = programBuilder.getOrNewRegister(mainThread, ctx.register(1).getText(), archType);
         Register ra = programBuilder.getOrNewRegister(mainThread, ctx.register(2).getText(), archType);
-        return append(EventFactory.RISCV.newAmoOr(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newAmoOr(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
     }
 
 	@Override
@@ -246,14 +247,14 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
         Register r1 = programBuilder.getOrNewRegister(mainThread, ctx.register(0).getText(), archType);
         Register r2 = programBuilder.getOrNewRegister(mainThread, ctx.register(1).getText(), archType);
         Register ra = programBuilder.getOrNewRegister(mainThread, ctx.register(2).getText(), archType);
-        return append(EventFactory.RISCV.newAmoSwap(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
+        return append(RISCVEventFactory.newAmoSwap(r1, ra, r2, getMo(ctx.moRISCV())), ctx);
 	}
 
 	// =======================================
 	// ================ Utils ================
 	// =======================================
 
-	private EventFactory.RISCV.MemoryOrder getMo(List<MoRISCVContext> mo) {
+	private RISCVEventFactory.MemoryOrder getMo(List<MoRISCVContext> mo) {
         boolean acq = false;
         boolean rel = false;
         for (MoRISCVContext ctx : mo) {

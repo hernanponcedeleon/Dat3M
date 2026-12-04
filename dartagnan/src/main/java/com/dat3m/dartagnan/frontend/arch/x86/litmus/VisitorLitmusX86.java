@@ -1,9 +1,10 @@
-package com.dat3m.dartagnan.frontend.litmus.x86;
+package com.dat3m.dartagnan.frontend.arch.x86.litmus;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.arch.x86.event.X86EventFactory;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusX86BaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusX86Parser.*;
@@ -127,7 +128,7 @@ public class VisitorLitmusX86 extends LitmusX86BaseVisitor<Object> {
     public Object visitExchangeRegisterLocation(ExchangeRegisterLocationContext ctx) {
         Register register = programBuilder.getOrErrorRegister(mainThread, ctx.register().getText());
         MemoryObject object = programBuilder.getOrNewMemoryObject(ctx.location().getText());
-        return append(EventFactory.X86.newExchange(object, register), ctx);
+        return append(X86EventFactory.newExchange(object, register), ctx);
     }
 
     @Override
@@ -162,7 +163,7 @@ public class VisitorLitmusX86 extends LitmusX86BaseVisitor<Object> {
 
     @Override
     public Object visitFence(FenceContext ctx) {
-        return append(EventFactory.X86.newMemoryFence(ctx.getText().toLowerCase()), ctx);
+        return append(X86EventFactory.newMemoryFence(ctx.getText().toLowerCase()), ctx);
     }
 
     private Event append(Event event, ParserRuleContext ctx) {

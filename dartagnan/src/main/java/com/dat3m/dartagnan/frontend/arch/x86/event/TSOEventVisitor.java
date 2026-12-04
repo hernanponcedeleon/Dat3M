@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.arch.tso;
+package com.dat3m.dartagnan.frontend.arch.x86.event;
 
 import com.dat3m.dartagnan.program.event.EventVisitor;
 

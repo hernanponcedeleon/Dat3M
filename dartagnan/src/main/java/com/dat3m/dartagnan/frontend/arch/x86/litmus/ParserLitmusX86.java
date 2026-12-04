@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.litmus.x86;
+package com.dat3m.dartagnan.frontend.arch.x86.litmus;
 
 import com.dat3m.dartagnan.exception.AbortErrorListener;
 import com.dat3m.dartagnan.parsers.LitmusX86Lexer;

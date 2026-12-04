@@ -4,11 +4,12 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.arch.riscv.event.RISCVEventFactory;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.*;
+import com.dat3m.dartagnan.frontend.arch.event.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
@@ -676,26 +677,26 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // The respective methods in EventFactory fit now, but may produce compilable barriers in the future.
 
     private Event newRRFence() {
-        return RISCV.newFence("r.r");
+        return RISCVEventFactory.newFence("r.r");
     }
 
     private Event newRRWFence() {
-        return RISCV.newFence("r.rw");
+        return RISCVEventFactory.newFence("r.rw");
     }
 
     private Event newRWWFence() {
-        return RISCV.newFence("rw.w");
+        return RISCVEventFactory.newFence("rw.w");
     }
 
     private Event newRWRWFence() {
-        return RISCV.newFence("rw.rw");
+        return RISCVEventFactory.newFence("rw.rw");
     }
 
     private Event newWWFence() {
-        return RISCV.newFence("w.w");
+        return RISCVEventFactory.newFence("w.w");
     }
 
     private Event newTsoFence() {
-        return RISCV.newFence("tso");
+        return RISCVEventFactory.newFence("tso");
     }
 }
