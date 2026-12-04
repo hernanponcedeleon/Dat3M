@@ -249,8 +249,8 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression address0 = parseAddress(ctx.address());
         final Expression address1 = expressions.makeAdd(address0, expressions.makeValue(extended ? 8 : 4, i64));
         final int lineOfCode = ctx.getStart().getLine();
-        add(EventFactory.newStore(address0, value0), lineOfCode);
-        return add(EventFactory.newStore(address1, value1), lineOfCode);
+        add(AArch64EventFactory.newStore(address0, value0, PLAIN), lineOfCode);
+        return add(AArch64EventFactory.newStore(address1, value1, PLAIN), lineOfCode);
     }
 
     @Override

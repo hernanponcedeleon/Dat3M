@@ -3,7 +3,6 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
-import com.dat3m.dartagnan.frontend.arch.x86.event.X86EventFactory;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -199,7 +198,7 @@ class VisitorTso extends Compiler.Visitor implements TSOEventVisitor<List<Event>
     }
 
     private Event optionalMFence(String mo) {
-        return mo.equals(Tag.C11.MO_SC) ? X86EventFactory.newMemoryFence("mfence") : null;
+        return mo.equals(Tag.C11.MO_SC) ? newFence("mfence") : null;
     }
 
     private List<Event> tagList(List<Event> in) {

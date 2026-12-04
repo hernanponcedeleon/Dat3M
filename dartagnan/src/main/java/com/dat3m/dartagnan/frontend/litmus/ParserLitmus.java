@@ -5,7 +5,7 @@ import com.dat3m.dartagnan.frontend.ParserInterface;
 import com.dat3m.dartagnan.frontend.arch.aarch64.litmus.ParserLitmusAArch64;
 import com.dat3m.dartagnan.frontend.c.litmus.ParserLitmusC;
 import com.dat3m.dartagnan.frontend.arch.ppc.litmus.ParserLitmusPPC;
-import com.dat3m.dartagnan.frontend.ptx.litmus.ParserLitmusPTX;
+import com.dat3m.dartagnan.frontend.arch.ptx.litmus.ParserLitmusPTX;
 import com.dat3m.dartagnan.frontend.arch.riscv.litmus.ParserLitmusRISCV;
 import com.dat3m.dartagnan.frontend.vulkan.litmus.ParserLitmusVulkan;
 import com.dat3m.dartagnan.frontend.arch.x86.litmus.ParserLitmusX86;

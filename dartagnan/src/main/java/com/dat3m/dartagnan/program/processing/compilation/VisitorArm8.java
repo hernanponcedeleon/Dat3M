@@ -4,12 +4,11 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
-import com.dat3m.dartagnan.frontend.arch.aarch64.event.AArch64EventFactory;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.frontend.arch.event.*;
+import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
@@ -638,18 +637,25 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     private Event newDmbIsh() {
-        return AArch64EventFactory.newBarrier("DMB", "ISH");
+        return newArmBarrier("DMB", "ISH");
     }
 
     private Event newDsbIsh() {
-        return AArch64EventFactory.newBarrier("DSB", "ISH");
+        return newArmBarrier("DSB", "ISH");
     }
 
     private Event newDsbIshLd() {
-        return AArch64EventFactory.newBarrier("DSB", "ISHLD");
+        return newArmBarrier("DSB", "ISHLD");
     }
 
     private Event newDsbIshSt() {
-        return AArch64EventFactory.newBarrier("DSB", "ISHST");
+        return newArmBarrier("DSB", "ISHST");
+    }
+
+    // Core AArch64 barrier, e.g. DMB.ISH: a fence named "<type>.<option>" that also carries the barrier type as tag.
+    private static Event newArmBarrier(String type, String option) {
+        final GenericVisibleEvent barrier = newFence(type + "." + option);
+        barrier.addTags(type);
+        return barrier;
     }
 }

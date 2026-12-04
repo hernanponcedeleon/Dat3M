@@ -144,7 +144,7 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     public Object visitStoreInstruction(StoreInstructionContext ctx) {
         MemoryObject object = programBuilder.getOrNewVirtualMemoryObject(ctx.location().getText());
         Expression value = (Expression) ctx.value().accept(this);
-        Store store = EventFactory.newStore(object, value);
+        Store store = VulkanEventFactory.newStore(object, value);
         store.addTags(ctx.sc().content);
         if (ctx.nonpriv() != null) {
             store.addTags(Tag.Vulkan.NON_PRIVATE);
@@ -161,7 +161,7 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     public Object visitLoadInstruction(LoadInstructionContext ctx) {
         Register register = (Register) ctx.register().accept(this);
         MemoryObject location = programBuilder.getOrNewVirtualMemoryObject(ctx.location().getText());
-        Load load = EventFactory.newLoad(register, location);
+        Load load = VulkanEventFactory.newLoad(register, location);
         load.addTags(ctx.sc().content);
         if (ctx.nonpriv() != null) {
             load.addTags(Tag.Vulkan.NON_PRIVATE);

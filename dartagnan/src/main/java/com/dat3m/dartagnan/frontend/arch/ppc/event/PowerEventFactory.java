@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.frontend.arch.ppc.event;
 
 import com.dat3m.dartagnan.expression.Expression;
-import com.dat3m.dartagnan.frontend.arch.event.ArchEventFactory;
+import com.dat3m.dartagnan.frontend.arch.common.ArchEventFactory;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.*;
 import com.dat3m.dartagnan.program.event.core.*;

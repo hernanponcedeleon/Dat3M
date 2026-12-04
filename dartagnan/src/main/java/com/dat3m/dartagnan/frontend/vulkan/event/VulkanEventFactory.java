@@ -7,6 +7,8 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.GenericVisibleEvent;
+import com.dat3m.dartagnan.program.event.core.Load;
+import com.dat3m.dartagnan.program.event.core.Store;
 
 import java.util.List;
 import java.util.Set;
@@ -16,6 +18,14 @@ import static com.google.common.base.Preconditions.checkArgument;
 // Factory for the events of the Vulkan language.
 public final class VulkanEventFactory {
     private VulkanEventFactory() {}
+
+    public static Load newLoad(Register value, Expression address) {
+        return EventFactory.newLoad(value, address);
+    }
+
+    public static Store newStore(Expression address, Expression value) {
+        return EventFactory.newStore(address, value);
+    }
 
     public static Event newLoad(Register value, Expression address, String mo) {
         return EventFactory.newLoadWithMo(value, address, mo);
