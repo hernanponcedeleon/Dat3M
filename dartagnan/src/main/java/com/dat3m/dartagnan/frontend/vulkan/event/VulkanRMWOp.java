@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.arch.vulkan;
+package com.dat3m.dartagnan.frontend.vulkan.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;

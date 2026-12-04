@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.arch.ptx;
+package com.dat3m.dartagnan.frontend.ptx.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.Register;

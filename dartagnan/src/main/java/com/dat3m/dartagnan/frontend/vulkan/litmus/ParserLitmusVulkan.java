@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.litmus.vulkan;
+package com.dat3m.dartagnan.frontend.vulkan.litmus;
 
 import com.dat3m.dartagnan.exception.AbortErrorListener;
 import com.dat3m.dartagnan.parsers.LitmusVulkanLexer;

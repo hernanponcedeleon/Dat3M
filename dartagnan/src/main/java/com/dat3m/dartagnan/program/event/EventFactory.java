@@ -13,9 +13,7 @@ import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.event.arch.*;
-import com.dat3m.dartagnan.program.event.arch.ptx.*;
 import com.dat3m.dartagnan.program.event.arch.tso.*;
-import com.dat3m.dartagnan.program.event.arch.vulkan.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.annotations.*;
 import com.dat3m.dartagnan.program.event.core.special.*;
@@ -809,106 +807,6 @@ public class EventFactory {
         }
 
         private static final Set<String> BARRIER_TYPE = Set.of("isync", "sync", "lwsync");
-    }
-
-    // =============================================================================================
-    // ============================================ PTX ============================================
-    // =============================================================================================
-    public static class PTX {
-        private PTX() {}
-
-        public static Event newLoad(Register value, Expression address, String mo) {
-            return newLoadWithMo(value, address, mo);
-        }
-
-        public static Event newStore(Expression address, Expression value, String mo) {
-            return newStoreWithMo(address, value, mo);
-        }
-
-        public static Event newAtomOp(Expression address, Register register, Expression value,
-                IntBinaryOp op, String mo, String scope) {
-            // PTX (currently) only generates memory orders ACQ_REL and RLX for atom.
-            PTXAtomOp atom = new PTXAtomOp(register, address, op, value, mo);
-            atom.addTags(scope);
-            return atom;
-        }
-
-        public static Event newAtomCAS(Expression address, Register register, Expression expected,
-                Expression value, String mo, String scope) {
-            PTXAtomCAS atom = new PTXAtomCAS(register, address, expected, value, mo);
-            atom.addTags(scope);
-            return atom;
-        }
-
-        public static Event newAtomExch(Expression address, Register register,
-                Expression value, String mo, String scope) {
-            PTXAtomExch atom = new PTXAtomExch(register, address, value, mo);
-            atom.addTags(scope);
-            return atom;
-        }
-
-        public static Event newRedOp(Expression address, Expression value,
-                IntBinaryOp op, String mo, String scope) {
-            // PTX (currently) only generates memory orders ACQ_REL and RLX for red.
-            PTXRedOp red = new PTXRedOp(address, value, op, mo);
-            red.addTags(scope);
-            return red;
-        }
-
-        public static Event newFence(String name) {
-            return EventFactory.newFence(name);
-        }
-    }
-
-    // =============================================================================================
-    // =========================================== Vulkan ==========================================
-    // =============================================================================================
-    public static class Vulkan {
-        private Vulkan() {}
-
-        public static Event newLoad(Register value, Expression address, String mo) {
-            return newLoadWithMo(value, address, mo);
-        }
-
-        public static Event newStore(Expression address, Expression value, String mo) {
-            return newStoreWithMo(address, value, mo);
-        }
-
-        public static VulkanRMW newRMW(Expression address, Register register, Expression value,
-                                          String mo, String scope) {
-            return new VulkanRMW(register, address, value, mo, scope);
-        }
-
-        public static VulkanRMWOp newRMWOp(Expression address, Register register, Expression value,
-                                           IntBinaryOp op, String mo, String scope) {
-            return new VulkanRMWOp(register, address, op, value, mo, scope);
-        }
-
-        public static VulkanCmpXchg newVulkanCmpXchg(Expression address, Register register, Expression expected,
-                                                     Expression value, String mo, String scope) {
-            return new VulkanCmpXchg(register, address, expected, value, mo, scope);
-        }
-
-        public static Event newMemoryBarrier(String mo, String scope, List<String> semantics, boolean av,
-                boolean vis) {
-            checkArgument(BARRIER_MEMORY_ORDER.contains(mo), "Unknown barrier memory order '%s'.", mo);
-            final GenericVisibleEvent barrier = new GenericVisibleEvent("membar", Tag.FENCE);
-            barrier.addTags(semantics);
-            barrier.addTags(mo, scope, av ? Tag.Vulkan.SEM_AVAILABLE : "", vis ? Tag.Vulkan.SEM_VISIBLE : "");
-            return barrier;
-        }
-
-        public static GenericVisibleEvent newAvDevice() {
-            return new GenericVisibleEvent("avdevice", Tag.Vulkan.AVDEVICE);
-        }
-
-        public static GenericVisibleEvent newVisDevice() {
-            return new GenericVisibleEvent("visdevice", Tag.Vulkan.VISDEVICE);
-        }
-
-        private static final Set<String> BARRIER_MEMORY_ORDER = Set.of(
-                Tag.Vulkan.ACQUIRE, Tag.Vulkan.RELEASE, Tag.Vulkan.ACQ_REL
-        );
     }
 
     // =============================================================================================
