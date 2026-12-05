@@ -12,7 +12,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.frontend.c.linux.event.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ import static com.google.common.base.Verify.verify;
 
 //FIXME: Some compilations generate simple load/store operations with memory orderings, however,
 // it seems that RISCV does not support mo's on arbitrary memory operations (only on LL/SC and AMOs).
-class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
     // Some language memory models (e.g. RC11) are non-dependency tracking and might need a
     // strong version of no-OOTA, thus we need to strength the compilation. None of the usual paper
     // "Repairing Sequential Consistency in C/C++11"
@@ -332,7 +332,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     //  Is this mismatch intended?
 
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         String mo = e.getMo();
         Event optionalMemoryBarrier = mo.equals(Linux.MO_ACQUIRE) ? newRRWFence() : null;
 
@@ -344,7 +344,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         String mo = e.getMo();
 
         Event optionalMemoryBarrierBefore = mo.equals(Linux.MO_RELEASE) ? newRWWFence() : null;
@@ -359,7 +359,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         Event optionalMemoryBarrier = switch (e.getMo()) {
             // smp_mb()
             // https://elixir.bootlin.com/linux/v5.18/source/include/asm-generic/barrier.h
@@ -395,7 +395,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -430,7 +430,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // https://five-embeddev.com/riscv-isa-manual/latest/memory.html#sec:memory:porting
     // The linux kernel uses AMO instructions which we don't yet support
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -461,7 +461,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // https://five-embeddev.com/riscv-isa-manual/latest/memory.html#sec:memory:porting
     // The linux kernel uses AMO instructions which we don't yet support
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
         String mo = e.getMo();
         IntegerType type = (IntegerType)e.getAccessType();
@@ -492,7 +492,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // Since in VisitorArm8 this one is similar to visitRMWCmpXchg
     // we also make it scheme similar to the one of visitRMWCmpXchg in this class
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -527,7 +527,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // Since in VisitorArm8 this one is similar to visitRMWCmpXchg
     // we also make it scheme similar to the one of visitRMWCmpXchg in this class
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -562,7 +562,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // and not on inlined assembly, we don't really need to test that the compilation is correct
     // (the other methods implementing the macros are been tested already).
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -600,7 +600,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     //     https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/inc_and_test
     //     https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/dec_and_test
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -626,7 +626,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         IntegerType type = (IntegerType)e.getAccessType();
         Expression one = expressions.makeOne(type);
         Expression zero = expressions.makeZero(type);
@@ -643,7 +643,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         return eventSequence(
                 newRWWFence(),
                 newStore(e.getAddress(), expressions.makeZero((IntegerType)e.getAccessType()))

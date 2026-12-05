@@ -12,8 +12,6 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.Init;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 
-import com.google.common.base.Verify;
-
 import java.util.List;
 
 /*
@@ -24,7 +22,9 @@ class CompilerBasedLowering implements TargetLowering {
 
     private final Arch target;
     private final Compiler compiler;
-    // VisitorLKMM only compiles LKMM events, all other compilers accept C11-style atomics.
+    // VisitorLKMM only compiles Linux events, all other compilers accept C11-style atomics.
+    // FIXME: We should probably use LLVM events instead of C events if the source is LLVM
+    //  For now, this causes no issues because their compilation agrees.
     private final boolean useLinuxEvents;
 
     CompilerBasedLowering(Compiler compiler) {
@@ -35,7 +35,7 @@ class CompilerBasedLowering implements TargetLowering {
 
     @Override
     public List<Event> newLoad(Function context, Register result, Expression address, Order order) {
-        final Event load = useLinuxEvents ?
+        final Event load = useLinuxEvents(order) ?
                 Linux.newLoad(result, address, toLinux(order)) :
                 C.newLoad(result, address, toC11(order));
         return compile(context, load);
@@ -43,7 +43,7 @@ class CompilerBasedLowering implements TargetLowering {
 
     @Override
     public List<Event> newStore(Function context, Expression address, Expression value, Order order) {
-        final Event store = useLinuxEvents ?
+        final Event store = useLinuxEvents(order) ?
                 Linux.newStore(address, value, toLinux(order)) :
                 C.newStore(address, value, toC11(order));
         return compile(context, store);
@@ -59,16 +59,6 @@ class CompilerBasedLowering implements TargetLowering {
     }
 
     @Override
-    public Event newPlainLoad(Function context, Register result, Expression address) {
-        return compileSingle(context, EventFactory.newLoad(result, address));
-    }
-
-    @Override
-    public Event newPlainStore(Function context, Expression address, Expression value) {
-        return compileSingle(context, EventFactory.newStore(address, value));
-    }
-
-    @Override
     public Init newInit(MemoryObject base, int offset) {
         final Init init = EventFactory.newInit(base, offset);
         if (target == Arch.C11 || target == Arch.OPENCL) {
@@ -79,18 +69,18 @@ class CompilerBasedLowering implements TargetLowering {
 
     // ------------------------------------------------------------------------------------------
 
+    // Like the C litmus frontend, plain accesses use the C dialect even for Linux.
+    private boolean useLinuxEvents(Order order) {
+        return useLinuxEvents && order != Order.PLAIN;
+    }
+
     private List<Event> compile(Function context, Event highLevelEvent) {
         return compiler.compile(highLevelEvent, context);
     }
 
-    private Event compileSingle(Function context, Event plainAccess) {
-        final List<Event> compiled = compile(context, plainAccess);
-        Verify.verify(compiled.size() == 1, "Plain access compiled to %s events", compiled.size());
-        return compiled.getFirst();
-    }
-
     private static String toC11(Order order) {
         return switch (order) {
+            case PLAIN -> C.NONATOMIC;
             case RELAXED -> C.MO_RELAXED;
             case ACQUIRE -> C.MO_ACQUIRE;
             case RELEASE -> C.MO_RELEASE;
@@ -101,11 +91,12 @@ class CompilerBasedLowering implements TargetLowering {
 
     private static String toLinux(Order order) {
         return switch (order) {
+            case PLAIN -> throw new IllegalArgumentException("Plain accesses are created as C accesses");
             case RELAXED -> Linux.MO_ONCE;
             case ACQUIRE -> Linux.MO_ACQUIRE;
             case RELEASE -> Linux.MO_RELEASE;
             case SEQ_CST -> Linux.MO_MB;
-            case ACQ_REL -> throw new UnsupportedOperationException("LKMM has no acquire-release accesses");
+            case ACQ_REL -> throw new UnsupportedOperationException("Linux has no acquire-release accesses");
         };
     }
 }

@@ -6,13 +6,13 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.LoadBase;
 
-public class LKMMLoad extends LoadBase {
+public class LinuxLoad extends LoadBase {
 
-    public LKMMLoad(Register register, Expression address, String mo) {
+    public LinuxLoad(Register register, Expression address, String mo) {
         super(register, address, mo);
     }
 
-    private LKMMLoad(LKMMLoad other) {
+    private LinuxLoad(LinuxLoad other) {
         super(other);
     }
 
@@ -25,12 +25,12 @@ public class LKMMLoad extends LoadBase {
     }
 
     @Override
-    public LKMMLoad getCopy() {
-        return new LKMMLoad(this);
+    public LinuxLoad getCopy() {
+        return new LinuxLoad(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMLoad(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxLoad(this) : visitor.visitLanguageEvent(this);
     }
 }

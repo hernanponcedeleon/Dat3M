@@ -11,7 +11,7 @@ import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.frontend.arch.x86.TSO;
 import com.dat3m.dartagnan.frontend.arch.x86.event.TSOXchg;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
 import com.dat3m.dartagnan.frontend.arch.x86.event.TSOEventVisitor;
 

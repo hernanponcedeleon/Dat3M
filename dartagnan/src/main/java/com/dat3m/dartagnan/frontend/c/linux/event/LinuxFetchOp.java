@@ -7,29 +7,29 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWOpResultBase;
 
-public class LKMMOpReturn extends RMWOpResultBase {
+public class LinuxFetchOp extends RMWOpResultBase {
 
-    public LKMMOpReturn(Register register, Expression address, IntBinaryOp op, Expression operand, String mo) {
+    public LinuxFetchOp(Register register, Expression address, IntBinaryOp op, Expression operand, String mo) {
         super(register, address, op, operand, mo);
     }
 
-    private LKMMOpReturn(LKMMOpReturn other){
+    private LinuxFetchOp(LinuxFetchOp other){
         super(other);
     }
 
     @Override
     public String defaultString() {
-        return String.format("%s = atomic_%s_return%s(%s, %s)",
+        return String.format("%s = atomic_fetch_%s%s(%s, %s)",
                 resultRegister, operator.getName(), Linux.toText(mo), operand, address);
     }
 
     @Override
-    public LKMMOpReturn getCopy(){
-        return new LKMMOpReturn(this);
+    public LinuxFetchOp getCopy(){
+        return new LinuxFetchOp(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-		return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMOpReturn(this) : visitor.visitLanguageEvent(this);
-	}
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxFetchOp(this) : visitor.visitLanguageEvent(this);
+    }
 }

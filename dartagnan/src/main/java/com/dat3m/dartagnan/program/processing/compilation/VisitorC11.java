@@ -11,7 +11,7 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
 import java.util.List;
 
@@ -27,16 +27,6 @@ import static com.dat3m.dartagnan.frontend.c.C.NORETURN;
 import static com.google.common.base.Verify.verify;
 
 public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisitor, CEventVisitor<List<Event>> {
-
-    @Override
-    public List<Event> visitLoad(Load e) {
-        return tagList(eventSequence(e));
-    }
-
-    @Override
-    public List<Event> visitStore(Store e) {
-        return tagList(eventSequence(e));
-    }
 
     // =============================================================================================
     // =========================================== C11 =============================================

@@ -12,7 +12,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.frontend.c.linux.event.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 import com.google.common.base.Preconditions;
 
 import java.util.List;
@@ -23,7 +23,7 @@ import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_REL;
 import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.NO_RET;
 import static com.google.common.base.Verify.verify;
 
-class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
 
     // If the source WMM does not allow OOTA behaviors (e.g. RC11)
     // we need to strength the compilation following the paper
@@ -351,7 +351,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/barrier.h#L151
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -366,7 +366,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/barrier.h#L116
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         Expression value = e.getMemValue();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -383,7 +383,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/barrier.h
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         Event optionalMemoryBarrier = switch (e.getMo()) {
             // mb()
             case Linux.MO_MB -> newDsbIsh();
@@ -424,7 +424,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L259
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -453,7 +453,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/cmpxchg.h#L21
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -475,7 +475,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L38
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
 
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -493,7 +493,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L56
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -516,7 +516,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L78
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -542,7 +542,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // and not on inlined assembly, we don't really need to test that the compilation is correct
     // (the other methods implementing the macros are been tested already).
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -576,7 +576,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // 		https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/inc_and_test
     // 		https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/dec_and_test
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -600,7 +600,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         IntegerType type = (IntegerType) e.getAccessType();
         Expression zero = expressions.makeZero(type);
         Expression one = expressions.makeOne(type);
@@ -616,7 +616,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         Expression zero = expressions.makeZero((IntegerType)e.getAccessType());
         return eventSequence(
                 newStoreWithMo(e.getAddress(), zero, MO_REL)

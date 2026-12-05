@@ -6,13 +6,13 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWCmpXchgBase;
 
-public class LKMMCmpXchg extends RMWCmpXchgBase {
+public class LinuxCmpXchg extends RMWCmpXchgBase {
 
-    public LKMMCmpXchg(Register register, Expression address, Expression cmp, Expression value, String mo) {
+    public LinuxCmpXchg(Register register, Expression address, Expression cmp, Expression value, String mo) {
         super(register, address, cmp, value, true, mo);
     }
 
-    private LKMMCmpXchg(LKMMCmpXchg other){
+    private LinuxCmpXchg(LinuxCmpXchg other){
         super(other);
     }
 
@@ -23,12 +23,12 @@ public class LKMMCmpXchg extends RMWCmpXchgBase {
     }
 
     @Override
-    public LKMMCmpXchg getCopy(){
-        return new LKMMCmpXchg(this);
+    public LinuxCmpXchg getCopy(){
+        return new LinuxCmpXchg(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-		return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMCmpXchg(this) : visitor.visitLanguageEvent(this);
+		return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxCmpXchg(this) : visitor.visitLanguageEvent(this);
 	}
 }

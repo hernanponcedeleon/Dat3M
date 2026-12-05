@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.llvm;
+package com.dat3m.dartagnan.frontend.llvm.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;

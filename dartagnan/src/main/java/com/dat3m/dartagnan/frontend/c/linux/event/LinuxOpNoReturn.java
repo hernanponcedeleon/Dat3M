@@ -6,14 +6,14 @@ import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWOpBase;
 
-public class LKMMOpNoReturn extends RMWOpBase {
+public class LinuxOpNoReturn extends RMWOpBase {
 
-    public LKMMOpNoReturn(Expression address, IntBinaryOp operator, Expression operand) {
+    public LinuxOpNoReturn(Expression address, IntBinaryOp operator, Expression operand) {
         super(address, operator, operand, Linux.MO_ONCE);
         addTags(Linux.NORETURN);
     }
 
-    private LKMMOpNoReturn(LKMMOpNoReturn other){
+    private LinuxOpNoReturn(LinuxOpNoReturn other){
         super(other);
     }
 
@@ -23,12 +23,12 @@ public class LKMMOpNoReturn extends RMWOpBase {
     }
 
     @Override
-    public LKMMOpNoReturn getCopy(){
-        return new LKMMOpNoReturn(this);
+    public LinuxOpNoReturn getCopy(){
+        return new LinuxOpNoReturn(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-		return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMOpNoReturn(this) : visitor.visitLanguageEvent(this);
+		return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxOpNoReturn(this) : visitor.visitLanguageEvent(this);
 	}
 }

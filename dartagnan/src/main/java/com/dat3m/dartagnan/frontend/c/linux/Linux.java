@@ -53,52 +53,52 @@ public final class Linux {
 
     // =========================================== Events ===========================================
 
-    public static LKMMLoad newLoad(Register reg, Expression address, String mo) {
-        return new LKMMLoad(reg, address, mo);
+    public static LinuxLoad newLoad(Register reg, Expression address, String mo) {
+        return new LinuxLoad(reg, address, mo);
     }
 
-    public static LKMMStore newStore(Expression address, Expression value, String mo) {
-        return new LKMMStore(address, value, mo);
+    public static LinuxStore newStore(Expression address, Expression value, String mo) {
+        return new LinuxStore(address, value, mo);
     }
 
-    public static LKMMAddUnless newRMWAddUnless(Expression address, Register register, Expression cmp, Expression value) {
-        return new LKMMAddUnless(register, address, value, cmp);
+    public static LinuxAddUnless newRMWAddUnless(Expression address, Register register, Expression cmp, Expression value) {
+        return new LinuxAddUnless(register, address, value, cmp);
     }
 
-    public static LKMMCmpXchg newRMWCompareExchange(Expression address, Register register, Expression cmp, Expression value, String mo) {
-        return new LKMMCmpXchg(register, address, cmp, value, mo);
+    public static LinuxCmpXchg newRMWCompareExchange(Expression address, Register register, Expression cmp, Expression value, String mo) {
+        return new LinuxCmpXchg(register, address, cmp, value, mo);
     }
 
-    public static LKMMFetchOp newRMWFetchOp(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
-        return new LKMMFetchOp(register, address, op, value, mo);
+    public static LinuxFetchOp newRMWFetchOp(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
+        return new LinuxFetchOp(register, address, op, value, mo);
     }
 
-    public static LKMMOpNoReturn newRMWOp(Expression address, Expression value, IntBinaryOp op) {
-        return new LKMMOpNoReturn(address, op, value);
+    public static LinuxOpNoReturn newRMWOp(Expression address, Expression value, IntBinaryOp op) {
+        return new LinuxOpNoReturn(address, op, value);
     }
 
-    public static LKMMOpAndTest newRMWOpAndTest(Expression address, Register register, Expression value, IntBinaryOp op) {
-        return new LKMMOpAndTest(register, address, op, value);
+    public static LinuxOpAndTest newRMWOpAndTest(Expression address, Register register, Expression value, IntBinaryOp op) {
+        return new LinuxOpAndTest(register, address, op, value);
     }
 
-    public static LKMMOpReturn newRMWOpReturn(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
-        return new LKMMOpReturn(register, address, op, value, mo);
+    public static LinuxOpReturn newRMWOpReturn(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
+        return new LinuxOpReturn(register, address, op, value, mo);
     }
 
-    public static LKMMXchg newRMWExchange(Expression address, Register register, Expression value, String mo) {
-        return new LKMMXchg(register, address, value, mo);
+    public static LinuxXchg newRMWExchange(Expression address, Register register, Expression value, String mo) {
+        return new LinuxXchg(register, address, value, mo);
     }
 
-    public static LKMMFence newBarrier(String name) {
-        return new LKMMFence(name);
+    public static LinuxFence newBarrier(String name) {
+        return new LinuxFence(name);
     }
 
-    public static LKMMLock newLock(Expression address) {
-        return new LKMMLock(address);
+    public static LinuxLock newLock(Expression address) {
+        return new LinuxLock(address);
     }
 
-    public static LKMMUnlock newUnlock(Expression address) {
-        return new LKMMUnlock(address);
+    public static LinuxUnlock newUnlock(Expression address) {
+        return new LinuxUnlock(address);
     }
 
     public static GenericMemoryEvent newSrcuSync(Expression address) {

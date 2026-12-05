@@ -9,14 +9,14 @@ import com.dat3m.dartagnan.program.event.common.StoreBase;
 
 import static com.dat3m.dartagnan.frontend.c.linux.Linux.MO_RELEASE;
 
-public class LKMMUnlock extends StoreBase {
+public class LinuxUnlock extends StoreBase {
 
-    public LKMMUnlock(Expression lock) {
+    public LinuxUnlock(Expression lock) {
         super(lock, ExpressionFactory.getInstance().makeZero(TypeFactory.getInstance().getIntegerType(32)), MO_RELEASE);
         addTags(Linux.UNLOCK);
     }
 
-    protected LKMMUnlock(LKMMUnlock other) {
+    protected LinuxUnlock(LinuxUnlock other) {
         super(other);
     }
 
@@ -26,12 +26,12 @@ public class LKMMUnlock extends StoreBase {
     }
 
     @Override
-    public LKMMUnlock getCopy() {
-        return new LKMMUnlock(this);
+    public LinuxUnlock getCopy() {
+        return new LinuxUnlock(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMUnlock(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxUnlock(this) : visitor.visitLanguageEvent(this);
     }
 }

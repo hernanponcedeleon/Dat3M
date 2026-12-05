@@ -17,8 +17,6 @@ import com.dat3m.dartagnan.program.event.core.special.*;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.event.functions.*;
 import com.dat3m.dartagnan.program.event.lang.dat3m.*;
-import com.dat3m.dartagnan.frontend.c.linux.event.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import com.dat3m.dartagnan.program.event.lang.spirv.*;
 import com.dat3m.dartagnan.program.event.lang.svcomp.*;
 import com.dat3m.dartagnan.program.memory.Memory;
@@ -372,41 +370,6 @@ public class EventFactory {
         public static StateSnapshot newStateSnapshot(List<? extends Expression> expressions) {
             return new StateSnapshot(expressions);
         }
-    }
-
-    // =============================================================================================
-    // =========================================== LLVM ============================================
-    // =============================================================================================
-
-    public static class Llvm {
-        private Llvm() {
-        }
-
-        public static LlvmLoad newLoad(Register register, Expression address, String mo) {
-            return new LlvmLoad(register, address, mo);
-        }
-
-        public static LlvmStore newStore(Expression address, Expression value, String mo) {
-            return new LlvmStore(address, value, mo);
-        }
-
-        public static LlvmXchg newExchange(Register register, Expression address, Expression value, String mo) {
-            return new LlvmXchg(register, address, value, mo);
-        }
-
-        public static LlvmCmpXchg newCompareExchange(Register oldValueAndSuccess, Expression address,
-                Expression expected, Expression newValue, String mo, boolean strong) {
-            return new LlvmCmpXchg(oldValueAndSuccess, address, expected, newValue, mo, strong);
-        }
-
-        public static LlvmRMW newRMW(Register register, Expression address, Expression value, IntBinaryOp op, String mo) {
-            return new LlvmRMW(register, address, op, value, mo);
-        }
-
-        public static LlvmFence newFence(String mo) {
-            return new LlvmFence(mo);
-        }
-
     }
 
     // =============================================================================================

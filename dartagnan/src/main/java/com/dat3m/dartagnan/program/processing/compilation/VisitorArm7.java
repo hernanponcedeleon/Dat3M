@@ -6,16 +6,16 @@ import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.frontend.c.linux.event.LKMMFetchOp;
+import com.dat3m.dartagnan.frontend.c.linux.event.LinuxFetchOp;
 
 import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
-import com.dat3m.dartagnan.frontend.c.linux.event.LKMMEventVisitor;
+import com.dat3m.dartagnan.frontend.c.linux.event.LinuxEventVisitor;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
 
     protected VisitorArm7() {}
 
@@ -60,7 +60,7 @@ class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         final Expression value = expressions.makeIntBinary(e.getResultRegister(), e.getOperator(), e.getOperand());
         final Load load = newRMWLoad(e.getResultRegister(), e.getAddress());
         return eventSequence(

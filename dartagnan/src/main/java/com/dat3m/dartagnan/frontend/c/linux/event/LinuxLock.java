@@ -6,15 +6,15 @@ import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.MemoryAccess;
 import com.dat3m.dartagnan.program.event.common.SingleAccessMemoryEvent;
 
-public class LKMMLock extends SingleAccessMemoryEvent {
+public class LinuxLock extends SingleAccessMemoryEvent {
 
-    public LKMMLock(Expression lock) {
-        // This event will be compiled to LKMMLockRead + LKMMLockWrite
+    public LinuxLock(Expression lock) {
+        // This event will be compiled to LinuxLockRead + LinuxLockWrite
         // and each of those will be assigned a proper memory ordering
         super(lock, TypeFactory.getInstance().getIntegerType(32), "");
     }
 
-    protected LKMMLock(LKMMLock other) {
+    protected LinuxLock(LinuxLock other) {
         super(other);
     }
 
@@ -33,12 +33,12 @@ public class LKMMLock extends SingleAccessMemoryEvent {
     }
 
     @Override
-    public LKMMLock getCopy() {
-        return new LKMMLock(this);
+    public LinuxLock getCopy() {
+        return new LinuxLock(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMLock(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxLock(this) : visitor.visitLanguageEvent(this);
     }
 }

@@ -5,13 +5,13 @@ import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.StoreBase;
 
-public class LKMMStore extends StoreBase {
+public class LinuxStore extends StoreBase {
 
-    public LKMMStore(Expression address, Expression value, String mo) {
+    public LinuxStore(Expression address, Expression value, String mo) {
         super(address, value, mo);
     }
 
-    private LKMMStore(LKMMStore other) {
+    private LinuxStore(LinuxStore other) {
         super(other);
     }
 
@@ -24,13 +24,13 @@ public class LKMMStore extends StoreBase {
     }
 
     @Override
-    public LKMMStore getCopy() {
-        return new LKMMStore(this);
+    public LinuxStore getCopy() {
+        return new LinuxStore(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMStore(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxStore(this) : visitor.visitLanguageEvent(this);
     }
 
 }

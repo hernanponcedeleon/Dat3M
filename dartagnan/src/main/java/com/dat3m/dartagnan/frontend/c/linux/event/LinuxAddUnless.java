@@ -14,13 +14,13 @@ import java.util.Set;
 
 import static com.dat3m.dartagnan.program.Register.UsageType.DATA;
 
-public class LKMMAddUnless extends SingleAccessMemoryEvent implements RegWriter {
+public class LinuxAddUnless extends SingleAccessMemoryEvent implements RegWriter {
 
     private Register resultRegister;
     private Expression operand;
     private Expression cmp;
 
-    public LKMMAddUnless(Register register, Expression address, Expression operand, Expression cmp) {
+    public LinuxAddUnless(Register register, Expression address, Expression operand, Expression cmp) {
         super(address, register.getType(), Linux.MO_MB);
         this.resultRegister = register;
         this.operand = operand;
@@ -28,7 +28,7 @@ public class LKMMAddUnless extends SingleAccessMemoryEvent implements RegWriter 
         addTags(Tag.WRITE, Tag.READ, Tag.RMW);
     }
 
-    private LKMMAddUnless(LKMMAddUnless other){
+    private LinuxAddUnless(LinuxAddUnless other){
         super(other);
         this.resultRegister = other.resultRegister;
         this.operand = other.operand;
@@ -74,13 +74,13 @@ public class LKMMAddUnless extends SingleAccessMemoryEvent implements RegWriter 
     }
 
     @Override
-    public LKMMAddUnless getCopy(){
-        return new LKMMAddUnless(this);
+    public LinuxAddUnless getCopy(){
+        return new LinuxAddUnless(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMAddUnless(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxAddUnless(this) : visitor.visitLanguageEvent(this);
     }
 
     @Override

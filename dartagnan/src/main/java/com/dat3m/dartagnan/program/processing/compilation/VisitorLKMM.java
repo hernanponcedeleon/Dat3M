@@ -20,10 +20,10 @@ import java.util.List;
 import static com.dat3m.dartagnan.program.Program.SourceLanguage.LITMUS;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<List<Event>> {
+public class VisitorLKMM extends Compiler.Visitor implements LinuxEventVisitor<List<Event>> {
 
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Expression operand = e.getOperand();
         Register dummy = funcToBeCompiled.newRegister(operand.getType());
@@ -51,7 +51,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression cmp = e.getExpectedValue();
         Expression address = e.getAddress();
@@ -82,7 +82,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         String mo = e.getMo();
         Expression address = e.getAddress();
@@ -99,7 +99,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
 
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -114,7 +114,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Expression operand = e.getOperand();
@@ -131,7 +131,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -148,28 +148,28 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         return eventSequence(
                 newFence(e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         return eventSequence(
                 newCoreLoad(e.getResultRegister(), e.getAddress(), e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         return eventSequence(
                 newCoreStore(e.getAddress(), e.getMemValue(), e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         String mo = e.getMo();
         Expression address = e.getAddress();
@@ -185,7 +185,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         boolean litmusFormat = funcToBeCompiled.getProgram().getFormat().equals(LITMUS);
         IntegerType type = (IntegerType) e.getAccessType(); // TODO: Boolean should be sufficient
         Register dummy = funcToBeCompiled.newRegister(type);
@@ -209,7 +209,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         Store lockRelease = newStoreWithMo(e.getAddress(), e.getMemValue(), e.getMo());
         lockRelease.addTags(Linux.UNLOCK);
         return eventSequence(

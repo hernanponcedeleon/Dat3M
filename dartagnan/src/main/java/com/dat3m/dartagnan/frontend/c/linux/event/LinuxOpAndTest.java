@@ -7,13 +7,13 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWOpResultBase;
 
-public class LKMMOpAndTest extends RMWOpResultBase {
+public class LinuxOpAndTest extends RMWOpResultBase {
 
-    public LKMMOpAndTest(Register register, Expression address, IntBinaryOp op, Expression operand) {
+    public LinuxOpAndTest(Register register, Expression address, IntBinaryOp op, Expression operand) {
         super(register, address, op, operand, Linux.MO_MB);
     }
 
-    private LKMMOpAndTest(LKMMOpAndTest other){
+    private LinuxOpAndTest(LinuxOpAndTest other){
         super(other);
     }
 
@@ -24,12 +24,12 @@ public class LKMMOpAndTest extends RMWOpResultBase {
     }
 
     @Override
-    public LKMMOpAndTest getCopy(){
-        return new LKMMOpAndTest(this);
+    public LinuxOpAndTest getCopy(){
+        return new LinuxOpAndTest(this);
     }
 
     @Override
     public <T> T accept(EventVisitor<T> visitor) {
-        return visitor instanceof LKMMEventVisitor<T> v ? v.visitLKMMOpAndTest(this) : visitor.visitLanguageEvent(this);
+        return visitor instanceof LinuxEventVisitor<T> v ? v.visitLinuxOpAndTest(this) : visitor.visitLanguageEvent(this);
     }
 }
