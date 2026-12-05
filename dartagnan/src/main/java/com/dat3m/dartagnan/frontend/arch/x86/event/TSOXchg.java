@@ -6,7 +6,7 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWXchgBase;
 
-import static com.dat3m.dartagnan.program.event.Tag.TSO;
+import com.dat3m.dartagnan.frontend.arch.x86.TSO;
 
 public class TSOXchg extends RMWXchgBase {
 

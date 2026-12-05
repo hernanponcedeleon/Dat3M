@@ -8,6 +8,7 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.Tag;
+import com.dat3m.dartagnan.frontend.arch.x86.TSO;
 import com.dat3m.dartagnan.frontend.arch.x86.event.TSOXchg;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
@@ -208,7 +209,7 @@ class VisitorTso extends Compiler.Visitor implements TSOEventVisitor<List<Event>
 
     private void tagEvent(Event e) {
         if (e instanceof MemoryEvent) {
-            e.addTags(Tag.TSO.ATOM);
+            e.addTags(TSO.ATOM);
         }
     }
 }

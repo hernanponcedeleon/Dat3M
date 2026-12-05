@@ -11,7 +11,7 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
-import com.dat3m.dartagnan.frontend.arch.riscv.event.RISCVEventFactory;
+import com.dat3m.dartagnan.frontend.arch.riscv.RISCV;
 import com.dat3m.dartagnan.parsers.AsmRISCVBaseVisitor;
 import com.dat3m.dartagnan.parsers.AsmRISCVParser.*;
 import com.dat3m.dartagnan.program.Function;
@@ -21,7 +21,7 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Local;
 
-import static com.dat3m.dartagnan.frontend.arch.riscv.event.RISCVEventFactory.MemoryOrder.*;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MemoryOrder.*;
 import static com.google.common.base.Preconditions.checkState;
 
 public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
@@ -89,7 +89,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
         expectedType = address.getType();
         Expression offset = (Expression) ctx.value().accept(this);
         Expression newAddress = expressions.makeAdd(address,offset);
-        asmInstructions.add(RISCVEventFactory.newLoad(register, newAddress, PLAIN));
+        asmInstructions.add(RISCV.newLoad(register, newAddress, PLAIN));
         return null;
     }
 
@@ -106,7 +106,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
     public Object visitLoadExclusive(LoadExclusiveContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(RISCVEventFactory.newLoadReserve(register, address, PLAIN));
+        asmInstructions.add(RISCV.newLoadReserve(register, address, PLAIN));
         return null;
     }
 
@@ -114,7 +114,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
     public Object visitLoadAcquireExclusive(LoadAcquireExclusiveContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(RISCVEventFactory.newLoadReserve(register, address, ACQUIRE));
+        asmInstructions.add(RISCV.newLoadReserve(register, address, ACQUIRE));
         return null;
     }
 
@@ -145,7 +145,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
         expectedType = address.getType();
         Expression offset = (Expression) ctx.value().accept(this);
         Expression newAddress = expressions.makeAdd(address,offset);
-        asmInstructions.add(RISCVEventFactory.newStore(newAddress, value, PLAIN));
+        asmInstructions.add(RISCV.newStore(newAddress, value, PLAIN));
         return null;
     }
 
@@ -155,7 +155,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
         Register freshResultRegister = (Register) ctx.register(0).accept(this);
         Register value = (Register) ctx.register(1).accept(this);
         Register address = (Register) ctx.register(2).accept(this);
-        asmInstructions.add(RISCVEventFactory.newStoreConditional(freshResultRegister, address, value, PLAIN));
+        asmInstructions.add(RISCV.newStoreConditional(freshResultRegister, address, value, PLAIN));
         return null;
     }
 
@@ -164,7 +164,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
         Register freshResultRegister = (Register) ctx.register(0).accept(this);
         Register value = (Register) ctx.register(1).accept(this);
         Register address = (Register) ctx.register(2).accept(this);
-        asmInstructions.add(RISCVEventFactory.newStoreConditional(freshResultRegister, address, value, RELEASE));
+        asmInstructions.add(RISCV.newStoreConditional(freshResultRegister, address, value, RELEASE));
         return null;
     }
 
@@ -305,7 +305,7 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
     @Override
     public Object visitRiscvFence(RiscvFenceContext ctx) {
         final String mode = ctx.fenceOptions().mode.replace(" ", ".");
-        asmInstructions.add(RISCVEventFactory.newFence(mode));
+        asmInstructions.add(RISCV.newFence(mode));
         return null;
     }
 

@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.frontend.llvm.asm;
 
 import com.dat3m.dartagnan.expression.Expression;
-import com.dat3m.dartagnan.frontend.arch.x86.event.X86EventFactory;
+import com.dat3m.dartagnan.frontend.arch.x86.TSO;
 import com.dat3m.dartagnan.parsers.AsmX86BaseVisitor;
 import com.dat3m.dartagnan.parsers.AsmX86Parser.*;
 import com.dat3m.dartagnan.program.Function;
@@ -25,7 +25,7 @@ public class VisitorAsmX86 extends AsmX86BaseVisitor<Object> {
 
     @Override
     public Object visitX86Fence(X86FenceContext ctx) {
-        asmInstructions.add(X86EventFactory.newMemoryFence(ctx.X86Fence().getText()));
+        asmInstructions.add(TSO.newMemoryFence(ctx.X86Fence().getText()));
         return null;
     }
 }

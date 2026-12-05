@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.arch.ppc.event;
+package com.dat3m.dartagnan.frontend.arch.ppc;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.frontend.arch.common.ArchEventFactory;
@@ -11,9 +11,9 @@ import java.util.Set;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// Factory for the Power language.
-public final class PowerEventFactory {
-    private PowerEventFactory() {
+// The Power language: a factory for its events (it has no language-specific tags).
+public final class Power {
+    private Power() {
     }
 
     public static Event newLoad(Register value, Expression address) {

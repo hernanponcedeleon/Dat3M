@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.arch.riscv.event;
+package com.dat3m.dartagnan.frontend.arch.riscv;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
@@ -12,10 +12,23 @@ import java.util.Set;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// Factory for the RISC-V language.
-public final class RISCVEventFactory {
-    private RISCVEventFactory() {
+// The RISC-V language: its tags and a factory for its events.
+public final class RISCV {
+    private RISCV() {
     }
+
+    // ============================================ Tags ============================================
+
+    public static final String MO_ACQ       = "Acq";
+    public static final String MO_REL       = "Rel";
+    public static final String MO_ACQ_REL   = "AcqRel";
+
+    // Load-reserved and store-conditional
+    public static final String LRSC         = "X";
+
+    public static final String AMO          = "AMO";
+
+    // =========================================== Events ===========================================
 
     public enum MemoryOrder {
         PLAIN, ACQUIRE, RELEASE, ACQ_REL
@@ -31,7 +44,7 @@ public final class RISCVEventFactory {
 
     public static Event newLoadReserve(Register value, Expression address, MemoryOrder mo) {
         final Load load = EventFactory.newRMWLoadExclusiveWithMo(value, address, toTag(mo));
-        load.addTags(Tag.RISCV.LRSC);
+        load.addTags(LRSC);
         return load;
     }
 
@@ -65,9 +78,9 @@ public final class RISCVEventFactory {
     private static String toTag(MemoryOrder mo) {
         return switch(mo) {
             case PLAIN -> "";
-            case ACQUIRE -> Tag.RISCV.MO_ACQ;
-            case RELEASE -> Tag.RISCV.MO_REL;
-            case ACQ_REL -> Tag.RISCV.MO_ACQ_REL;
+            case ACQUIRE -> MO_ACQ;
+            case RELEASE -> MO_REL;
+            case ACQ_REL -> MO_ACQ_REL;
         };
     }
 

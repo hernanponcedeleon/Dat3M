@@ -16,7 +16,11 @@ import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.RISCV.*;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.AMO;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.LRSC;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ_REL;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_REL;
 import static com.google.common.base.Verify.verify;
 
 //FIXME: Some compilations generate simple load/store operations with memory orderings, however,
@@ -694,5 +698,15 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
 
     private Event newTsoFence() {
         return newFence("Fence.tso");
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    private static String extractStoreMoFromCMo(String cMo) {
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_RELEASE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromCMo(String cMo) {
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_ACQUIRE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
     }
 }

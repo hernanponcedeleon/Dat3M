@@ -5,7 +5,7 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
-import com.dat3m.dartagnan.frontend.arch.ppc.event.PowerEventFactory;
+import com.dat3m.dartagnan.frontend.arch.ppc.Power;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusPPCBaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusPPCParser.*;
@@ -114,7 +114,7 @@ public class VisitorLitmusPPC extends LitmusPPCBaseVisitor<Object> {
     public Object visitLwz(LwzContext ctx) {
         Register r1 = (Register) ctx.register(0).accept(this);
         Register ra = (Register) ctx.register(1).accept(this);
-        return append(PowerEventFactory.newLoad(r1, ra), ctx);
+        return append(Power.newLoad(r1, ra), ctx);
     }
 
     @Override
@@ -128,14 +128,14 @@ public class VisitorLitmusPPC extends LitmusPPCBaseVisitor<Object> {
         Register r1 = (Register) ctx.register(0).accept(this);
         Register ra = (Register) ctx.register(1).accept(this);
         Register rb = (Register) ctx.register(2).accept(this);
-        return append(PowerEventFactory.newLoadReserve(r1, expressions.makeAdd(ra, rb)), ctx);
+        return append(Power.newLoadReserve(r1, expressions.makeAdd(ra, rb)), ctx);
     }
 
     @Override
     public Object visitStw(StwContext ctx) {
         Register r1 = (Register) ctx.register(0).accept(this);
         Register ra = (Register) ctx.register(1).accept(this);
-        return append(PowerEventFactory.newStore(ra, r1), ctx);
+        return append(Power.newStore(ra, r1), ctx);
     }
 
     @Override
@@ -153,7 +153,7 @@ public class VisitorLitmusPPC extends LitmusPPCBaseVisitor<Object> {
         Register r1 = (Register) ctx.register(0).accept(this);
         Register ra = (Register) ctx.register(1).accept(this);
         Register rb = (Register) ctx.register(2).accept(this);
-        return append(PowerEventFactory.newStoreConditional(rs, expressions.makeAdd(ra, rb), r1), ctx);
+        return append(Power.newStoreConditional(rs, expressions.makeAdd(ra, rb), r1), ctx);
     }
 
     @Override
@@ -206,7 +206,7 @@ public class VisitorLitmusPPC extends LitmusPPCBaseVisitor<Object> {
 
     @Override
     public Object visitFence(FenceContext ctx) {
-        return append(PowerEventFactory.newBarrier(ctx.getText().toLowerCase()), ctx);
+        return append(Power.newBarrier(ctx.getText().toLowerCase()), ctx);
     }
 
     @Override

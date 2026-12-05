@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.arch.aarch64.event;
+package com.dat3m.dartagnan.frontend.arch.aarch64;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
@@ -16,10 +16,19 @@ import java.util.Set;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// Factory for the AArch64 language.
-public final class AArch64EventFactory {
-    private AArch64EventFactory() {
+// The ARMv8 (AArch64) language: its tags and a factory for its events.
+public final class ARM8 {
+    private ARM8() {
     }
+
+    // ============================================ Tags ============================================
+
+    public static final String MO_REL       = "L";
+    public static final String MO_ACQ       = "A";
+    public static final String MO_ACQ_PC    = "Q";
+    public static final String NO_RET       = "NoRet";
+
+    // =========================================== Events ===========================================
 
     public enum MemoryOrder {
         PLAIN, ACQUIRE, RELEASE, ACQ_REL
@@ -90,14 +99,14 @@ public final class AArch64EventFactory {
 
     private static String toAcqTag(MemoryOrder mo) {
         return switch (mo) {
-            case ACQUIRE, ACQ_REL -> Tag.ARMv8.MO_ACQ;
+            case ACQUIRE, ACQ_REL -> MO_ACQ;
             default -> "";
         };
     }
 
     private static String toRelTag(MemoryOrder mo) {
         return switch (mo) {
-            case RELEASE, ACQ_REL -> Tag.ARMv8.MO_REL;
+            case RELEASE, ACQ_REL -> MO_REL;
             default -> "";
         };
     }
@@ -106,8 +115,8 @@ public final class AArch64EventFactory {
         if (!(e instanceof RMWFetchOp ldop)) {
             return Optional.empty();
         }
-        final String acq = ldop.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-        final String rel = ldop.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
+        final String acq = ldop.hasTag(MO_ACQ) ? "A" : "";
+        final String rel = ldop.hasTag(MO_REL) ? "L" : "";
         final String op = opToArmOpCode(ldop.getOperator());
         final String size = getArmSizeSuffix(ldop.getAccessType());
         final Expression operand = ldop.getOperand() instanceof IntUnaryExpr x ? x.getOperand() : ldop.getOperand();
@@ -120,7 +129,7 @@ public final class AArch64EventFactory {
         if (!(e instanceof RMWOp stop)) {
             return Optional.empty();
         }
-        final String rel = stop.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
+        final String rel = stop.hasTag(MO_REL) ? "L" : "";
         final String op = opToArmOpCode(stop.getOperator());
         final String size = getArmSizeSuffix(stop.getAccessType());
         final Expression operand = stop.getOperand() instanceof IntUnaryExpr x ? x.getOperand() : stop.getOperand();
@@ -132,8 +141,8 @@ public final class AArch64EventFactory {
         if (!(e instanceof Xchg xchg)) {
             return Optional.empty();
         }
-        final String acq = xchg.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-        final String rel = xchg.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
+        final String acq = xchg.hasTag(MO_ACQ) ? "A" : "";
+        final String rel = xchg.hasTag(MO_REL) ? "L" : "";
         final String size = getArmSizeSuffix(xchg.getAccessType());
         final Expression value = xchg.getValue();
         final Register loadReg = xchg.getResultRegister();
@@ -145,8 +154,8 @@ public final class AArch64EventFactory {
         if (!(e instanceof CAS cas)) {
             return Optional.empty();
         }
-        final String acq = cas.hasTag(Tag.ARMv8.MO_ACQ) ? "A" : "";
-        final String rel = cas.hasTag(Tag.ARMv8.MO_REL) ? "L" : "";
+        final String acq = cas.hasTag(MO_ACQ) ? "A" : "";
+        final String rel = cas.hasTag(MO_REL) ? "L" : "";
         final String size = getArmSizeSuffix(cas.getAccessType());
         final Expression value = cas.getStoreValue();
         final Register loadReg = cas.getResultRegister();

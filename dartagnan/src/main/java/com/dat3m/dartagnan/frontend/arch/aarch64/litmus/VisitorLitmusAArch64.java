@@ -8,7 +8,7 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.frontend.arch.aarch64.event.AArch64EventFactory;
+import com.dat3m.dartagnan.frontend.arch.aarch64.ARM8;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusAArch64BaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusAArch64Parser.*;
@@ -28,8 +28,10 @@ import java.math.BigInteger;
 import java.util.*;
 
 import static com.dat3m.dartagnan.frontend.utils.ProgramBuilder.replaceZeroRegisters;
-import static com.dat3m.dartagnan.frontend.arch.aarch64.event.AArch64EventFactory.MemoryOrder.*;
-import static com.dat3m.dartagnan.program.event.Tag.ARMv8.*;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MemoryOrder.*;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_ACQ_PC;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.NO_RET;
 import static com.google.common.base.Preconditions.checkArgument;
 
 public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
@@ -197,7 +199,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final LoadInstructionContext inst = ctx.loadInstruction();
         final Register register = shrinkRegister(r64, ctx.rD32, inst.halfWordSize, inst.byteSize);
         final Expression address = parseAddress(ctx.address());
-        final Event ld = AArch64EventFactory.newLoad(register, address, inst.acquire ? ACQUIRE : PLAIN);
+        final Event ld = ARM8.newLoad(register, address, inst.acquire ? ACQUIRE : PLAIN);
         return appendAndRegister64Update(ld, r64, register, ctx);
     }
 
@@ -211,8 +213,8 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression address0 = parseAddress(ctx.address());
         final Expression address1 = expressions.makeAdd(address0, expressions.makeValue(extended ? 8 : 4, i64));
         final int lineOfCode = ctx.getStart().getLine();
-        add(AArch64EventFactory.newLoad(value0, address0, PLAIN), lineOfCode);
-        add(AArch64EventFactory.newLoad(value1, address1, PLAIN), lineOfCode);
+        add(ARM8.newLoad(value0, address0, PLAIN), lineOfCode);
+        add(ARM8.newLoad(value1, address1, PLAIN), lineOfCode);
         addRegister64Update(r064, value0, lineOfCode);
         addRegister64Update(r164, value1, lineOfCode);
         return null;
@@ -224,7 +226,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final LoadExclusiveInstructionContext inst = ctx.loadExclusiveInstruction();
         final Register register = shrinkRegister(r64, ctx.rD32, inst.halfWordSize, inst.byteSize);
         final Expression address = parseAddress(ctx.address());
-        final Event ldx = AArch64EventFactory.newLoadExclusive(register, address, inst.acquire ? ACQUIRE : PLAIN);
+        final Event ldx = ARM8.newLoadExclusive(register, address, inst.acquire ? ACQUIRE : PLAIN);
         return appendAndRegister64Update(ldx, r64, register, ctx);
     }
 
@@ -235,7 +237,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final IntegerType type = type(ctx.rV32, inst.halfWordSize, inst.byteSize);
         final Expression value = expressions.makeIntegerCast(r64, type, false);
         final Expression address = parseAddress(ctx.address());
-        return append(AArch64EventFactory.newStore(address, value, inst.release ? RELEASE : PLAIN), ctx);
+        return append(ARM8.newStore(address, value, inst.release ? RELEASE : PLAIN), ctx);
     }
 
     @Override
@@ -249,8 +251,8 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression address0 = parseAddress(ctx.address());
         final Expression address1 = expressions.makeAdd(address0, expressions.makeValue(extended ? 8 : 4, i64));
         final int lineOfCode = ctx.getStart().getLine();
-        add(AArch64EventFactory.newStore(address0, value0, PLAIN), lineOfCode);
-        return add(AArch64EventFactory.newStore(address1, value1, PLAIN), lineOfCode);
+        add(ARM8.newStore(address0, value0, PLAIN), lineOfCode);
+        return add(ARM8.newStore(address1, value1, PLAIN), lineOfCode);
     }
 
     @Override
@@ -261,7 +263,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression value = expressions.makeIntegerCast(r64, type, false);
         final Register status = parseRegister64(ctx.rS32);
         final Expression address = parseAddress(ctx.address());
-        return append(AArch64EventFactory.newStoreExclusive(status, address, value, inst.release ? RELEASE : PLAIN), ctx);
+        return append(ARM8.newStoreExclusive(status, address, value, inst.release ? RELEASE : PLAIN), ctx);
     }
 
     @Override
@@ -274,7 +276,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression value = extended ? sReg : expressions.makeCast(sReg, lReg.getType(), false);
         final Expression address = parseAddress(ctx.address());
 
-        final Event xchg = AArch64EventFactory.newSwap(lReg, address, value, mo(inst.acquire, inst.release));
+        final Event xchg = ARM8.newSwap(lReg, address, value, mo(inst.acquire, inst.release));
 
         return appendAndRegister64Update(xchg, r64, lReg, ctx);
     }
@@ -291,11 +293,11 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         final Expression val = expressions.makeCast(rt64, rs.getType(), false);
         final Expression address = parseAddress(ctx.address());
 
-        final Event cas = AArch64EventFactory.newCas(rs, address, cmpVal, val, mo(inst.acquire, inst.release));
+        final Event cas = ARM8.newCas(rs, address, cmpVal, val, mo(inst.acquire, inst.release));
         return appendAndRegister64Update(cas, rs64, rs, ctx);
     }
 
-    record LDSTAmoInfo(IntBinaryOp op, boolean isHalfSize, boolean isByteSize, AArch64EventFactory.MemoryOrder mo) {}
+    record LDSTAmoInfo(IntBinaryOp op, boolean isHalfSize, boolean isByteSize, ARM8.MemoryOrder mo) {}
 
     // Used for LDXXX and STXXX instructions of shape
     // ST/LD - XXX/XXXX - {A, L, AL}?  - {H, B}?
@@ -358,7 +360,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         }
 
         final Expression address = parseAddress(ctx.address());
-        final Event ldOp = AArch64EventFactory.newLoadOp(rt, address, info.op, operand, info.mo);
+        final Event ldOp = ARM8.newLoadOp(rt, address, info.op, operand, info.mo);
         return appendAndRegister64Update(ldOp, rt64, rt, ctx);
     }
 
@@ -376,7 +378,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         }
 
         final Expression address = parseAddress(ctx.address());
-        final Event stOp = AArch64EventFactory.newStoreOp(address, info.op, operand, info.mo);
+        final Event stOp = ARM8.newStoreOp(address, info.op, operand, info.mo);
         return append(stOp, ctx);
     }
 
@@ -413,7 +415,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
 
     @Override
     public Object visitFence(FenceContext ctx) {
-        return append(AArch64EventFactory.newBarrier(ctx.Fence().getText(), ctx.opt), ctx);
+        return append(ARM8.newBarrier(ctx.Fence().getText(), ctx.opt), ctx);
     }
 
     @Override
@@ -532,7 +534,7 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
         return byteSize ? i8 : halfWordSize ? i16 : ctx != null ? i32 : i64;
     }
 
-    private AArch64EventFactory.MemoryOrder mo(boolean acq, boolean rel) {
+    private ARM8.MemoryOrder mo(boolean acq, boolean rel) {
         return acq ? rel ? ACQ_REL : ACQUIRE : rel ? RELEASE : PLAIN;
     }
 
