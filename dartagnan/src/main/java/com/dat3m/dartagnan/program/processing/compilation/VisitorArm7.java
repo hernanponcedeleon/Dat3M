@@ -1,15 +1,15 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.linux.LKMMFetchOp;
+import com.dat3m.dartagnan.frontend.c.linux.event.LKMMFetchOp;
 
 import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
-import com.dat3m.dartagnan.program.event.lang.linux.LKMMEventVisitor;
+import com.dat3m.dartagnan.frontend.c.linux.event.LKMMEventVisitor;
 
 import java.util.List;
 
@@ -72,16 +72,16 @@ class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Even
 
     private boolean isAtomicAcquire(String mo) {
         return switch (mo) {
-            case Tag.C11.MO_ACQUIRE -> true;
-            case Tag.C11.MO_RELEASE, Tag.C11.MO_RELAXED -> false;
+            case C.MO_ACQUIRE -> true;
+            case C.MO_RELEASE, C.MO_RELAXED -> false;
             default -> throw new UnsupportedOperationException("Unsupported memory order");
         };
     }
 
     private boolean isAtomicRelease(String mo) {
         return switch (mo) {
-            case Tag.C11.MO_RELEASE -> true;
-            case Tag.C11.MO_ACQUIRE, Tag.C11.MO_RELAXED -> false;
+            case C.MO_RELEASE -> true;
+            case C.MO_ACQUIRE, C.MO_RELAXED -> false;
             default -> throw new UnsupportedOperationException("Unsupported memory order");
         };
     }

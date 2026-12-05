@@ -1,16 +1,16 @@
-package com.dat3m.dartagnan.program.event.lang.linux;
+package com.dat3m.dartagnan.frontend.c.linux.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.RMWOpResultBase;
 
 public class LKMMOpAndTest extends RMWOpResultBase {
 
     public LKMMOpAndTest(Register register, Expression address, IntBinaryOp op, Expression operand) {
-        super(register, address, op, operand, Tag.Linux.MO_MB);
+        super(register, address, op, operand, Linux.MO_MB);
     }
 
     private LKMMOpAndTest(LKMMOpAndTest other){

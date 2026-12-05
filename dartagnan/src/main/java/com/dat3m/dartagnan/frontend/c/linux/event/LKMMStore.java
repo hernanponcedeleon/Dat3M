@@ -1,8 +1,8 @@
-package com.dat3m.dartagnan.program.event.lang.linux;
+package com.dat3m.dartagnan.frontend.c.linux.event;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.StoreBase;
 
 public class LKMMStore extends StoreBase {
@@ -17,7 +17,7 @@ public class LKMMStore extends StoreBase {
 
     @Override
     public String defaultString() {
-        if (mo.equals(Tag.Linux.MO_ONCE)) {
+        if (mo.equals(Linux.MO_ONCE)) {
             return "STORE_ONCE(" + address + ", " + value + ")";
         }
         return super.defaultString();

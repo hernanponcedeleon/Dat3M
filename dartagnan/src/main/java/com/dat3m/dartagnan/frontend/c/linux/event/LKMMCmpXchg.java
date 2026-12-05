@@ -1,9 +1,9 @@
-package com.dat3m.dartagnan.program.event.lang.linux;
+package com.dat3m.dartagnan.frontend.c.linux.event;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.RMWCmpXchgBase;
 
 public class LKMMCmpXchg extends RMWCmpXchgBase {
@@ -19,7 +19,7 @@ public class LKMMCmpXchg extends RMWCmpXchgBase {
     @Override
     public String defaultString() {
         return String.format("%s = atomic_cmpxchg%s(%s, %s, %s)",
-                resultRegister, Tag.Linux.toText(mo), address, expectedValue, storeValue);
+                resultRegister, Linux.toText(mo), address, expectedValue, storeValue);
     }
 
     @Override

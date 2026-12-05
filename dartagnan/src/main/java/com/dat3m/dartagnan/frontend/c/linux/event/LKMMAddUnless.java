@@ -1,7 +1,8 @@
-package com.dat3m.dartagnan.program.event.lang.linux;
+package com.dat3m.dartagnan.frontend.c.linux.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionVisitor;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.MemoryAccess;
@@ -20,7 +21,7 @@ public class LKMMAddUnless extends SingleAccessMemoryEvent implements RegWriter 
     private Expression cmp;
 
     public LKMMAddUnless(Register register, Expression address, Expression operand, Expression cmp) {
-        super(address, register.getType(), Tag.Linux.MO_MB);
+        super(address, register.getType(), Linux.MO_MB);
         this.resultRegister = register;
         this.operand = operand;
         this.cmp = cmp;

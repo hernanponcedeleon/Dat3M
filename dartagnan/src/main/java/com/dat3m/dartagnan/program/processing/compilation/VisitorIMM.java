@@ -3,10 +3,10 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
@@ -25,9 +25,9 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
     public List<Event> visitLoad(Load e) {
         // FIXME: It is weird to compile a core-level load by transforming its tagging.
         final MemoryCoreEvent.MemoryOrder mo = e.getMetadata(MemoryCoreEvent.MemoryOrder.class);
-        final boolean isNonAtomic = (mo == null || mo.value().equals(Tag.C11.NONATOMIC));
+        final boolean isNonAtomic = (mo == null || mo.value().equals(C.NONATOMIC));
         return eventSequence(
-                newLoadWithMo(e.getResultRegister(), e.getAddress(), isNonAtomic ? Tag.C11.MO_RELAXED : mo.value())
+                newLoadWithMo(e.getResultRegister(), e.getAddress(), isNonAtomic ? C.MO_RELAXED : mo.value())
         );
     }
 
@@ -35,9 +35,9 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
     public List<Event> visitStore(Store e) {
         // FIXME: It is weird to compile a core-level load by transforming its tagging.
         final MemoryCoreEvent.MemoryOrder mo = e.getMetadata(MemoryCoreEvent.MemoryOrder.class);
-        final boolean isNonAtomic = (mo == null || mo.value().equals(Tag.C11.NONATOMIC));
+        final boolean isNonAtomic = (mo == null || mo.value().equals(C.NONATOMIC));
         return eventSequence(
-                newStoreWithMo(e.getAddress(), e.getMemValue(), isNonAtomic ? Tag.C11.MO_RELAXED : mo.value())
+                newStoreWithMo(e.getAddress(), e.getMemValue(), isNonAtomic ? C.MO_RELAXED : mo.value())
         );
     }
 
@@ -228,8 +228,8 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
     // Store part of a C11 order: IMM splits RMWs into a load and a store, each with its share of the order.
     private static String extractStoreMo(String cMo) {
         return switch (cMo) {
-            case Tag.C11.MO_ACQUIRE_RELEASE -> Tag.C11.MO_RELEASE;
-            case Tag.C11.MO_ACQUIRE         -> Tag.C11.MO_RELAXED;
+            case C.MO_ACQUIRE_RELEASE -> C.MO_RELEASE;
+            case C.MO_ACQUIRE         -> C.MO_RELAXED;
             default                         -> cMo;
         };
     }
@@ -237,8 +237,8 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
     // Load part of a C11 order.
     private static String extractLoadMo(String cMo) {
         return switch (cMo) {
-            case Tag.C11.MO_ACQUIRE_RELEASE -> Tag.C11.MO_ACQUIRE;
-            case Tag.C11.MO_RELEASE         -> Tag.C11.MO_RELAXED;
+            case C.MO_ACQUIRE_RELEASE -> C.MO_ACQUIRE;
+            case C.MO_RELEASE         -> C.MO_RELAXED;
             default                         -> cMo;
         };
     }

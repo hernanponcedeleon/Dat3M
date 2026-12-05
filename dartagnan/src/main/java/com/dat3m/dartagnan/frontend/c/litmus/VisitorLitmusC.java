@@ -8,6 +8,7 @@ import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusCBaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusCParser.*;
@@ -24,7 +25,6 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.dat3m.dartagnan.program.event.Tag.C11;
 
 public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
@@ -204,7 +204,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         boolean atomicity = ctx.pointerTypeSpecifier().atomicTypeSpecifier() != null
                 || ctx.pointerTypeSpecifier().basicTypeSpecifier().AtomicInt() != null;
         if (!atomicity) {
-            object.addFeatureTag(C11.NON_ATOMIC_LOCATION);
+            object.addFeatureTag(C.NON_ATOMIC_LOCATION);
         }
         if (isOpenCL) {
             if (ctx.pointerTypeSpecifier().openCLSpace() != null) {
@@ -270,7 +270,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReAtomicOpReturn(ReAtomicOpReturnContext ctx){
         Register register = getReturnRegister(true);
         Expression value = returnExpressionOrOne(ctx.value);
-        Event event = EventFactory.Linux.newRMWOpReturn(getAddress(ctx.address), register, value, ctx.op, ctx.mo);
+        Event event = Linux.newRMWOpReturn(getAddress(ctx.address), register, value, ctx.op, ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -280,7 +280,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReAtomicFetchOp(ReAtomicFetchOpContext ctx){
         Register register = getReturnRegister(true);
         Expression value = returnExpressionOrOne(ctx.value);
-        Event event = EventFactory.Linux.newRMWFetchOp(getAddress(ctx.address), register, value, ctx.op, ctx.mo);
+        Event event = Linux.newRMWFetchOp(getAddress(ctx.address), register, value, ctx.op, ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -301,7 +301,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReAtomicOpAndTest(ReAtomicOpAndTestContext ctx){
         Register register = getReturnRegister(true);
         Expression value = returnExpressionOrOne(ctx.value);
-        Event event = EventFactory.Linux.newRMWOpAndTest(getAddress(ctx.address), register, value, ctx.op);
+        Event event = Linux.newRMWOpAndTest(getAddress(ctx.address), register, value, ctx.op);
         append(event, ctx);
         return register;
     }
@@ -312,7 +312,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         Register register = getReturnRegister(true);
         Expression value = (Expression) ctx.value.accept(this);
         Expression cmp = (Expression) ctx.cmp.accept(this);
-        append(EventFactory.Linux.newRMWAddUnless(getAddress(ctx.address), register, cmp, value), ctx);
+        append(Linux.newRMWAddUnless(getAddress(ctx.address), register, cmp, value), ctx);
         return register;
     }
 
@@ -321,7 +321,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         Register register = getReturnRegister(true);
         Expression value = (Expression) ctx.value.accept(this);
         Expression address = getAddress(ctx.address);
-        Event event = C.newExchange(register, address, value, Tag.C11.MO_SC);
+        Event event = C.newExchange(register, address, value, C.MO_SC);
         addScopeTag(event, null);
         append(event, ctx);
         return register;
@@ -342,7 +342,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReXchg(ReXchgContext ctx){
         Register register = getReturnRegister(true);
         Expression value = (Expression) ctx.value.accept(this);
-        Event event = EventFactory.Linux.newRMWExchange(getAddress(ctx.address), register, value, ctx.mo);
+        Event event = Linux.newRMWExchange(getAddress(ctx.address), register, value, ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -364,7 +364,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         Expression value = (Expression)ctx.value.accept(this);
         Expression address = getAddress(ctx.address);
         Expression expectedAdd = getAddress(ctx.expectedAdd);
-        addCmpXchg(register, address, expectedAdd, value, C11.DEFAULT_MO, true, null, ctx);
+        addCmpXchg(register, address, expectedAdd, value, C.DEFAULT_MO, true, null, ctx);
         return register;
     }
 
@@ -385,7 +385,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         Expression value = (Expression)ctx.value.accept(this);
         Expression address = getAddress(ctx.address);
         Expression expectedAdd = getAddress(ctx.expectedAdd);
-        addCmpXchg(register, address, expectedAdd, value, C11.DEFAULT_MO, false, null, ctx);
+        addCmpXchg(register, address, expectedAdd, value, C.DEFAULT_MO, false, null, ctx);
         return register;
     }
 
@@ -401,7 +401,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         Register register = getReturnRegister(true);
         Expression cmp = (Expression)ctx.cmp.accept(this);
         Expression value = (Expression)ctx.value.accept(this);
-        Event event = EventFactory.Linux.newRMWCompareExchange(getAddress(ctx.address), register, cmp, value, ctx.mo);
+        Event event = Linux.newRMWCompareExchange(getAddress(ctx.address), register, cmp, value, ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -420,7 +420,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReC11Load(ReC11LoadContext ctx) {
         Register register = getReturnRegister(true);
         Expression address = getAddress(ctx.address);
-        Event event = C.newLoad(register, address, C11.DEFAULT_MO);
+        Event event = C.newLoad(register, address, C.DEFAULT_MO);
         addScopeTag(event, null);
         append(event, ctx);
         return register;
@@ -429,7 +429,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Expression visitReLoad(ReLoadContext ctx){
         Register register = getReturnRegister(true);
-        Event event = EventFactory.Linux.newLoad(register, getAddress(ctx.address), ctx.mo);
+        Event event = Linux.newLoad(register, getAddress(ctx.address), ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -437,7 +437,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Expression visitReReadOnce(ReReadOnceContext ctx){
         Register register = getReturnRegister(true);
-        Event event = EventFactory.Linux.newLoad(register, getAddress(ctx.address), ctx.mo);
+        Event event = Linux.newLoad(register, getAddress(ctx.address), ctx.mo);
         append(event, ctx);
         return register;
     }
@@ -446,7 +446,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Expression visitReReadNa(ReReadNaContext ctx){
         Register register = getReturnRegister(true);
         Expression address = getAddress(ctx.address);
-        Load event = EventFactory.newLoadWithMo(register, address, C11.NONATOMIC);
+        Event event = C.newLoad(register, address, C.NONATOMIC);
         append(event, ctx);
         return register;
     }
@@ -533,14 +533,14 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitNreAtomicOp(NreAtomicOpContext ctx){
         Expression value = returnExpressionOrOne(ctx.value);
-        Event event = EventFactory.Linux.newRMWOp(getAddress(ctx.address), value, ctx.op);
+        Event event = Linux.newRMWOp(getAddress(ctx.address), value, ctx.op);
         return append(event, ctx);
     }
 
     @Override
     public Object visitNreC11AtomicOp(NreC11AtomicOpContext ctx){
         Expression value = returnExpressionOrOne(ctx.value);
-        final String mo = ctx.c11Mo() != null ? ctx.c11Mo().mo : C11.DEFAULT_MO;
+        final String mo = ctx.c11Mo() != null ? ctx.c11Mo().mo : C.DEFAULT_MO;
         Event event = C.newRMWOp(getAddress(ctx.address), value, ctx.op, mo);
         return append(event, ctx);
     }
@@ -548,14 +548,14 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitNreStore(NreStoreContext ctx){
         Expression value = (Expression)ctx.value.accept(this);
-        Event event = EventFactory.Linux.newStore(getAddress(ctx.address), value, ctx.mo);
+        Event event = Linux.newStore(getAddress(ctx.address), value, ctx.mo);
         return append(event, ctx);
     }
 
     @Override
     public Object visitNreWriteOnce(NreWriteOnceContext ctx){
         Expression value = (Expression)ctx.value.accept(this);
-        Event event = EventFactory.Linux.newStore(getAddress(ctx.address), value, ctx.mo);
+        Event event = Linux.newStore(getAddress(ctx.address), value, ctx.mo);
         return append(event, ctx);
     }
 
@@ -572,7 +572,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Object visitNreC11Store(NreC11StoreContext ctx) {
         Expression value = (Expression)ctx.value.accept(this);
         Expression address = getAddress(ctx.address);
-        Event event = C.newStore(address, value, C11.DEFAULT_MO);
+        Event event = C.newStore(address, value, C.DEFAULT_MO);
         addScopeTag(event, null);
         return append(event, ctx);
     }
@@ -591,7 +591,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
         Expression value = (Expression)ctx.re().accept(this);
         if(variable instanceof MemoryObject || variable instanceof Register){
-            Event event = EventFactory.newStoreWithMo(variable, value, C11.NONATOMIC);
+            Event event = C.newStore(variable, value, C.NONATOMIC);
             if (isOpenCL) {
                 event.addTags(Tag.OpenCL.DEFAULT_WEAK_SCOPE);
             }
@@ -622,7 +622,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     @Override
     public Object visitNreFence(NreFenceContext ctx){
-        return append(EventFactory.Linux.newBarrier(ctx.name), ctx);
+        return append(Linux.newBarrier(ctx.name), ctx);
     }
 
     @Override
@@ -655,17 +655,17 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     @Override
     public Object visitNreSpinLock(NreSpinLockContext ctx) {
-        return append(EventFactory.Linux.newLock(getAddress(ctx.address)), ctx);
+        return append(Linux.newLock(getAddress(ctx.address)), ctx);
     }
 
     @Override
     public Object visitNreSpinUnlock(NreSpinUnlockContext ctx) {
-        return append(EventFactory.Linux.newUnlock(getAddress(ctx.address)), ctx);
+        return append(Linux.newUnlock(getAddress(ctx.address)), ctx);
     }
 
     @Override
     public Object visitNreSrcuSync(NreSrcuSyncContext ctx) {
-        return append(EventFactory.Linux.newSrcuSync(getAddress(ctx.address)), ctx);
+        return append(Linux.newSrcuSync(getAddress(ctx.address)), ctx);
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -681,14 +681,14 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
             MemoryObject object = programBuilder.getMemoryObject(ctx.getText());
             if(object != null){
                 register = programBuilder.getOrNewRegister(scope, null, archType);
-                append(EventFactory.newLoadWithMo(register, object, C11.NONATOMIC), ctx);
+                append(C.newLoad(register, object, C.NONATOMIC), ctx);
                 return register;
             }
             return programBuilder.getOrNewRegister(scope, ctx.getText(), archType);
         }
         MemoryObject object = programBuilder.newMemoryObject(ctx.getText(), archSize);
         Register register = programBuilder.getOrNewRegister(scope, null, archType);
-        append(EventFactory.newLoadWithMo(register, object, C11.NONATOMIC), ctx);
+        append(C.newLoad(register, object, C.NONATOMIC), ctx);
         return register;
     }
 

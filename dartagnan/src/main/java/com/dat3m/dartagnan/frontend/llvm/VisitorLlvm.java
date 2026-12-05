@@ -4,6 +4,7 @@ import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.expression.*;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.*;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.llvm.asm.*;
 import com.dat3m.dartagnan.metadata.Metadata;
 import com.dat3m.dartagnan.metadata.SourceLocation;
@@ -16,7 +17,6 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Local;
 import com.dat3m.dartagnan.program.memory.Memory;
@@ -1602,12 +1602,12 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
 
     private static String parseMemoryOrder(AtomicOrderingContext ctx) {
         return switch (ctx.getText()) {
-            case "unordered" -> Tag.C11.NONATOMIC;
-            case "monotonic" -> Tag.C11.MO_RELAXED;
-            case "acquire" -> Tag.C11.MO_ACQUIRE;
-            case "release" -> Tag.C11.MO_RELEASE;
-            case "acq_rel" -> Tag.C11.MO_ACQUIRE_RELEASE;
-            case "seq_cst" -> Tag.C11.MO_SC;
+            case "unordered" -> C.NONATOMIC;
+            case "monotonic" -> C.MO_RELAXED;
+            case "acquire" -> C.MO_ACQUIRE;
+            case "release" -> C.MO_RELEASE;
+            case "acq_rel" -> C.MO_ACQUIRE_RELEASE;
+            case "seq_cst" -> C.MO_SC;
             default -> throw new ParsingException(String.format("Unknown ordering '%s'", ctx.getText()));
         };
     }

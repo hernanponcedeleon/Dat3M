@@ -6,12 +6,12 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.FunctionType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.CondJump;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Store;
@@ -658,7 +658,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 newLoad(type, attributes),
                 noAttributes,
                 newStoreMutexType(mutex, type),
-                Llvm.newStore(getMutexLockWord(mutex), expressions.makeZero(getMutexWordType()), Tag.C11.MO_RELEASE),
+                Llvm.newStore(getMutexLockWord(mutex), expressions.makeZero(getMutexWordType()), C.MO_RELEASE),
                 assignSuccess(errorRegister)
         );
     }
@@ -824,7 +824,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         return eventSequence(
                 events,
                 newJumpUnless(isOwnedMutexType(mutexType), acquire),
-                Llvm.newLoad(owner, lockWord, Tag.C11.MO_RELAXED),
+                Llvm.newLoad(owner, lockWord, C.MO_RELAXED),
                 newJump(expressions.makeNEQ(owner, self), acquire),
                 newJump(expressions.makeNEQ(mutexType, getMutexTypeValue(PthreadMutexTypeValue.RECURSIVE)), owned),
                 newLoad(count, getMutexCount(mutex)),
@@ -837,7 +837,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 acquire,
                 spin,
                 Llvm.newCompareExchange(oldValueAndSuccess, lockWord, expressions.makeZero(type), self,
-                        Tag.C11.MO_ACQUIRE, true),
+                        C.MO_ACQUIRE, true),
                 blocking ? newJumpUnless(success, spin) : null,
                 blocking ? assignSuccess(error) : assignSuccessOrPosixError(error, success, PosixErrorCode.EBUSY),
                 end
@@ -864,7 +864,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         final Label end = newLabel("__pthread_mutex_unlock_end");
         return eventSequence(
                 events,
-                Llvm.newLoad(owner, lockWord, Tag.C11.MO_RELAXED),
+                Llvm.newLoad(owner, lockWord, C.MO_RELAXED),
                 newJumpUnless(isOwnedMutexType(mutexType), release),
                 newJump(expressions.makeNEQ(owner, self), notOwner),
                 // Only recursive mutexes increase the count.
@@ -880,7 +880,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 newGoto(end),
                 release,
                 checkLocked ? newAssert(expressions.makeNEQ(owner, unlocked), ALREADY_UNLOCKED) : null,
-                Llvm.newStore(lockWord, unlocked, Tag.C11.MO_RELEASE),
+                Llvm.newStore(lockWord, unlocked, C.MO_RELEASE),
                 newLocal(permitted, expressions.makeTrue()),
                 end
         );
@@ -948,7 +948,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
     private Event newRwlockTryWrlock(Register oldValueAndSuccess, Expression lockAddress) {
         final Expression unlocked = getRwlockUnlockedValue();
         final Expression locked = getRwlockWriteLockedValue();
-        return Llvm.newCompareExchange(oldValueAndSuccess, lockAddress, unlocked, locked, Tag.C11.MO_ACQUIRE, true);
+        return Llvm.newCompareExchange(oldValueAndSuccess, lockAddress, unlocked, locked, C.MO_ACQUIRE, true);
     }
 
     private List<Event> inlinePthreadRwlockRdlock(FunctionCall call) {
@@ -1003,7 +1003,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         final Expression lockedOnce = expressions.makeValue(BigInteger.TWO, getRwlockDatatype());
         final Expression lockedMore = expressions.makeAdd(expected, expressions.makeOne(getRwlockDatatype()));
         final Expression locked = expressions.makeITE(wasUnlocked, lockedOnce, lockedMore);
-        return Llvm.newCompareExchange(oldValueAndSuccess, lockAddress, expected, locked, Tag.C11.MO_ACQUIRE, true);
+        return Llvm.newCompareExchange(oldValueAndSuccess, lockAddress, expected, locked, C.MO_ACQUIRE, true);
     }
 
     private List<Event> inlinePthreadRwlockUnlock(FunctionCall call) {
@@ -1020,7 +1020,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         return List.of(
                 // decreases the lock value by 1, if not the last reader, or else 2.
                 EventFactory.newNonDetChoice(decrementRegister),
-                EventFactory.Llvm.newRMW(oldValueRegister, lockAddress, decrementRegister, IntBinaryOp.SUB, Tag.C11.MO_RELEASE),
+                EventFactory.Llvm.newRMW(oldValueRegister, lockAddress, decrementRegister, IntBinaryOp.SUB, C.MO_RELEASE),
                 EventFactory.newAssume(expressions.makeEQ(decrementRegister, properDecrement)),
                 assignSuccess(errorRegister)
         );
@@ -1094,15 +1094,15 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
 
         return eventSequence(
                 Llvm.newCompareExchange(stateAndSuccess, controlAddress, uninitialized, running,
-                        Tag.C11.MO_ACQUIRE, true),
+                        C.MO_ACQUIRE, true),
                 newJump(expressions.makeExtract(stateAndSuccess, 1), runRoutine),
                 wait,
-                Llvm.newLoad(state, controlAddress, Tag.C11.MO_ACQUIRE),
+                Llvm.newLoad(state, controlAddress, C.MO_ACQUIRE),
                 newJump(expressions.makeEQ(state, complete), end),
                 newGoto(wait),
                 runRoutine,
                 newVoidFunctionCall(initRoutineType, initRoutine, List.of()),
-                Llvm.newStore(controlAddress, complete, Tag.C11.MO_RELEASE),
+                Llvm.newStore(controlAddress, complete, C.MO_RELEASE),
                 end,
                 assignSuccess(resultRegister)
         );
@@ -1225,15 +1225,15 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         events.addAll(eventSequence(
                 newLoad(required, getBarrierField(state, BARRIER_REQUIRED_OFFSET)),
                 Llvm.newRMW(ticket, getBarrierField(state, BARRIER_TICKETS_OFFSET), one, IntBinaryOp.ADD,
-                        Tag.C11.MO_ACQUIRE_RELEASE),
+                        C.MO_ACQUIRE_RELEASE),
                 newJump(isLast, last),
                 wait,
-                Llvm.newLoad(completed, completedAddress, Tag.C11.MO_ACQUIRE),
+                Llvm.newLoad(completed, completedAddress, C.MO_ACQUIRE),
                 newJump(expressions.makeNot(isPhaseCompleted), wait),
                 newLocal(resultRegister, expressions.makeZero(resultType)),
                 newGoto(end),
                 last,
-                Llvm.newRMW(ignored, completedAddress, one, IntBinaryOp.ADD, Tag.C11.MO_RELEASE),
+                Llvm.newRMW(ignored, completedAddress, one, IntBinaryOp.ADD, C.MO_RELEASE),
                 newLocal(resultRegister, expressions.makeValue(getPthreadBarrierSerialThread(), resultType)),
                 end
         ));

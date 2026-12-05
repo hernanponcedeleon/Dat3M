@@ -3,9 +3,11 @@ grammar LitmusC;
 import LinuxLexer, C11Lexer, OpenCLLexer, LitmusAssertions;
 
 @header{
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.expression.integers.*;
 import com.dat3m.dartagnan.expression.booleans.*;
-import static com.dat3m.dartagnan.program.event.Tag.*;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
+import com.dat3m.dartagnan.program.event.Tag.OpenCL;
 }
 
 main
@@ -271,12 +273,12 @@ opArith returns [IntBinaryOp op]
     ;
 
 c11Mo returns [String mo]
-    :   MoRelaxed   {$mo = C11.MO_RELAXED;}
-    |   MoConsume   {$mo = C11.MO_CONSUME;}
-    |   MoAcquire   {$mo = C11.MO_ACQUIRE;}
-    |   MoRelease   {$mo = C11.MO_RELEASE;}
-    |   MoAcqRel    {$mo = C11.MO_ACQUIRE_RELEASE;}
-    |   MoSeqCst    {$mo = C11.MO_SC;}
+    :   MoRelaxed   {$mo = C.MO_RELAXED;}
+    |   MoConsume   {$mo = C.MO_CONSUME;}
+    |   MoAcquire   {$mo = C.MO_ACQUIRE;}
+    |   MoRelease   {$mo = C.MO_RELEASE;}
+    |   MoAcqRel    {$mo = C.MO_ACQUIRE_RELEASE;}
+    |   MoSeqCst    {$mo = C.MO_SC;}
     ;
 
 openCLSpace returns [String space]

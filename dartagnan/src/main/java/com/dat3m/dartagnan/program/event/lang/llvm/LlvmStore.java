@@ -5,8 +5,8 @@ import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.StoreBase;
 import com.google.common.base.Preconditions;
 
-import static com.dat3m.dartagnan.program.event.Tag.C11.MO_ACQUIRE;
-import static com.dat3m.dartagnan.program.event.Tag.C11.MO_ACQUIRE_RELEASE;
+import static com.dat3m.dartagnan.frontend.c.C.MO_ACQUIRE;
+import static com.dat3m.dartagnan.frontend.c.C.MO_ACQUIRE_RELEASE;
 
 public class LlvmStore extends StoreBase {
 

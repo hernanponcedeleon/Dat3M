@@ -35,7 +35,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
     public List<Event> visitSpirvLoad(SpirvLoad e) {
         String mo = moToOpenCLTag(Tag.Spirv.getMoTag(e.getTags()));
         Load load = newLoadWithMo(e.getResultRegister(), e.getAddress(), mo);
-        load.addTags(Tag.C11.ATOMIC);
+        load.addTags(C.ATOMIC);
         load.addTags(toOpenCLTags(e.getTags()));
         return eventSequence(load);
     }
@@ -44,7 +44,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
     public List<Event> visitSpirvStore(SpirvStore e) {
         String mo = moToOpenCLTag(Tag.Spirv.getMoTag(e.getTags()));
         Store store = newStoreWithMo(e.getAddress(), e.getMemValue(), mo);
-        store.addTags(Tag.C11.ATOMIC);
+        store.addTags(C.ATOMIC);
         store.addTags(toOpenCLTags(e.getTags()));
         return eventSequence(store);
     }
@@ -86,7 +86,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
         e.addTags(scope, storageClass);
         String mo = Tag.Spirv.toOpenCLTag(spvMoEq);
         if (mo == null) {
-            mo = Tag.C11.MO_RELAXED;
+            mo = C.MO_RELAXED;
         }
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
@@ -94,8 +94,8 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
         Expression value = e.getStoreValue();
         Register cmpResultRegister = funcToBeCompiled.newRegister(types.getBooleanType());
         Label casEnd = newLabel("CAS_end");
-        Load load = newRMWLoadWithMo(resultRegister, address, Tag.C11.loadMO(mo));
-        RMWStore store = newRMWStoreWithMo(load, address, value, Tag.C11.storeMO(mo));
+        Load load = newRMWLoadWithMo(resultRegister, address, loadMO(mo));
+        RMWStore store = newRMWStoreWithMo(load, address, value, storeMO(mo));
         Local local = newLocal(cmpResultRegister, expressions.makeEQ(resultRegister, expected));
         CondJump condJump = newJumpUnless(cmpResultRegister, casEnd);
         return tagList(e, eventSequence(
@@ -140,7 +140,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
 
     private static String moToOpenCLTag(String moSpv) {
         if (Tag.Spirv.RELAXED.equals(moSpv)) {
-            return Tag.C11.ATOMIC;
+            return C.ATOMIC;
         }
         return Tag.Spirv.toOpenCLTag(moSpv);
     }

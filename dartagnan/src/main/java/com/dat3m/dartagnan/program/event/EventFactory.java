@@ -17,7 +17,7 @@ import com.dat3m.dartagnan.program.event.core.special.*;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.event.functions.*;
 import com.dat3m.dartagnan.program.event.lang.dat3m.*;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
+import com.dat3m.dartagnan.frontend.c.linux.event.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import com.dat3m.dartagnan.program.event.lang.spirv.*;
 import com.dat3m.dartagnan.program.event.lang.svcomp.*;
@@ -423,69 +423,6 @@ public class EventFactory {
 
         public static EndAtomic newEndAtomic(BeginAtomic begin) {
             return new EndAtomic(begin);
-        }
-    }
-
-    // =============================================================================================
-    // =========================================== Linux ===========================================
-    // =============================================================================================
-    public static class Linux {
-        private Linux() {
-        }
-
-        public static LKMMLoad newLoad(Register reg, Expression address, String mo) {
-            return new LKMMLoad(reg, address, mo);
-        }
-
-        public static LKMMStore newStore(Expression address, Expression value, String mo) {
-            return new LKMMStore(address, value, mo);
-        }
-
-        public static LKMMAddUnless newRMWAddUnless(Expression address, Register register, Expression cmp, Expression value) {
-            return new LKMMAddUnless(register, address, value, cmp);
-        }
-
-        public static LKMMCmpXchg newRMWCompareExchange(Expression address, Register register, Expression cmp, Expression value, String mo) {
-            return new LKMMCmpXchg(register, address, cmp, value, mo);
-        }
-
-        public static LKMMFetchOp newRMWFetchOp(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
-            return new LKMMFetchOp(register, address, op, value, mo);
-        }
-
-        public static LKMMOpNoReturn newRMWOp(Expression address, Expression value, IntBinaryOp op) {
-            return new LKMMOpNoReturn(address, op, value);
-        }
-
-        public static LKMMOpAndTest newRMWOpAndTest(Expression address, Register register, Expression value, IntBinaryOp op) {
-            return new LKMMOpAndTest(register, address, op, value);
-        }
-
-        public static LKMMOpReturn newRMWOpReturn(Expression address, Register register, Expression value, IntBinaryOp op, String mo) {
-            return new LKMMOpReturn(register, address, op, value, mo);
-        }
-
-        public static LKMMXchg newRMWExchange(Expression address, Register register, Expression value, String mo) {
-            return new LKMMXchg(register, address, value, mo);
-        }
-
-        public static LKMMFence newBarrier(String name) {
-            return new LKMMFence(name);
-        }
-
-        public static LKMMLock newLock(Expression address) {
-            return new LKMMLock(address);
-        }
-
-        public static LKMMUnlock newUnlock(Expression address) {
-            return new LKMMUnlock(address);
-        }
-
-        public static GenericMemoryEvent newSrcuSync(Expression address) {
-            // Accesses zero bytes to avoid tearing.
-            GenericMemoryEvent srcuSync = new GenericMemoryEvent(address, types.getUnitType(), "synchronize_srcu");
-            srcuSync.addTags(Tag.Linux.SRCU_SYNC);
-            return srcuSync;
         }
     }
 

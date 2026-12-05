@@ -1,19 +1,19 @@
-package com.dat3m.dartagnan.program.event.lang.linux;
+package com.dat3m.dartagnan.frontend.c.linux.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.StoreBase;
 
-import static com.dat3m.dartagnan.program.event.Tag.Linux.MO_RELEASE;
+import static com.dat3m.dartagnan.frontend.c.linux.Linux.MO_RELEASE;
 
 public class LKMMUnlock extends StoreBase {
 
     public LKMMUnlock(Expression lock) {
         super(lock, ExpressionFactory.getInstance().makeZero(TypeFactory.getInstance().getIntegerType(32)), MO_RELEASE);
-        addTags(Tag.Linux.UNLOCK);
+        addTags(Linux.UNLOCK);
     }
 
     protected LKMMUnlock(LKMMUnlock other) {

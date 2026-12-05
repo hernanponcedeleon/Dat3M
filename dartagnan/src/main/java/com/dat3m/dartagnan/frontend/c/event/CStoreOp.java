@@ -2,9 +2,9 @@ package com.dat3m.dartagnan.frontend.c.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.common.RMWOpBase;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.google.common.base.Preconditions;
 
 /*
@@ -17,10 +17,10 @@ public class CStoreOp extends RMWOpBase {
 
     public CStoreOp(Expression address, IntBinaryOp operator, Expression operand, String mo) {
         // No value is read, so only orders for the store part are valid.
-        Preconditions.checkArgument(mo.equals(Tag.C11.MO_RELAXED) || mo.equals(Tag.C11.MO_RELEASE) || mo.equals(Tag.C11.MO_SC),
+        Preconditions.checkArgument(mo.equals(C.MO_RELAXED) || mo.equals(C.MO_RELEASE) || mo.equals(C.MO_SC),
                 "No-return RMWs only support relaxed, release and seq_cst orders, not '%s'", mo);
         super(address, operator, operand, mo);
-        addTags(Tag.C11.NORETURN);
+        addTags(C.NORETURN);
     }
 
     private CStoreOp(CStoreOp other) {

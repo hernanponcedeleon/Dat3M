@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.program.event;
 
 import com.dat3m.dartagnan.configuration.Arch;
+import com.dat3m.dartagnan.frontend.c.C;
 
 import java.util.List;
 import java.util.Set;
@@ -42,114 +43,6 @@ public final class Tag {
     // or because the event is internally generated and should not affect the program semantics.
     // TODO: Respect this tag when computing idd and its variants.
     public static final String NO_CARRY_DEPS    = "__NO_CARRY_DEPS";
-
-    // =============================================================================================
-    // ============================================ C11 ============================================
-    // =============================================================================================
-
-    public static final class C11 {
-        private C11() {
-        }
-
-        public static final String ATOMIC               = "A";
-        public static final String NONATOMIC            = "NA";
-        public static final String NON_ATOMIC_LOCATION  = "NAL";
-
-        public static final String MO_RELAXED           = "RLX";
-        public static final String MO_CONSUME           = "CON";
-        public static final String MO_ACQUIRE           = "ACQ";
-        public static final String MO_RELEASE           = "REL";
-        public static final String MO_ACQUIRE_RELEASE   = "ACQ_REL";
-        public static final String MO_SC                = "SC";
-
-        public static final String DEFAULT_MO           = MO_SC;
-
-        public static final String NORETURN             = "NORETURN";
-
-        public static String loadMO(String mo) {
-            return switch (mo) {
-                case MO_ACQUIRE         -> MO_ACQUIRE;
-                case MO_ACQUIRE_RELEASE -> MO_ACQUIRE;
-                case MO_SC              -> MO_SC;
-                default                 -> MO_RELAXED;
-            };
-        }
-
-        public static String storeMO(String mo) {
-            return switch (mo) {
-                case MO_RELEASE         -> MO_RELEASE;
-                case MO_ACQUIRE_RELEASE -> MO_RELEASE;
-                case MO_SC              -> MO_SC;
-                default                 -> MO_RELAXED;
-            };
-        }
-
-    }
-
-    // =============================================================================================
-    // =========================================== Linux ===========================================
-    // =============================================================================================
-
-    public static final class Linux {
-        private Linux() { }
-
-        public static final String NORETURN                 = "NORETURN";
-        public static final String RCU_SYNC                 = "Sync-rcu";
-        public static final String RCU_LOCK                 = "Rcu-lock";
-        public static final String RCU_UNLOCK               = "Rcu-unlock";
-        public static final String SRCU_SYNC                = "Sync-srcu";
-        public static final String SRCU_LOCK                = "Srcu-lock";
-        public static final String SRCU_UNLOCK              = "Srcu-unlock";
-        public static final String AFTER_SRCU_READ_UNLOCK   = "After-srcu-read-unlock";
-        public static final String MO_MB                    = "MB";
-        public static final String MO_RMB                   = "Rmb";
-        public static final String MO_WMB                   = "Wmb";
-        public static final String BARRIER                  = "Barrier";
-        public static final String MO_RELEASE               = "RELEASE";
-        public static final String MO_ACQUIRE               = "ACQUIRE";
-        public static final String MO_ONCE                  = "ONCE";
-        public static final String LOCK_READ                = "LKR";
-        public static final String LOCK_WRITE               = "LKW";
-        public static final String UNLOCK                   = "UL";
-        public static final String LOCK_FAIL                = "LF";
-        public static final String READ_LOCKED              = "RL";
-        public static final String READ_UNLOCKED            = "RU";
-        public static final String BEFORE_ATOMIC            = "Before-atomic";
-        public static final String AFTER_ATOMIC             = "After-atomic";
-        public static final String AFTER_SPINLOCK           = "After-spinlock";
-        public static final String AFTER_UNLOCK_LOCK        = "After-unlock-lock";
-
-        // NOTE: The order below needs to be in sync with /include/lkmm.h
-        public static String intToMo(int i) {
-            return switch (i) {
-                case 0 -> MO_ONCE;
-                case 1 -> MO_ACQUIRE;
-                case 2 -> MO_RELEASE;
-                case 3 -> MO_MB;
-                case 4 -> MO_WMB;
-                case 5 -> MO_RMB;
-                case 6 -> RCU_LOCK;
-                case 7 -> RCU_UNLOCK;
-                case 8 -> RCU_SYNC;
-                case 9 -> BEFORE_ATOMIC;
-                case 10 -> AFTER_ATOMIC;
-                case 11 -> AFTER_SPINLOCK;
-                case 12 -> BARRIER;
-                case 13 -> AFTER_UNLOCK_LOCK;
-                default -> throw new UnsupportedOperationException("The memory order is not recognized");
-            };
-        }
-
-        public static String toText(String mo) {
-            return switch (mo) {
-                case MO_ONCE    -> "_relaxed"; // The Linux kernel often uses "relaxed" to refer to "once"
-                case MO_ACQUIRE -> "_acquire";
-                case MO_RELEASE -> "_release";
-                case MO_MB      -> "";
-                default -> throw new IllegalArgumentException("Unrecognised memory order " + mo);
-            };
-        }
-    }
 
     // =============================================================================================
     // =========================================== PTX =============================================
@@ -409,11 +302,11 @@ public final class Tag {
                 case CONTROL -> null;
 
                 // Memory order
-                case RELAXED -> C11.MO_RELAXED;
-                case ACQUIRE -> C11.MO_ACQUIRE;
-                case RELEASE -> C11.MO_RELEASE;
-                case ACQ_REL -> C11.MO_ACQUIRE_RELEASE;
-                case SEQ_CST -> C11.MO_SC;
+                case RELAXED -> C.MO_RELAXED;
+                case ACQUIRE -> C.MO_ACQUIRE;
+                case RELEASE -> C.MO_RELEASE;
+                case ACQ_REL -> C.MO_ACQUIRE_RELEASE;
+                case SEQ_CST -> C.MO_SC;
 
                 // Scope
                 // subgroup is supported in OpenCL Kernel, but it is not mentioned in the model

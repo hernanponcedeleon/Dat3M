@@ -6,6 +6,7 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.FunctionType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -45,11 +46,11 @@ public class VisitorSpirvOpenCLTest {
         );
         doTestLoad(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_PHYS_STORAGE_BUFFER),
-                Set.of( Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of( C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestLoad(
                 Set.of(Tag.Spirv.WORKGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP, Tag.Spirv.SC_FUNCTION),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE)
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE)
         );
     }
 
@@ -82,11 +83,11 @@ public class VisitorSpirvOpenCLTest {
         );
         doTestStore(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_PHYS_STORAGE_BUFFER),
-                Set.of( Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of( C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestStore(
                 Set.of(Tag.Spirv.WORKGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP, Tag.Spirv.SC_FUNCTION),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE)
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE)
         );
     }
 
@@ -111,23 +112,23 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvLoad() {
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.CROSS_DEVICE, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.ALL, Tag.OpenCL.LOCAL_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.ALL, Tag.OpenCL.LOCAL_SPACE)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.INVOCATION, Tag.Spirv.SEM_IMAGE, Tag.Spirv.SC_GENERIC),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_ITEM, Tag.OpenCL.GENERIC_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_ITEM, Tag.OpenCL.GENERIC_SPACE)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_FUNCTION),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.LOCAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.LOCAL_SPACE)
         );
     }
 
@@ -145,7 +146,7 @@ public class VisitorSpirvOpenCLTest {
         // then
         assertEquals(1, seq.size());
         Load load = (Load) seq.getFirst();
-        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.C11.ATOMIC);
+        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, C.ATOMIC);
         assertEquals(Sets.union(baseTags, vulTags), load.getTags());
     }
 
@@ -153,23 +154,23 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvStore() {
         doTestSpirvStore(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.CROSS_DEVICE, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.ALL, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELEASE, Tag.OpenCL.ALL, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.INVOCATION, Tag.Spirv.SEM_IMAGE, Tag.Spirv.SC_GENERIC),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_ITEM, Tag.OpenCL.GENERIC_SPACE)
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_ITEM, Tag.OpenCL.GENERIC_SPACE)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_FUNCTION),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.LOCAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.LOCAL_SPACE)
         );
     }
 
@@ -187,7 +188,7 @@ public class VisitorSpirvOpenCLTest {
         // then
         assertEquals(1, seq.size());
         Store store = (Store) seq.getFirst();
-        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.C11.ATOMIC);
+        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, C.ATOMIC);
         assertEquals(Sets.union(baseTags, vulTags), store.getTags());
     }
 
@@ -195,33 +196,33 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvXchg() {
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.ACQ_REL, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
         );
     }
 
@@ -241,10 +242,10 @@ public class VisitorSpirvOpenCLTest {
         // then
         assertEquals(2, seq.size());
         Load load = (Load) seq.get(0);
-        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Store store = (Store) seq.get(1);
-        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
     }
 
@@ -252,33 +253,33 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvRmw() {
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.ACQ_REL, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.WORKGROUP, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP, Tag.OpenCL.GLOBAL_SPACE)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.DEVICE, Tag.Spirv.SC_CROSS_WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE),
+                Set.of(C.MO_RELAXED, Tag.OpenCL.DEVICE, Tag.OpenCL.GLOBAL_SPACE)
         );
     }
 
@@ -298,12 +299,12 @@ public class VisitorSpirvOpenCLTest {
         // then
         assertEquals(3, seq.size());
         Load load = (Load) seq.get(0);
-        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Local local = (Local) seq.get(1);
         assertEquals(register.getType(), local.getResultRegister().getType());
         Store store = (Store) seq.get(2);
-        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
     }
 
@@ -313,38 +314,38 @@ public class VisitorSpirvOpenCLTest {
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.ACQ_REL, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_ACQUIRE, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_RELEASE, Tag.OpenCL.LOCAL_SPACE));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_SC, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.WORK_GROUP, Tag.C11.MO_SC, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_SC, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.WORK_GROUP, C.MO_SC, Tag.OpenCL.LOCAL_SPACE));
         doTestSpirvCmpXchg(
                 Tag.Spirv.DEVICE,
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SC_WORKGROUP),
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.OpenCL.DEVICE, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
-                Set.of(Tag.OpenCL.DEVICE, Tag.C11.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
+                Set.of(Tag.OpenCL.DEVICE, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE),
+                Set.of(Tag.OpenCL.DEVICE, C.MO_RELAXED, Tag.OpenCL.LOCAL_SPACE));
     }
 
     private void doTestSpirvCmpXchg(String scope, Set<String> eqTags, Set<String> neqTags, Set<String> loadTags, Set<String> storeTags) {
@@ -363,10 +364,10 @@ public class VisitorSpirvOpenCLTest {
         // then
         assertEquals(5, seq.size());
         Load load = (Load) seq.get(0);
-        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Store store = (Store) seq.get(3);
-        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Tag.C11.ATOMIC);
+        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, C.ATOMIC);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
     }
 
@@ -414,23 +415,23 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvMemoryBarrier() {
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.WORKGROUP),
-                Set.of(Tag.C11.MO_RELAXED, Tag.OpenCL.WORK_GROUP)
+                Set.of(C.MO_RELAXED, Tag.OpenCL.WORK_GROUP)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP)
+                Set.of(C.MO_ACQUIRE, Tag.OpenCL.WORK_GROUP)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.WORKGROUP),
-                Set.of(Tag.C11.MO_RELEASE, Tag.OpenCL.WORK_GROUP)
+                Set.of(C.MO_RELEASE, Tag.OpenCL.WORK_GROUP)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.ACQ_REL, Tag.Spirv.WORKGROUP),
-                Set.of(Tag.C11.MO_ACQUIRE_RELEASE, Tag.OpenCL.WORK_GROUP)
+                Set.of(C.MO_ACQUIRE_RELEASE, Tag.OpenCL.WORK_GROUP)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.SEQ_CST, Tag.Spirv.WORKGROUP),
-                Set.of(Tag.C11.MO_SC, Tag.OpenCL.WORK_GROUP)
+                Set.of(C.MO_SC, Tag.OpenCL.WORK_GROUP)
         );
     }
 
@@ -453,11 +454,11 @@ public class VisitorSpirvOpenCLTest {
     public void testSpirvControlBarrier() {
         doTestSpirvControlBarrier(
                 Set.of(),
-                Set.of(Tag.FENCE, Tag.C11.MO_ACQUIRE_RELEASE)
+                Set.of(Tag.FENCE, C.MO_ACQUIRE_RELEASE)
         );
         doTestSpirvControlBarrier(
                 Set.of(Tag.Spirv.SC_CROSS_WORKGROUP, Tag.Spirv.DEVICE),
-                Set.of(Tag.FENCE, Tag.C11.MO_ACQUIRE_RELEASE, Tag.OpenCL.GLOBAL_SPACE, Tag.OpenCL.DEVICE)
+                Set.of(Tag.FENCE, C.MO_ACQUIRE_RELEASE, Tag.OpenCL.GLOBAL_SPACE, Tag.OpenCL.DEVICE)
         );
     }
 
