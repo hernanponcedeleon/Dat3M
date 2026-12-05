@@ -4,12 +4,12 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.*;
+import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import com.google.common.base.Preconditions;
@@ -17,7 +17,9 @@ import com.google.common.base.Preconditions;
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.ARMv8.*;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_REL;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.NO_RET;
 import static com.google.common.base.Verify.verify;
 
 class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
@@ -637,18 +639,47 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     private Event newDmbIsh() {
-        return AArch64.newBarrier("DMB", "ISH");
+        return newArmBarrier("DMB", "ISH");
     }
 
     private Event newDsbIsh() {
-        return AArch64.newBarrier("DSB", "ISH");
+        return newArmBarrier("DSB", "ISH");
     }
 
     private Event newDsbIshLd() {
-        return AArch64.newBarrier("DSB", "ISHLD");
+        return newArmBarrier("DSB", "ISHLD");
     }
 
     private Event newDsbIshSt() {
-        return AArch64.newBarrier("DSB", "ISHST");
+        return newArmBarrier("DSB", "ISHST");
+    }
+
+    // Core AArch64 barrier, e.g. DMB.ISH: a fence named "<type>.<option>" that also carries the barrier type as tag.
+    private static Event newArmBarrier(String type, String option) {
+        final GenericVisibleEvent barrier = newFence(type + "." + option);
+        barrier.addTags(type);
+        return barrier;
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    private static String extractStoreMoFromCMo(String cMo) {
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_RELEASE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromCMo(String cMo) {
+        //TODO: What about MO_CONSUME loads?
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_ACQUIRE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
+    }
+
+    private static String extractStoreMoFromLKMo(String lkMo) {
+        return lkMo.equals(Tag.Linux.MO_RELEASE) || lkMo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromLKMo(String lkMo) {
+        // We return "" when lkMo.equals(Tag.Linux.MO_MB) because the caller of
+        // this method will use a dmb.ish barrier for the acquire part, see e.g.,
+        //      https://elixir.bootlin.com/linux/v6.1/source/arch/arm64/include/asm/cmpxchg.h#L16
+        return lkMo.equals(Tag.Linux.MO_ACQUIRE) ? MO_ACQ : "";
     }
 }

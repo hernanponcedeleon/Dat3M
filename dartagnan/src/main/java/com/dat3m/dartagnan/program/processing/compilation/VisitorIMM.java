@@ -3,21 +3,23 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.IMM.extractLoadMo;
-import static com.dat3m.dartagnan.program.event.Tag.IMM.extractStoreMo;
 import static com.google.common.base.Verify.verify;
 
 class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEventVisitor<List<Event>> {
+
+    // Marks the store of an RMW that IMM treats as strong (imm.cat: [W & STRONG];po;[W]).
+    // IMM assumes such RMWs are mapped to an LL/SC retry loop (or an AMO plus fence), whose exit depends on the store.
+    private static final String STRONG = "STRONG";
 
     @Override
     public List<Event> visitLoad(Load e) {
@@ -159,6 +161,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
 
         Load load = newRMWLoadExclusiveWithMo(resultRegister, address, extractLoadMo(mo));
         Store store = newRMWStoreExclusiveWithMo(address, e.getValue(), true, false, extractStoreMo(mo));
+        store.addTags(STRONG);
 
         return eventSequence(
                 load,
@@ -178,6 +181,7 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
 
         Load load = newRMWLoadExclusiveWithMo(resultRegister, address, extractLoadMo(mo));
         Store store = newRMWStoreExclusiveWithMo(address, dummyReg, true, false, extractStoreMo(mo));
+        store.addTags(STRONG);
 
         return eventSequence(
                 load,
@@ -197,6 +201,9 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
 
         Load load = newRMWLoadExclusiveWithMo(oldValue, address, extractLoadMo(mo));
         Store store = newRMWStoreExclusiveWithMo(address, newValue, strong, false, extractStoreMo(mo));
+        if (strong) {
+            store.addTags(STRONG);
+        }
 
         return eventSequence(
                 load,
@@ -214,5 +221,25 @@ class VisitorIMM extends Compiler.Visitor implements LLVMCompilationVisitor, CEv
         return eventSequence(
                 newFence(e.getMo())
         );
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    // Store part of a C11 order: IMM splits RMWs into a load and a store, each with its share of the order.
+    private static String extractStoreMo(String cMo) {
+        return switch (cMo) {
+            case Tag.C11.MO_ACQUIRE_RELEASE -> Tag.C11.MO_RELEASE;
+            case Tag.C11.MO_ACQUIRE         -> Tag.C11.MO_RELAXED;
+            default                         -> cMo;
+        };
+    }
+
+    // Load part of a C11 order.
+    private static String extractLoadMo(String cMo) {
+        return switch (cMo) {
+            case Tag.C11.MO_ACQUIRE_RELEASE -> Tag.C11.MO_ACQUIRE;
+            case Tag.C11.MO_RELEASE         -> Tag.C11.MO_RELAXED;
+            default                         -> cMo;
+        };
     }
 }

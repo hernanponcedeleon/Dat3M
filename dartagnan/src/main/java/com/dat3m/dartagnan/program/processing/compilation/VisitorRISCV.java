@@ -4,19 +4,23 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.*;
+import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.RISCV.*;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.AMO;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.LRSC;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ_REL;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_REL;
 import static com.google.common.base.Verify.verify;
 
 //FIXME: Some compilations generate simple load/store operations with memory orderings, however,
@@ -672,30 +676,37 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         return store;
     }
 
-    //TODO The following methods must return core events.
-    // The respective methods in EventFactory fit now, but may produce compilable barriers in the future.
-
     private Event newRRFence() {
-        return RISCV.newFence("r.r");
+        return newFence("Fence.r.r");
     }
 
     private Event newRRWFence() {
-        return RISCV.newFence("r.rw");
+        return newFence("Fence.r.rw");
     }
 
     private Event newRWWFence() {
-        return RISCV.newFence("rw.w");
+        return newFence("Fence.rw.w");
     }
 
     private Event newRWRWFence() {
-        return RISCV.newFence("rw.rw");
+        return newFence("Fence.rw.rw");
     }
 
     private Event newWWFence() {
-        return RISCV.newFence("w.w");
+        return newFence("Fence.w.w");
     }
 
     private Event newTsoFence() {
-        return RISCV.newFence("tso");
+        return newFence("Fence.tso");
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    private static String extractStoreMoFromCMo(String cMo) {
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_RELEASE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromCMo(String cMo) {
+        return cMo.equals(Tag.C11.MO_SC) || cMo.equals(Tag.C11.MO_ACQUIRE) || cMo.equals(Tag.C11.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
     }
 }

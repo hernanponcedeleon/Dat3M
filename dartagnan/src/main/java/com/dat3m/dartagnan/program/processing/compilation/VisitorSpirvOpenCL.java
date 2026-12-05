@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
@@ -51,7 +52,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
     @Override
     public List<Event> visitSpirvXchg(SpirvXchg e) {
         String mo = moToOpenCLTag(Tag.Spirv.getMoTag(e.getTags()));
-        Event rmw = Atomic.newExchange(e.getResultRegister(), e.getAddress(),
+        Event rmw = C.newExchange(e.getResultRegister(), e.getAddress(),
                 e.getValue(), mo);
         rmw.addTags(toOpenCLTags(e.getTags()));
         return rmw.accept(this);
@@ -60,7 +61,7 @@ public class VisitorSpirvOpenCL extends VisitorC11 implements SpirvEventVisitor<
     @Override
     public List<Event> visitSpirvRMW(SpirvRmw e) {
         String mo = moToOpenCLTag(Tag.Spirv.getMoTag(e.getTags()));
-        Event rmwOp = Atomic.newFetchOp(e.getResultRegister(), e.getAddress(),
+        Event rmwOp = C.newFetchOp(e.getResultRegister(), e.getAddress(),
                 e.getOperand(), e.getOperator(), mo);
         rmwOp.addTags(toOpenCLTags(e.getTags()));
         return rmwOp.accept(this);

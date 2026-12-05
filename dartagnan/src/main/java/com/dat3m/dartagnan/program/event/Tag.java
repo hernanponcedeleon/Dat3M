@@ -21,7 +21,6 @@ public final class Tag {
     public static final String WRITE            = "W";
     public static final String MEMORY           = "M";
     public static final String FENCE            = "F";
-    public static final String STRONG           = "STRONG"; // TODO: Maybe move to C11 or IMM?
     public static final String RMW              = "RMW";
     public static final String UB               = "UB"; // Used in stdlib.cat to detect undefined behavior.
 
@@ -43,79 +42,6 @@ public final class Tag {
     // or because the event is internally generated and should not affect the program semantics.
     // TODO: Respect this tag when computing idd and its variants.
     public static final String NO_CARRY_DEPS    = "__NO_CARRY_DEPS";
-
-    // =============================================================================================
-    // =========================================== ARMv8 ===========================================
-    // =============================================================================================
-
-    public static final class ARMv8 {
-        private ARMv8() {
-        }
-
-        public static final String MO_REL       = "L";
-        public static final String MO_ACQ       = "A";
-        public static final String MO_ACQ_PC    = "Q";
-        public static final String NO_RET       = "NoRet";
-
-        public static String extractStoreMoFromCMo(String cMo) {
-            return cMo.equals(C11.MO_SC) || cMo.equals(C11.MO_RELEASE) || cMo.equals(C11.MO_ACQUIRE_RELEASE) ? MO_REL : "";
-        }
-
-        public static String extractLoadMoFromCMo(String cMo) {
-            //TODO: What about MO_CONSUME loads?
-            return cMo.equals(C11.MO_SC) || cMo.equals(C11.MO_ACQUIRE) || cMo.equals(C11.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
-        }
-
-        public static String extractStoreMoFromLKMo(String lkMo) {
-            return lkMo.equals(Tag.Linux.MO_RELEASE) || lkMo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
-        }
-
-        public static String extractLoadMoFromLKMo(String lkMo) {
-            // We return "" when lkMo.equals(Tag.Linux.MO_MB) because the caller of
-            // this method will use a dmb.ish barrier for the acquire part, see e.g.,
-            //      https://elixir.bootlin.com/linux/v6.1/source/arch/arm64/include/asm/cmpxchg.h#L16
-            return lkMo.equals(Tag.Linux.MO_ACQUIRE) ? MO_ACQ : "";
-        }
-
-    }
-
-    // =============================================================================================
-    // =========================================== RISCV ===========================================
-    // =============================================================================================
-
-    public static final class RISCV {
-        private RISCV() {
-        }
-
-        public static final String MO_ACQ       = "Acq";
-        public static final String MO_REL       = "Rel";
-        public static final String MO_ACQ_REL   = "AcqRel";
-
-        // Load-reserved and store-conditional
-        public static final String LRSC         = "X";
-
-        public static final String AMO          = "AMO";
-
-        public static String extractStoreMoFromCMo(String cMo) {
-            return cMo.equals(C11.MO_SC) || cMo.equals(C11.MO_RELEASE) || cMo.equals(C11.MO_ACQUIRE_RELEASE) ? MO_REL : "";
-        }
-
-        public static String extractLoadMoFromCMo(String cMo) {
-            return cMo.equals(C11.MO_SC) || cMo.equals(C11.MO_ACQUIRE) || cMo.equals(C11.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
-        }
-
-    }
-
-    // =============================================================================================
-    // ============================================ TSO ============================================
-    // =============================================================================================
-
-    public static final class TSO {
-        private TSO() {
-        }
-
-        public static final String ATOM = "A";
-    }
 
     // =============================================================================================
     // ============================================ C11 ============================================
@@ -221,30 +147,6 @@ public final class Tag {
                 case MO_RELEASE -> "_release";
                 case MO_MB      -> "";
                 default -> throw new IllegalArgumentException("Unrecognised memory order " + mo);
-            };
-        }
-    }
-
-    // =============================================================================================
-    // =========================================== IMM =============================================
-    // =============================================================================================
-
-    public static final class IMM {
-        private IMM() { }
-
-        public static String extractStoreMo(String cMo) {
-            return switch (cMo) {
-                case C11.MO_ACQUIRE_RELEASE -> C11.MO_RELEASE;
-                case C11.MO_ACQUIRE         -> C11.MO_RELAXED;
-                default                     -> cMo;
-            };
-        }
-
-        public static String extractLoadMo(String cMo) {
-            return switch (cMo) {
-                case C11.MO_ACQUIRE_RELEASE -> C11.MO_ACQUIRE;
-                case C11.MO_RELEASE         -> C11.MO_RELAXED;
-                default                     -> cMo;
             };
         }
     }

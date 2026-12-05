@@ -1,14 +1,14 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
+import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.lang.linux.LKMMFetchOp;
 
-import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
 import com.dat3m.dartagnan.program.event.lang.linux.LKMMEventVisitor;
 
 import java.util.List;
@@ -87,6 +87,13 @@ class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     private Event newDmbIsh() {
-        return AArch64.newBarrier("DMB", "ISH");
+        return newArmBarrier("DMB", "ISH");
+    }
+
+    // Core AArch64 barrier, e.g. DMB.ISH: a fence named "<type>.<option>" that also carries the barrier type as tag.
+    private static Event newArmBarrier(String type, String option) {
+        final GenericVisibleEvent barrier = newFence(type + "." + option);
+        barrier.addTags(type);
+        return barrier;
     }
 }

@@ -4,17 +4,17 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.Tag.C11;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
+import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 
-import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
 
 import java.util.List;
 
@@ -628,15 +628,15 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     private Event newISync() {
-        return Power.newBarrier("isync");
+        return newFence("isync");
     }
 
     private Event newLwSync() {
-        return Power.newBarrier("lwsync");
+        return newFence("lwsync");
     }
 
     private Event newSync() {
-        return Power.newBarrier("sync");
+        return newFence("sync");
     }
 
     public enum PowerScheme {
