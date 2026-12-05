@@ -21,7 +21,6 @@ public final class Tag {
     public static final String WRITE            = "W";
     public static final String MEMORY           = "M";
     public static final String FENCE            = "F";
-    public static final String STRONG           = "STRONG"; // TODO: Maybe move to C11 or IMM?
     public static final String RMW              = "RMW";
     public static final String UB               = "UB"; // Used in stdlib.cat to detect undefined behavior.
 
@@ -148,30 +147,6 @@ public final class Tag {
                 case MO_RELEASE -> "_release";
                 case MO_MB      -> "";
                 default -> throw new IllegalArgumentException("Unrecognised memory order " + mo);
-            };
-        }
-    }
-
-    // =============================================================================================
-    // =========================================== IMM =============================================
-    // =============================================================================================
-
-    public static final class IMM {
-        private IMM() { }
-
-        public static String extractStoreMo(String cMo) {
-            return switch (cMo) {
-                case C11.MO_ACQUIRE_RELEASE -> C11.MO_RELEASE;
-                case C11.MO_ACQUIRE         -> C11.MO_RELAXED;
-                default                     -> cMo;
-            };
-        }
-
-        public static String extractLoadMo(String cMo) {
-            return switch (cMo) {
-                case C11.MO_ACQUIRE_RELEASE -> C11.MO_ACQUIRE;
-                case C11.MO_RELEASE         -> C11.MO_RELAXED;
-                default                     -> cMo;
             };
         }
     }
