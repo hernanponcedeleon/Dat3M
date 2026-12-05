@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.exception.ParsingException;
-import com.dat3m.dartagnan.frontend.vulkan.event.VulkanEventFactory;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.Tag;
@@ -70,7 +70,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvXchg(SpirvXchg e) {
         String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
         String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event rmw = VulkanEventFactory.newRMW(e.getAddress(), e.getResultRegister(), e.getValue(), mo, scope);
+        Event rmw = Vulkan.newRMW(e.getAddress(), e.getResultRegister(), e.getValue(), mo, scope);
         rmw.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);
         addVulkanTags(e, rmw);
         return rmw.accept(this);
@@ -80,7 +80,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvRMW(SpirvRmw e) {
         String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
         String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event rmwOp = VulkanEventFactory.newRMWOp(e.getAddress(), e.getResultRegister(), e.getOperand(),
+        Event rmwOp = Vulkan.newRMWOp(e.getAddress(), e.getResultRegister(), e.getOperand(),
                 e.getOperator(), mo, scope);
         rmwOp.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);
         addVulkanTags(e, rmwOp);
@@ -102,7 +102,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
                     "Spir-V CmpXchg with unequal tag sets is not supported");
         }
         String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event cmpXchg = VulkanEventFactory.newVulkanCmpXchg(e.getAddress(), e.getResultRegister(),
+        Event cmpXchg = Vulkan.newVulkanCmpXchg(e.getAddress(), e.getResultRegister(),
                 e.getExpectedValue(), e.getStoreValue(), moToVulkanTag(spvMoEq), scope);
         addVulkanTags(e, cmpXchg);
         cmpXchg.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);

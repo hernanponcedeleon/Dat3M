@@ -1,7 +1,8 @@
-package com.dat3m.dartagnan.frontend.vulkan.event;
+package com.dat3m.dartagnan.frontend.vulkan;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
+import com.dat3m.dartagnan.frontend.vulkan.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
@@ -15,9 +16,9 @@ import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkArgument;
 
-// Factory for the events of the Vulkan language.
-public final class VulkanEventFactory {
-    private VulkanEventFactory() {}
+// The Vulkan language: a factory for its events. Its tags are still in Tag.
+public final class Vulkan {
+    private Vulkan() {}
 
     public static Load newLoad(Register value, Expression address) {
         return EventFactory.newLoad(value, address);

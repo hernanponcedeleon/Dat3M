@@ -1,14 +1,15 @@
-package com.dat3m.dartagnan.frontend.arch.ptx.event;
+package com.dat3m.dartagnan.frontend.arch.ptx;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 
-// Factory for the events of the PTX language.
-public final class PTXEventFactory {
-    private PTXEventFactory() {}
+// The PTX language: a factory for its events. Its tags are still in Tag.
+public final class PTX {
+    private PTX() {}
 
     public static Event newLoad(Register value, Expression address, String mo) {
         return EventFactory.newLoadWithMo(value, address, mo);

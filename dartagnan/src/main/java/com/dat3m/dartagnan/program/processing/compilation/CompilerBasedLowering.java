@@ -3,7 +3,7 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
-import com.dat3m.dartagnan.frontend.c.event.CEventFactory;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -37,7 +37,7 @@ class CompilerBasedLowering implements TargetLowering {
     public List<Event> newLoad(Function context, Register result, Expression address, Order order) {
         final Event load = useLinuxEvents ?
                 EventFactory.Linux.newLoad(result, address, toLinux(order)) :
-                CEventFactory.newLoad(result, address, toC11(order));
+                C.newLoad(result, address, toC11(order));
         return compile(context, load);
     }
 
@@ -45,7 +45,7 @@ class CompilerBasedLowering implements TargetLowering {
     public List<Event> newStore(Function context, Expression address, Expression value, Order order) {
         final Event store = useLinuxEvents ?
                 EventFactory.Linux.newStore(address, value, toLinux(order)) :
-                CEventFactory.newStore(address, value, toC11(order));
+                C.newStore(address, value, toC11(order));
         return compile(context, store);
     }
 
@@ -54,7 +54,7 @@ class CompilerBasedLowering implements TargetLowering {
                                   IntBinaryOp op, Order order) {
         final Event fetchOp = useLinuxEvents ?
                 EventFactory.Linux.newRMWFetchOp(address, result, operand, op, toLinux(order)) :
-                CEventFactory.newFetchOp(result, address, operand, op, toC11(order));
+                C.newFetchOp(result, address, operand, op, toC11(order));
         return compile(context, fetchOp);
     }
 
