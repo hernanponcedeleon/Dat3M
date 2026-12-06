@@ -3,7 +3,7 @@ grammar LitmusRISCV;
 import LitmusAssertions;
 
 @header{
-import static com.dat3m.dartagnan.program.event.Tag.*;
+import com.dat3m.dartagnan.frontend.arch.riscv.RISCV;
 }
 
 main

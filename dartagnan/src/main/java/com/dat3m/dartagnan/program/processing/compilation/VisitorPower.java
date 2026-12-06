@@ -4,24 +4,24 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.event.*;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.Tag.C11;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
+import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.c.linux.event.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
-import com.dat3m.dartagnan.program.event.arch.ArchEventVisitor;
+import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Verify.verify;
 
-public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
 
     // The compilation schemes below follows the paper
     // "Clarifying and Compiling C/C++ Concurrency: from C++11 to POWER"
@@ -61,12 +61,12 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     public List<Event> visitLlvmLoad(LlvmLoad e) {
         Register resultRegister = e.getResultRegister();
 
-        Event optionalBarrierBefore = e.getMo().equals(C11.MO_SC) && leadingSync() ? newSync() : null;
+        Event optionalBarrierBefore = e.getMo().equals(C.MO_SC) && leadingSync() ? newSync() : null;
         Load load = newLoad(resultRegister, e.getAddress());
         final boolean doCtrlDependency = switch (e.getMo()) {
-            case C11.MO_SC -> leadingSync();
-            case C11.MO_ACQUIRE -> true;
-            case C11.MO_RELAXED -> useRC11Scheme;
+            case C.MO_SC -> leadingSync();
+            case C.MO_ACQUIRE -> true;
+            case C.MO_RELAXED -> useRC11Scheme;
             default -> false;
         };
         return eventSequence(
@@ -80,7 +80,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     @Override
     public List<Event> visitLlvmStore(LlvmStore e) {
         Store store = newStore(e.getAddress(), e.getMemValue());
-        Event optionalBarrierAfter = e.getMo().equals(C11.MO_SC) && !leadingSync() ? newSync() : null;
+        Event optionalBarrierAfter = e.getMo().equals(C.MO_SC) && !leadingSync() ? newSync() : null;
         return eventSequence(
                 optionalBarrierBefore(e.getMo()),
                 store,
@@ -154,7 +154,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     @Override
     public List<Event> visitLlvmFence(LlvmFence e) {
         String mo = e.getMo();
-        Event fence = mo.equals(Tag.C11.MO_SC) ? newSync() : newLwSync();
+        Event fence = mo.equals(C.MO_SC) ? newSync() : newLwSync();
 
         return eventSequence(
                 fence
@@ -232,12 +232,12 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
         Expression address = e.getAddress();
         String mo = e.getMo();
 
-        Event optionalBarrierBefore = mo.equals(C11.MO_SC) && leadingSync() ? newSync() : null;
+        Event optionalBarrierBefore = mo.equals(C.MO_SC) && leadingSync() ? newSync() : null;
         Load load = newLoad(resultRegister, address);
         final boolean doCtrlDependency = switch (mo) {
-            case C11.MO_SC -> leadingSync();
-            case C11.MO_ACQUIRE -> true;
-            case C11.MO_RELAXED -> useRC11Scheme;
+            case C.MO_SC -> leadingSync();
+            case C.MO_ACQUIRE -> true;
+            case C.MO_RELAXED -> useRC11Scheme;
             default -> false;
         };
 
@@ -255,7 +255,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
         Expression address = e.getAddress();
 
         Store store = newStore(address, value);
-        Event optionalBarrierAfter = e.getMo().equals(C11.MO_SC) && !leadingSync() ? newSync() : null;
+        Event optionalBarrierAfter = e.getMo().equals(C.MO_SC) && !leadingSync() ? newSync() : null;
 
         return eventSequence(
                 optionalBarrierBefore(e.getMo()),
@@ -267,7 +267,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     @Override
     public List<Event> visitCFence(CFence e) {
         String mo = e.getMo();
-        Event fence = mo.equals(Tag.C11.MO_SC) ? newSync() : newLwSync();
+        Event fence = mo.equals(C.MO_SC) ? newSync() : newLwSync();
 
         return eventSequence(
                 fence
@@ -293,8 +293,8 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
 
     private Event optionalBarrierBefore(String mo) {
         return switch (mo) {
-            case C11.MO_SC -> leadingSync() ? newSync() : newLwSync();
-            case C11.MO_RELEASE, C11.MO_ACQUIRE_RELEASE -> newLwSync();
+            case C.MO_SC -> leadingSync() ? newSync() : newLwSync();
+            case C.MO_RELEASE, C.MO_ACQUIRE_RELEASE -> newLwSync();
             default -> null;
         };
     }
@@ -304,8 +304,8 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
         // However, power compilers in godbolt.org use a lwsync.
         // We stick to the literature to potentially find bugs in what researchers claim.
         return switch (mo) {
-            case C11.MO_SC -> leadingSync() ? newISync() : newSync();
-            case C11.MO_ACQUIRE, C11.MO_ACQUIRE_RELEASE -> newISync();
+            case C.MO_SC -> leadingSync() ? newISync() : newSync();
+            case C.MO_ACQUIRE, C.MO_ACQUIRE_RELEASE -> newISync();
             default -> null;
         };
     }
@@ -317,14 +317,14 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     // Following
     //      https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/barrier.h
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
 
         // Power does not have mo tags, thus we use the empty string
         Load load = newLoad(resultRegister, address);
-        Event optionalMemoryBarrier = mo.equals(Tag.Linux.MO_ACQUIRE) ? newLwSync() : null;
+        Event optionalMemoryBarrier = mo.equals(Linux.MO_ACQUIRE) ? newLwSync() : null;
 
         return eventSequence(
                 load,
@@ -335,14 +335,14 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/barrier.h
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         Expression value = e.getMemValue();
         Expression address = e.getAddress();
         String mo = e.getMo();
 
         Store store = newStore(address, value);
-        Event optionalMemoryBarrierBefore = mo.equals(Tag.Linux.MO_RELEASE) ? newLwSync() : null;
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newSync() : null;
+        Event optionalMemoryBarrierBefore = mo.equals(Linux.MO_RELEASE) ? newLwSync() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newSync() : null;
 
         return eventSequence(
                 optionalMemoryBarrierBefore,
@@ -354,23 +354,23 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     // Following
     //      https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/barrier.h
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         Event optionalMemoryBarrier = switch (e.getMo()) {
-            case Tag.Linux.MO_MB,
-                 Tag.Linux.MO_RMB,
-                 Tag.Linux.MO_WMB,
-                 Tag.Linux.BEFORE_ATOMIC,
-                 Tag.Linux.AFTER_ATOMIC     -> newSync();
+            case Linux.MO_MB,
+                 Linux.MO_RMB,
+                 Linux.MO_WMB,
+                 Linux.BEFORE_ATOMIC,
+                 Linux.AFTER_ATOMIC     -> newSync();
             // #define smp_mb__after_spinlock()	smp_mb()
             //      https://elixir.bootlin.com/linux/v6.1/source/arch/powerpc/include/asm/spinlock.h#L14
-            case Tag.Linux.AFTER_SPINLOCK   -> newSync();
+            case Linux.AFTER_SPINLOCK   -> newSync();
             // #define smp_mb__after_unlock_lock()	smp_mb()  /* Full ordering for lock. */
             //      https://elixir.bootlin.com/linux/v6.1/source/include/linux/rcupdate.h#L1008
             // It seem to be only used for RCU related stuff in the kernel so it makes sense
             // it is defined in that header file
-            case Tag.Linux.AFTER_UNLOCK_LOCK -> newSync();
+            case Linux.AFTER_UNLOCK_LOCK -> newSync();
             // https://elixir.bootlin.com/linux/v6.1/source/include/linux/compiler.h#L86
-            case Tag.Linux.BARRIER -> null;
+            case Linux.BARRIER -> null;
             default ->
                     throw new UnsupportedOperationException("Compilation of fence " + e.getMo() + " is not supported");
         };
@@ -409,7 +409,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     // =============================================================================================
 
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 
@@ -433,7 +433,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 
@@ -452,7 +452,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
 
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -471,7 +471,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 
@@ -491,7 +491,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
 
@@ -515,7 +515,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     //      https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/atomic.h
     // Since RMWAddUnless does not care about any returned value, we don't need the final sub
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Type type = resultRegister.getType();
@@ -548,7 +548,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     //      https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/inc_and_test
     //      https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/dec_and_test
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -571,7 +571,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         IntegerType type = (IntegerType)e.getAccessType();
         Expression zero = expressions.makeZero(type);
         Expression one = expressions.makeOne(type);
@@ -588,7 +588,7 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         return eventSequence(
                 newLwSync(),
                 newStore(e.getAddress(), expressions.makeZero((IntegerType)e.getAccessType()))
@@ -597,16 +597,16 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
 
     private Event optionalMemoryBarrierBefore(String mo) {
         return switch (mo) {
-            case Tag.Linux.MO_MB -> newSync();
-            case Tag.Linux.MO_RELEASE -> newLwSync();
+            case Linux.MO_MB -> newSync();
+            case Linux.MO_RELEASE -> newLwSync();
             default -> null;
         };
     }
 
     private Event optionalMemoryBarrierAfter(String mo) {
         return switch (mo) {
-            case Tag.Linux.MO_MB -> newSync();
-            case Tag.Linux.MO_ACQUIRE -> newISync();
+            case Linux.MO_MB -> newSync();
+            case Linux.MO_ACQUIRE -> newISync();
             default -> null;
         };
     }
@@ -628,15 +628,15 @@ public class VisitorPower extends Compiler.Visitor implements ArchEventVisitor<L
     }
 
     private Event newISync() {
-        return Power.newBarrier("isync");
+        return newFence("isync");
     }
 
     private Event newLwSync() {
-        return Power.newBarrier("lwsync");
+        return newFence("lwsync");
     }
 
     private Event newSync() {
-        return Power.newBarrier("sync");
+        return newFence("sync");
     }
 
     public enum PowerScheme {

@@ -19,7 +19,9 @@ import java.util.List;
  */
 public interface TargetLowering {
 
-    enum Order { RELAXED, ACQUIRE, RELEASE, ACQ_REL, SEQ_CST }
+    // PLAIN is a non-atomic access, represented the way the target represents plain accesses of the source language
+    // (e.g. IMM has no non-atomics and makes them relaxed).
+    enum Order { PLAIN, RELAXED, ACQUIRE, RELEASE, ACQ_REL, SEQ_CST }
 
     List<Event> newLoad(Function context, Register result, Expression address, Order order);
 
@@ -28,12 +30,6 @@ public interface TargetLowering {
     // Atomically performs "result := *address; *address := result op operand".
     List<Event> newFetchOp(Function context, Register result, Expression address, Expression operand,
                            IntBinaryOp op, Order order);
-
-    // Plain (non-atomic) accesses, represented the way the target represents plain accesses of the source language
-    // (e.g. IMM has no non-atomics and makes them relaxed).
-    Event newPlainLoad(Function context, Register result, Expression address);
-
-    Event newPlainStore(Function context, Expression address, Expression value);
 
     // Initial write to a memory location, tagged as required by the target.
     Init newInit(MemoryObject base, int offset);

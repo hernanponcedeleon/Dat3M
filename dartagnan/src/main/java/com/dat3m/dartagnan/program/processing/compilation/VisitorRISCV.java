@@ -4,24 +4,29 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.event.*;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.*;
+import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.c.linux.event.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.RISCV.*;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.AMO;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.LRSC;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_ACQ_REL;
+import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MO_REL;
 import static com.google.common.base.Verify.verify;
 
 //FIXME: Some compilations generate simple load/store operations with memory orderings, however,
 // it seems that RISCV does not support mo's on arbitrary memory operations (only on LL/SC and AMOs).
-class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
     // Some language memory models (e.g. RC11) are non-dependency tracking and might need a
     // strong version of no-OOTA, thus we need to strength the compilation. None of the usual paper
     // "Repairing Sequential Consistency in C/C++11"
@@ -96,8 +101,8 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitLlvmLoad(LlvmLoad e) {
         String mo = e.getMo();
-        Event optionalBarrierBefore = Tag.C11.MO_SC.equals(mo) ? newRWRWFence() : null;
-        Event optionalBarrierAfter = Tag.C11.MO_SC.equals(mo) || Tag.C11.MO_ACQUIRE.equals(mo) ? newRRWFence() : null;
+        Event optionalBarrierBefore = C.MO_SC.equals(mo) ? newRWRWFence() : null;
+        Event optionalBarrierAfter = C.MO_SC.equals(mo) || C.MO_ACQUIRE.equals(mo) ? newRRWFence() : null;
 
         return eventSequence(
                 optionalBarrierBefore,
@@ -109,7 +114,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitLlvmStore(LlvmStore e) {
         String mo = e.getMo();
-        Event optionalBarrierBefore = Tag.C11.MO_SC.equals(mo) || Tag.C11.MO_RELEASE.equals(mo) || useRC11Scheme
+        Event optionalBarrierBefore = C.MO_SC.equals(mo) || C.MO_RELEASE.equals(mo) || useRC11Scheme
                 ? newRWWFence()
                 : null;
 
@@ -182,10 +187,10 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitLlvmFence(LlvmFence e) {
         Event fence = switch (e.getMo()) {
-            case Tag.C11.MO_ACQUIRE         -> newRRWFence();
-            case Tag.C11.MO_RELEASE         -> newRWWFence();
-            case Tag.C11.MO_ACQUIRE_RELEASE -> newTsoFence();
-            case Tag.C11.MO_SC              -> newRWRWFence();
+            case C.MO_ACQUIRE         -> newRRWFence();
+            case C.MO_RELEASE         -> newRWWFence();
+            case C.MO_ACQUIRE_RELEASE -> newTsoFence();
+            case C.MO_SC              -> newRWRWFence();
             default -> null;
         };
 
@@ -267,8 +272,8 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitCLoad(CLoad e) {
         String mo = e.getMo();
-        Event optionalBarrierBefore = Tag.C11.MO_SC.equals(mo) ? newRWRWFence() : null;
-        Event optionalBarrierAfter = Tag.C11.MO_SC.equals(mo) || Tag.C11.MO_ACQUIRE.equals(mo) ? newRRWFence() : null;
+        Event optionalBarrierBefore = C.MO_SC.equals(mo) ? newRWRWFence() : null;
+        Event optionalBarrierAfter = C.MO_SC.equals(mo) || C.MO_ACQUIRE.equals(mo) ? newRRWFence() : null;
 
         return eventSequence(
                 optionalBarrierBefore,
@@ -280,7 +285,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitCStore(CStore e) {
         String mo = e.getMo();
-        Event optionalBarrierBefore = Tag.C11.MO_SC.equals(mo) || Tag.C11.MO_RELEASE.equals(mo) || useRC11Scheme ? newRWWFence() : null;
+        Event optionalBarrierBefore = C.MO_SC.equals(mo) || C.MO_RELEASE.equals(mo) || useRC11Scheme ? newRWWFence() : null;
 
         return eventSequence(
                 optionalBarrierBefore,
@@ -291,10 +296,10 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     @Override
     public List<Event> visitCFence(CFence e) {
         Event fence = switch (e.getMo()) {
-            case Tag.C11.MO_ACQUIRE         -> newRRWFence();
-            case Tag.C11.MO_RELEASE         -> newRWWFence();
-            case Tag.C11.MO_ACQUIRE_RELEASE -> newTsoFence();
-            case Tag.C11.MO_SC              -> newRWRWFence();
+            case C.MO_ACQUIRE         -> newRRWFence();
+            case C.MO_RELEASE         -> newRWWFence();
+            case C.MO_ACQUIRE_RELEASE -> newTsoFence();
+            case C.MO_SC              -> newRWRWFence();
             default -> null;
         };
 
@@ -327,9 +332,9 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     //  Is this mismatch intended?
 
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         String mo = e.getMo();
-        Event optionalMemoryBarrier = mo.equals(Tag.Linux.MO_ACQUIRE) ? newRRWFence() : null;
+        Event optionalMemoryBarrier = mo.equals(Linux.MO_ACQUIRE) ? newRRWFence() : null;
 
         return eventSequence(
                 newLoad(e.getResultRegister(), e.getAddress()),
@@ -339,11 +344,11 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         String mo = e.getMo();
 
-        Event optionalMemoryBarrierBefore = mo.equals(Tag.Linux.MO_RELEASE) ? newRWWFence() : null;
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newRWRWFence() : null;
+        Event optionalMemoryBarrierBefore = mo.equals(Linux.MO_RELEASE) ? newRWWFence() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newRWRWFence() : null;
 
         return eventSequence(
                 optionalMemoryBarrierBefore,
@@ -354,32 +359,32 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         Event optionalMemoryBarrier = switch (e.getMo()) {
             // smp_mb()
             // https://elixir.bootlin.com/linux/v5.18/source/include/asm-generic/barrier.h
             // https://elixir.bootlin.com/linux/v5.18/source/arch/riscv/include/asm/barrier.h
-            case Tag.Linux.MO_MB,
-                 Tag.Linux.BEFORE_ATOMIC,
-                 Tag.Linux.AFTER_ATOMIC -> newRWRWFence();
+            case Linux.MO_MB,
+                 Linux.BEFORE_ATOMIC,
+                 Linux.AFTER_ATOMIC -> newRWRWFence();
             // smp_rmb()
-            case Tag.Linux.MO_RMB -> newRRFence();
+            case Linux.MO_RMB -> newRRFence();
             // smp_wmb()
-            case Tag.Linux.MO_WMB -> newWWFence();
+            case Linux.MO_WMB -> newWWFence();
             // ##define smp_mb__after_spinlock()	RISCV_FENCE(iorw,iorw)
             // 		https://elixir.bootlin.com/linux/v6.1/source/arch/riscv/include/asm/barrier.h#L72
             // RISCV_FENCE(iorw,iorw) imposes ordering both on devices and memory
             // 		https://github.com/westerndigitalcorporation/RISC-V-Linux/blob/master/linux/arch/riscv/include/asm/barrier.h
             // Since the memory model says nothing about devices, we use RISCV_FENCE(rw,rw) which I think
             // gives the ordering we want wrt. memory
-            case Tag.Linux.AFTER_SPINLOCK -> newRWRWFence();
+            case Linux.AFTER_SPINLOCK -> newRWRWFence();
             // #define smp_mb__after_unlock_lock()	smp_mb()  /* Full ordering for lock. */
             // 		https://elixir.bootlin.com/linux/v6.1/source/include/linux/rcupdate.h#L1008
             // It seem to be only used for RCU related stuff in the kernel so it makes sense
             // it is defined in that header file
-            case Tag.Linux.AFTER_UNLOCK_LOCK -> newRWRWFence();
+            case Linux.AFTER_UNLOCK_LOCK -> newRWRWFence();
             // https://elixir.bootlin.com/linux/v6.1/source/include/linux/compiler.h#L86
-            case Tag.Linux.BARRIER -> null;
+            case Linux.BARRIER -> null;
             default ->
                     throw new UnsupportedOperationException("Compilation of fence " + e.getMo() + " is not supported");
         };
@@ -390,7 +395,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -401,7 +406,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         CondJump branchOnCasCmpResult = newJump(expressions.makeNEQ(dummy, e.getExpectedValue()), casEnd);
 
         Load load = newCoreLoadReserved(dummy, address, ""); // TODO: No mo on the load?
-        String moStore = mo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) ? MO_REL : "";
         Store store = newCoreStoreConditional(address, e.getStoreValue(), true, moStore);
         ExecutionStatus status = newExecutionStatusWithDependencyTracking(statusReg, store);
         Label label = newLabel("FakeDep");
@@ -425,7 +430,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // https://five-embeddev.com/riscv-isa-manual/latest/memory.html#sec:memory:porting
     // The linux kernel uses AMO instructions which we don't yet support
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -433,9 +438,9 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
 
         Register dummy = funcToBeCompiled.newRegister(type);
         Register statusReg = funcToBeCompiled.newRegister(types.getBooleanType());
-        String moLoad = mo.equals(Tag.Linux.MO_MB) || mo.equals(Tag.Linux.MO_ACQUIRE) ? MO_ACQ : "";
+        String moLoad = mo.equals(Linux.MO_MB) || mo.equals(Linux.MO_ACQUIRE) ? MO_ACQ : "";
         Load load = newCoreLoadReserved(dummy, address, moLoad);
-        String moStore = mo.equals(Tag.Linux.MO_MB) || mo.equals(Tag.Linux.MO_RELEASE) ? MO_ACQ_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) || mo.equals(Linux.MO_RELEASE) ? MO_ACQ_REL : "";
         Store store = newCoreStoreConditional(address, e.getValue(), true, moStore);
         ExecutionStatus status = newExecutionStatusWithDependencyTracking(statusReg, store);
         Label label = newLabel("FakeDep");
@@ -456,7 +461,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // https://five-embeddev.com/riscv-isa-manual/latest/memory.html#sec:memory:porting
     // The linux kernel uses AMO instructions which we don't yet support
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
         String mo = e.getMo();
         IntegerType type = (IntegerType)e.getAccessType();
@@ -464,9 +469,9 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         Register dummy = funcToBeCompiled.newRegister(type);
         Register statusReg = funcToBeCompiled.newRegister(types.getBooleanType());
         Expression storeValue = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
-        String moLoad = mo.equals(Tag.Linux.MO_MB) || mo.equals(Tag.Linux.MO_ACQUIRE) ? MO_ACQ : "";
+        String moLoad = mo.equals(Linux.MO_MB) || mo.equals(Linux.MO_ACQUIRE) ? MO_ACQ : "";
         Load load = newCoreLoadReserved(dummy, address, moLoad);
-        String moStore = mo.equals(Tag.Linux.MO_MB) || mo.equals(Tag.Linux.MO_RELEASE) ? MO_ACQ_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) || mo.equals(Linux.MO_RELEASE) ? MO_ACQ_REL : "";
         Store store = newCoreStoreConditional(address, storeValue, true, moStore);
         ExecutionStatus status = newExecutionStatusWithDependencyTracking(statusReg, store);
         Label label = newLabel("FakeDep");
@@ -487,7 +492,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // Since in VisitorArm8 this one is similar to visitRMWCmpXchg
     // we also make it scheme similar to the one of visitRMWCmpXchg in this class
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -498,7 +503,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         Expression value = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
 
         Load load = newCoreLoadReserved(dummy, address, ""); // TODO: No mo on the load?
-        String moStore = mo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) ? MO_REL : "";
         Store store = newCoreStoreConditional(address, value, true, moStore);
         ExecutionStatus status = newExecutionStatusWithDependencyTracking(statusReg, store);
         Label label = newLabel("FakeDep");
@@ -522,7 +527,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // Since in VisitorArm8 this one is similar to visitRMWCmpXchg
     // we also make it scheme similar to the one of visitRMWCmpXchg in this class
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -532,7 +537,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         Register statusReg = funcToBeCompiled.newRegister(types.getBooleanType());
 
         Load load = newCoreLoadReserved(dummy, address, ""); // TODO: No mo on the load?
-        String moStore = mo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) ? MO_REL : "";
         Store store = newCoreStoreConditional(address, dummy, true, moStore);
         ExecutionStatus status = newExecutionStatusWithDependencyTracking(statusReg, store);
         Label label = newLabel("FakeDep");
@@ -557,7 +562,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     // and not on inlined assembly, we don't really need to test that the compilation is correct
     // (the other methods implementing the macros are been tested already).
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Type type = resultRegister.getType();
         Expression address = e.getAddress();
@@ -567,7 +572,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         Expression value = expressions.makeAdd(regValue, e.getOperand());
 
         Load load = newCoreLoadReserved(regValue, address, ""); // TODO: No mo on the load?
-        String moStore = mo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+        String moStore = mo.equals(Linux.MO_MB) ? MO_REL : "";
         Store store = newCoreStoreConditional(address, value, true, moStore);
 
         // TODO: Why does this use a different fake dep (from the load) than the other RMW events (from the store)?
@@ -595,7 +600,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     //     https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/inc_and_test
     //     https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/dec_and_test
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -603,7 +608,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         Expression testResult = expressions.makeNot(expressions.makeBooleanCast(dummy));
 
         // TODO: No mo on the load?
-        String storeMo = mo.equals(Tag.Linux.MO_MB) ? MO_REL : "";
+        String storeMo = mo.equals(Linux.MO_MB) ? MO_REL : "";
 
         Load load = newCoreLoadReserved(dummy, address, "");
         Local localOp = newLocal(dummy, expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand()));
@@ -621,7 +626,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         IntegerType type = (IntegerType)e.getAccessType();
         Expression one = expressions.makeOne(type);
         Expression zero = expressions.makeZero(type);
@@ -638,7 +643,7 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         return eventSequence(
                 newRWWFence(),
                 newStore(e.getAddress(), expressions.makeZero((IntegerType)e.getAccessType()))
@@ -647,15 +652,15 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
 
     private Event optionalMemoryBarrierBefore(String mo) {
         return switch (mo) {
-            case Tag.Linux.MO_RELEASE -> newRWWFence();
+            case Linux.MO_RELEASE -> newRWWFence();
             default -> null;
         };
     }
 
     private Event optionalMemoryBarrierAfter(String mo) {
         return switch (mo) {
-            case Tag.Linux.MO_MB -> newRWRWFence();
-            case Tag.Linux.MO_ACQUIRE -> newRRWFence();
+            case Linux.MO_MB -> newRWRWFence();
+            case Linux.MO_ACQUIRE -> newRRWFence();
             default -> null;
         };
     }
@@ -672,30 +677,37 @@ class VisitorRISCV extends Compiler.Visitor implements ArchEventVisitor<List<Eve
         return store;
     }
 
-    //TODO The following methods must return core events.
-    // The respective methods in EventFactory fit now, but may produce compilable barriers in the future.
-
     private Event newRRFence() {
-        return RISCV.newFence("r.r");
+        return newFence("Fence.r.r");
     }
 
     private Event newRRWFence() {
-        return RISCV.newFence("r.rw");
+        return newFence("Fence.r.rw");
     }
 
     private Event newRWWFence() {
-        return RISCV.newFence("rw.w");
+        return newFence("Fence.rw.w");
     }
 
     private Event newRWRWFence() {
-        return RISCV.newFence("rw.rw");
+        return newFence("Fence.rw.rw");
     }
 
     private Event newWWFence() {
-        return RISCV.newFence("w.w");
+        return newFence("Fence.w.w");
     }
 
     private Event newTsoFence() {
-        return RISCV.newFence("tso");
+        return newFence("Fence.tso");
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    private static String extractStoreMoFromCMo(String cMo) {
+        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_RELEASE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromCMo(String cMo) {
+        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_ACQUIRE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
     }
 }

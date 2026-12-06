@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 
 import static com.dat3m.dartagnan.program.event.Tag.RMW;
-import static com.dat3m.dartagnan.program.event.Tag.C11.ATOMIC;
+import static com.dat3m.dartagnan.frontend.c.C.ATOMIC;
 
 public class EndAtomic extends AbstractEvent implements EventUser {
 

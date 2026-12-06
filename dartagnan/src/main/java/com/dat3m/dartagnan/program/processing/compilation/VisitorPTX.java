@@ -4,14 +4,14 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomCAS;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomExch;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomOp;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXRedOp;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomCAS;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomExch;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomOp;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXRedOp;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.RMWStore;
 
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXEventVisitor;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXEventVisitor;
 
 import java.util.List;
 

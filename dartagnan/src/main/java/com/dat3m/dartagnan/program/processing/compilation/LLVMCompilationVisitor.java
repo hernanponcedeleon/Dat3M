@@ -9,8 +9,8 @@ import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.lang.llvm.LLVMEventVisitor;
-import com.dat3m.dartagnan.program.event.lang.llvm.LlvmCmpXchg;
+import com.dat3m.dartagnan.frontend.llvm.event.LLVMEventVisitor;
+import com.dat3m.dartagnan.frontend.llvm.event.LlvmCmpXchg;
 
 import java.util.List;
 

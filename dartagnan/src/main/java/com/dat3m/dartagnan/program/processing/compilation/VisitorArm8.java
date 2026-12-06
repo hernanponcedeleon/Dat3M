@@ -4,23 +4,26 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.event.*;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.*;
+import com.dat3m.dartagnan.frontend.arch.common.*;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.c.linux.event.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 import com.google.common.base.Preconditions;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.ARMv8.*;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_ACQ;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_REL;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.NO_RET;
 import static com.google.common.base.Verify.verify;
 
-class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LKMMEventVisitor<List<Event>> {
+class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, LLVMCompilationVisitor, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
 
     // If the source WMM does not allow OOTA behaviors (e.g. RC11)
     // we need to strength the compilation following the paper
@@ -139,7 +142,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     @Override
     public List<Event> visitLlvmStore(LlvmStore e) {
         // The RC11 scheme compiles all atomic stores as release stores (non-atomic ones stay plain).
-        final boolean isAtomic = !e.getMo().equals(Tag.C11.NONATOMIC);
+        final boolean isAtomic = !e.getMo().equals(C.NONATOMIC);
         final String mo = useRC11Scheme && isAtomic ? MO_REL : extractStoreMoFromCMo(e.getMo());
         Store store = newStoreWithMo(e.getAddress(), e.getMemValue(), mo);
 
@@ -209,8 +212,8 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     @Override
     public List<Event> visitLlvmFence(LlvmFence e) {
         Event fence = switch (e.getMo()) {
-            case Tag.C11.MO_RELEASE, Tag.C11.MO_ACQUIRE_RELEASE, Tag.C11.MO_SC -> newDmbIsh();
-            case Tag.C11.MO_ACQUIRE -> newDsbIshLd();
+            case C.MO_RELEASE, C.MO_ACQUIRE_RELEASE, C.MO_SC -> newDmbIsh();
+            case C.MO_ACQUIRE -> newDsbIshLd();
             default -> null;
         };
 
@@ -315,8 +318,8 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     @Override
     public List<Event> visitCFence(CFence e) {
         Event fence = switch (e.getMo()) {
-            case Tag.C11.MO_RELEASE, Tag.C11.MO_ACQUIRE_RELEASE, Tag.C11.MO_SC -> newDmbIsh();
-            case Tag.C11.MO_ACQUIRE -> newDsbIshLd();
+            case C.MO_RELEASE, C.MO_ACQUIRE_RELEASE, C.MO_SC -> newDmbIsh();
+            case C.MO_ACQUIRE -> newDsbIshLd();
             default -> null;
         };
 
@@ -348,7 +351,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/barrier.h#L151
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -363,13 +366,13 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/barrier.h#L116
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         Expression value = e.getMemValue();
         Expression address = e.getAddress();
         String mo = e.getMo();
 
-        Store store = newStoreWithMo(address, value, mo.equals(Tag.Linux.MO_RELEASE) ? MO_REL : "");
-        Event optionalMemoryBarrier = mo.equals(Tag.Linux.MO_MB) ? newDsbIsh() : null;
+        Store store = newStoreWithMo(address, value, mo.equals(Linux.MO_RELEASE) ? MO_REL : "");
+        Event optionalMemoryBarrier = mo.equals(Linux.MO_MB) ? newDsbIsh() : null;
 
         return eventSequence(
                 store,
@@ -380,28 +383,28 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     //		https://elixir.bootlin.com/linux/v5.18/source/arch/powerpc/include/asm/barrier.h
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         Event optionalMemoryBarrier = switch (e.getMo()) {
             // mb()
-            case Tag.Linux.MO_MB -> newDsbIsh();
+            case Linux.MO_MB -> newDsbIsh();
             // rmb()
-            case Tag.Linux.MO_RMB -> newDsbIshLd();
+            case Linux.MO_RMB -> newDsbIshLd();
             // wmb()
-            case Tag.Linux.MO_WMB -> newDsbIshSt();
+            case Linux.MO_WMB -> newDsbIshSt();
             // __smp_mb()
             // 		https://elixir.bootlin.com/linux/v5.18/source/include/asm-generic/barrier.h
-            case Tag.Linux.BEFORE_ATOMIC,
-                 Tag.Linux.AFTER_ATOMIC -> newDmbIsh();
+            case Linux.BEFORE_ATOMIC,
+                 Linux.AFTER_ATOMIC -> newDmbIsh();
             // #define smp_mb__after_spinlock()	smp_mb()
             //              https://elixir.bootlin.com/linux/v6.1/source/arch/arm64/include/asm/spinlock.h#L12
-            case Tag.Linux.AFTER_SPINLOCK -> newDsbIsh();
+            case Linux.AFTER_SPINLOCK -> newDsbIsh();
             // #define smp_mb__after_unlock_lock()	smp_mb()  /* Full ordering for lock. */
             //              https://elixir.bootlin.com/linux/v6.1/source/include/linux/rcupdate.h#L1008
             // It seem to be only used for RCU related stuff in the kernel so it makes sense
             // it is defined in that header file
-            case Tag.Linux.AFTER_UNLOCK_LOCK -> newDsbIsh();
+            case Linux.AFTER_UNLOCK_LOCK -> newDsbIsh();
             // https://elixir.bootlin.com/linux/v6.1/source/include/linux/compiler.h#L86
-            case Tag.Linux.BARRIER -> null;
+            case Linux.BARRIER -> null;
             default -> throw new UnsupportedOperationException("Compilation of fence " + e.getMo() + " is not supported");
         };
 
@@ -421,7 +424,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L259
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -434,7 +437,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
 
         Load load = newCoreLoadExclusive(dummy, address, extractLoadMoFromLKMo(mo));
         Store store = newCoreStoreExclusive(address, e.getStoreValue(), true, extractStoreMoFromLKMo(mo));
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -450,7 +453,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/cmpxchg.h#L21
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -458,7 +461,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
         Load load = newCoreLoadExclusive(dummy, address, extractLoadMoFromLKMo(mo));
         Store store = newCoreStoreExclusive(address, e.getValue(), true, extractStoreMoFromLKMo(mo));
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -472,7 +475,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L38
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
 
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
@@ -490,7 +493,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L56
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -498,7 +501,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
         Load load = newCoreLoadExclusive(dummy, address, extractLoadMoFromLKMo(mo));
         Store store = newCoreStoreExclusive(address, dummy, true, extractStoreMoFromLKMo(mo));
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -513,7 +516,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // Following
     // 		https://elixir.bootlin.com/linux/v5.18/source/arch/arm64/include/asm/atomic_ll_sc.h#L78
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -522,7 +525,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         Expression value = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
         Load load = newCoreLoadExclusive(dummy, address, extractLoadMoFromLKMo(mo));
         Store store = newCoreStoreExclusive(address, value, true, extractStoreMoFromLKMo(mo));
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -539,7 +542,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // and not on inlined assembly, we don't really need to test that the compilation is correct
     // (the other methods implementing the macros are been tested already).
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -554,7 +557,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         Expression unless = e.getCmp();
         Label cauEnd = newLabel("CAddU_end");
         CondJump branchOnCauCmpResult = newJumpUnless(expressions.makeBooleanCast(dummy), cauEnd);
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -573,7 +576,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // 		https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/inc_and_test
     // 		https://elixir.bootlin.com/linux/v5.18/source/scripts/atomic/fallbacks/dec_and_test
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -584,7 +587,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         Local localOp = newLocal(dummy, expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand()));
         Store store = newCoreStoreExclusive(address, dummy, true, extractStoreMoFromLKMo(mo));
         Local testOp = newLocal(resultRegister, expressions.makeCast(testResult, resultRegister.getType()));
-        Event optionalMemoryBarrierAfter = mo.equals(Tag.Linux.MO_MB) ? newDmbIsh() : null;
+        Event optionalMemoryBarrierAfter = mo.equals(Linux.MO_MB) ? newDmbIsh() : null;
 
         return eventSequence(
                 load,
@@ -597,7 +600,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         IntegerType type = (IntegerType) e.getAccessType();
         Expression zero = expressions.makeZero(type);
         Expression one = expressions.makeOne(type);
@@ -613,7 +616,7 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         Expression zero = expressions.makeZero((IntegerType)e.getAccessType());
         return eventSequence(
                 newStoreWithMo(e.getAddress(), zero, MO_REL)
@@ -637,18 +640,47 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     }
 
     private Event newDmbIsh() {
-        return AArch64.newBarrier("DMB", "ISH");
+        return newArmBarrier("DMB", "ISH");
     }
 
     private Event newDsbIsh() {
-        return AArch64.newBarrier("DSB", "ISH");
+        return newArmBarrier("DSB", "ISH");
     }
 
     private Event newDsbIshLd() {
-        return AArch64.newBarrier("DSB", "ISHLD");
+        return newArmBarrier("DSB", "ISHLD");
     }
 
     private Event newDsbIshSt() {
-        return AArch64.newBarrier("DSB", "ISHST");
+        return newArmBarrier("DSB", "ISHST");
+    }
+
+    // Core AArch64 barrier, e.g. DMB.ISH: a fence named "<type>.<option>" that also carries the barrier type as tag.
+    private static Event newArmBarrier(String type, String option) {
+        final GenericVisibleEvent barrier = newFence(type + "." + option);
+        barrier.addTags(type);
+        return barrier;
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    private static String extractStoreMoFromCMo(String cMo) {
+        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_RELEASE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromCMo(String cMo) {
+        //TODO: What about MO_CONSUME loads?
+        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_ACQUIRE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
+    }
+
+    private static String extractStoreMoFromLKMo(String lkMo) {
+        return lkMo.equals(Linux.MO_RELEASE) || lkMo.equals(Linux.MO_MB) ? MO_REL : "";
+    }
+
+    private static String extractLoadMoFromLKMo(String lkMo) {
+        // We return "" when lkMo.equals(Linux.MO_MB) because the caller of
+        // this method will use a dmb.ish barrier for the acquire part, see e.g.,
+        //      https://elixir.bootlin.com/linux/v6.1/source/arch/arm64/include/asm/cmpxchg.h#L16
+        return lkMo.equals(Linux.MO_ACQUIRE) ? MO_ACQ : "";
     }
 }

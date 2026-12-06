@@ -4,6 +4,7 @@ import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.expression.*;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.*;
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.llvm.asm.*;
 import com.dat3m.dartagnan.metadata.Metadata;
 import com.dat3m.dartagnan.metadata.SourceLocation;
@@ -16,7 +17,6 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Local;
 import com.dat3m.dartagnan.program.memory.Memory;
@@ -597,8 +597,8 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         final Expression value = visitTypeValue(ctx.typeValue(0));
         final Expression address = visitTypeValue(ctx.typeValue(1));
         check(address.getType().equals(pointerType), "Non-pointer type in %s.", ctx);
-        final String mo = atomic ? parseMemoryOrder(ctx.atomicOrdering()) : "";
-        final Event store = atomic ? Llvm.newStore(address, value, mo) : newStore(address, value);
+        final String mo = atomic ? parseMemoryOrder(ctx.atomicOrdering()) : C.NONATOMIC;
+        final Event store = LLVM.newStore(address, value, mo);
         block.events.add(store);
         return null;
     }
@@ -606,7 +606,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
     @Override
     public Expression visitFenceInst(FenceInstContext ctx) {
         final String mo = parseMemoryOrder(ctx.atomicOrdering());
-        block.events.add(Llvm.newFence(mo));
+        block.events.add(LLVM.newFence(mo));
         return null;
     }
 
@@ -643,10 +643,10 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         //final var isVolatile = ctx.llvmvolatile != null;
         //final SyncScopeContext syncScope = ctx.syncScope(); // == null || atomic
         //final AlignContext align = ctx.align(); // nullable
-        final String mo = atomic ? parseMemoryOrder(ctx.atomicOrdering()) : "";
+        final String mo = atomic ? parseMemoryOrder(ctx.atomicOrdering()) : C.NONATOMIC;
         checkPointerType(ctx.typeValue());
         final Expression address = checkPointerExpression(ctx.typeValue().value());
-        final Event load = atomic ? Llvm.newLoad(register, address, mo) : newLoad(register, address);
+        final Event load = LLVM.newLoad(register, address, mo);
         block.events.add(load);
         return register;
     }
@@ -903,7 +903,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         final Register register = currentRegisterName == null ? null :
                 getOrNewCurrentRegister(dataLayout.structType(List.of(
                         valueType, dataLayout.valueType(getIntegerType(1))), false).type());
-        block.events.add(Llvm.newCompareExchange(register, address, comparator, substitute, mo, strong));
+        block.events.add(LLVM.newCompareExchange(register, address, comparator, substitute, mo, strong));
         return register;
     }
 
@@ -917,7 +917,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         final String mo = parseMemoryOrder(ctx.atomicOrdering());
         final Event event;
         if (operator.equals("xchg")) {
-            event = Llvm.newExchange(register, address, operand, mo);
+            event = LLVM.newExchange(register, address, operand, mo);
         } else {
             final IntBinaryOp op = switch (operator) {
                 case "add" -> IntBinaryOp.ADD;
@@ -932,7 +932,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
                 //TODO nand, uinc_wrap, udec_wrap, fadd, fsub, fmax, fmin
                 default -> throw new UnsupportedOperationException(String.format("Unknown atomic operand %s.", ctx.getText()));
             };
-            event = Llvm.newRMW(register, address, operand, op, mo);
+            event = LLVM.newRMW(register, address, operand, op, mo);
         }
         block.events.add(event);
         return register;
@@ -1602,12 +1602,12 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
 
     private static String parseMemoryOrder(AtomicOrderingContext ctx) {
         return switch (ctx.getText()) {
-            case "unordered" -> Tag.C11.NONATOMIC;
-            case "monotonic" -> Tag.C11.MO_RELAXED;
-            case "acquire" -> Tag.C11.MO_ACQUIRE;
-            case "release" -> Tag.C11.MO_RELEASE;
-            case "acq_rel" -> Tag.C11.MO_ACQUIRE_RELEASE;
-            case "seq_cst" -> Tag.C11.MO_SC;
+            //case "unordered" -> C.NONATOMIC; // FIXME: this is wrong
+            case "monotonic" -> C.MO_RELAXED;
+            case "acquire" -> C.MO_ACQUIRE;
+            case "release" -> C.MO_RELEASE;
+            case "acq_rel" -> C.MO_ACQUIRE_RELEASE;
+            case "seq_cst" -> C.MO_SC;
             default -> throw new ParsingException(String.format("Unknown ordering '%s'", ctx.getText()));
         };
     }

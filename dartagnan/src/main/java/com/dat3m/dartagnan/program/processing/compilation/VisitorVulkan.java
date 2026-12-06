@@ -4,12 +4,12 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanCmpXchg;
-import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanRMW;
-import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanRMWOp;
+import com.dat3m.dartagnan.frontend.vulkan.event.VulkanCmpXchg;
+import com.dat3m.dartagnan.frontend.vulkan.event.VulkanRMW;
+import com.dat3m.dartagnan.frontend.vulkan.event.VulkanRMWOp;
 import com.dat3m.dartagnan.program.event.core.*;
 
-import com.dat3m.dartagnan.program.event.arch.vulkan.VulkanEventVisitor;
+import com.dat3m.dartagnan.frontend.vulkan.event.VulkanEventVisitor;
 
 import java.util.List;
 import java.util.Set;

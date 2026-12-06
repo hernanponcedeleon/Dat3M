@@ -4,32 +4,29 @@ import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.BooleanType;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.clitmus.*;
-import com.dat3m.dartagnan.program.event.lang.llvm.*;
+import com.dat3m.dartagnan.frontend.llvm.event.*;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
-import static com.dat3m.dartagnan.program.event.Tag.C11.*;
+import static com.dat3m.dartagnan.frontend.c.C.ATOMIC;
+import static com.dat3m.dartagnan.frontend.c.C.MO_ACQUIRE;
+import static com.dat3m.dartagnan.frontend.c.C.MO_ACQUIRE_RELEASE;
+import static com.dat3m.dartagnan.frontend.c.C.MO_RELAXED;
+import static com.dat3m.dartagnan.frontend.c.C.MO_RELEASE;
+import static com.dat3m.dartagnan.frontend.c.C.MO_SC;
+import static com.dat3m.dartagnan.frontend.c.C.NONATOMIC;
+import static com.dat3m.dartagnan.frontend.c.C.NORETURN;
 import static com.google.common.base.Verify.verify;
 
 public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisitor, CEventVisitor<List<Event>> {
-
-    @Override
-    public List<Event> visitLoad(Load e) {
-        return tagList(eventSequence(e));
-    }
-
-    @Override
-    public List<Event> visitStore(Store e) {
-        return tagList(eventSequence(e));
-    }
 
     // =============================================================================================
     // =========================================== C11 =============================================
@@ -98,10 +95,10 @@ public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisit
         Register dummyReg = funcToBeCompiled.newRegister(e.getAccessType());
         Load load = newRMWLoad(dummyReg, address);
         Local localOp = newLocal(dummyReg, expressions.makeIntBinary(dummyReg, e.getOperator(), e.getOperand()));
-        RMWStore store = newRMWStoreWithMo(load, address, dummyReg, Tag.C11.storeMO(mo));
+        RMWStore store = newRMWStoreWithMo(load, address, dummyReg, storeMO(mo));
 
-        load.addTags(Tag.C11.ATOMIC, Tag.C11.NORETURN); // Note that the load has no mo, but is still atomic!
-        store.addTags(Tag.C11.NORETURN);
+        load.addTags(ATOMIC, NORETURN); // Note that the load has no mo, but is still atomic!
+        store.addTags(NORETURN);
 
         return tagList(e, eventSequence(
                 load,
@@ -260,5 +257,27 @@ public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisit
             boolean canRace = mo == null || mo.value().equals(NONATOMIC);
             e.addTags(canRace ? NONATOMIC : ATOMIC);
         }
+    }
+
+    // =========================================== Memory-order mappings ===========================================
+
+    // Load part of a C11 order, e.g. for the load of an RMW.
+    protected static String loadMO(String mo) {
+        return switch (mo) {
+            case MO_ACQUIRE         -> MO_ACQUIRE;
+            case MO_ACQUIRE_RELEASE -> MO_ACQUIRE;
+            case MO_SC              -> MO_SC;
+            default                 -> MO_RELAXED;
+        };
+    }
+
+    // Store part of a C11 order, e.g. for the store of an RMW.
+    protected static String storeMO(String mo) {
+        return switch (mo) {
+            case MO_RELEASE         -> MO_RELEASE;
+            case MO_ACQUIRE_RELEASE -> MO_RELEASE;
+            case MO_SC              -> MO_SC;
+            default                 -> MO_RELAXED;
+        };
     }
 }

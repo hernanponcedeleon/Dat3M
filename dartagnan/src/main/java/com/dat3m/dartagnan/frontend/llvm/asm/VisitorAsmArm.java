@@ -5,6 +5,7 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.arch.aarch64.ARM8;
 import com.dat3m.dartagnan.parsers.AsmArmBaseVisitor;
 import com.dat3m.dartagnan.parsers.AsmArmParser.*;
 import com.dat3m.dartagnan.program.Function;
@@ -19,7 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import static com.dat3m.dartagnan.program.event.EventFactory.AArch64.MemoryOrder.*;
+import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MemoryOrder.*;
 import static com.google.common.base.Preconditions.checkState;
 
 // The trickiest part of handling inline assembly is matching input and output registers on the LLVM side with the registers in the assembly.
@@ -157,7 +158,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitLoad(LoadContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newLoad(register, address, PLAIN));
+        asmInstructions.add(ARM8.newLoad(register, address, PLAIN));
         return null;
     }
 
@@ -165,7 +166,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitLoadAcquire(LoadAcquireContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newLoad(register, address, ACQUIRE));
+        asmInstructions.add(ARM8.newLoad(register, address, ACQUIRE));
         return null;
     }
 
@@ -173,7 +174,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitLoadExclusive(LoadExclusiveContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newLoadExclusive(register, address, PLAIN));
+        asmInstructions.add(ARM8.newLoadExclusive(register, address, PLAIN));
         return null;
     }
 
@@ -181,7 +182,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitLoadAcquireExclusive(LoadAcquireExclusiveContext ctx) {
         Register register = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newLoadExclusive(register, address, ACQUIRE));
+        asmInstructions.add(ARM8.newLoadExclusive(register, address, ACQUIRE));
         return null;
     }
 
@@ -231,7 +232,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitStore(StoreContext ctx) {
         Register value = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newStore(address, value, PLAIN));
+        asmInstructions.add(ARM8.newStore(address, value, PLAIN));
         return null;
     }
 
@@ -239,7 +240,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     public Object visitStoreRelease(StoreReleaseContext ctx) {
         Register value = (Register) ctx.register(0).accept(this);
         Register address = (Register) ctx.register(1).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newStore(address, value, RELEASE));
+        asmInstructions.add(ARM8.newStore(address, value, RELEASE));
         return null;
     }
 
@@ -248,7 +249,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
         Register freshResultRegister = (Register) ctx.register(0).accept(this);
         Register value = (Register) ctx.register(1).accept(this);
         Register address = (Register) ctx.register(2).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newStoreExclusive(freshResultRegister, address, value, PLAIN));
+        asmInstructions.add(ARM8.newStoreExclusive(freshResultRegister, address, value, PLAIN));
         return null;
     }
 
@@ -257,7 +258,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
         Register freshResultRegister = (Register) ctx.register(0).accept(this);
         Register value = (Register) ctx.register(1).accept(this);
         Register address = (Register) ctx.register(2).accept(this);
-        asmInstructions.add(EventFactory.AArch64.newStoreExclusive(freshResultRegister, address, value, RELEASE));
+        asmInstructions.add(ARM8.newStoreExclusive(freshResultRegister, address, value, RELEASE));
         return null;
     }
 
@@ -398,7 +399,7 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
         // check which type of fence it is : DataMemoryBarrier or DataSynchronizationBarrier
         final String type = (ctx.DataMemoryBarrier() == null ? ctx.DataSynchronizationBarrier() : ctx.DataMemoryBarrier()).getText();
         final String option = ctx.FenceArmOpt().getText();
-        asmInstructions.add(EventFactory.AArch64.newBarrier(type.toUpperCase(), option.toUpperCase()));
+        asmInstructions.add(ARM8.newBarrier(type.toUpperCase(), option.toUpperCase()));
         return null;
     }
 }
