@@ -9,13 +9,6 @@ test,vulkan,vulkan-new,vulkan-update,
 3.3-y-problem-race-chain-alt-a,PASS,FAIL,FAIL,
 3.3-y-problem-race-chain-alt-b,FAIL,FAIL,FAIL,
 ,,,,
-3.5-problem-chains-fence-av-a1,PASS,PASS,PASS,
-3.5-problem-chains-fence-av-a2,PASS,PASS,PASS,
-3.5-problem-chains-fence-av-a3,PASS,PASS,PASS,Figure 9
-3.5-problem-chains-fence-vis-a1,PASS,PASS,PASS,
-3.5-problem-chains-fence-vis-a2,PASS,PASS,PASS,
-3.5-problem-chains-fence-vis-a3,PASS,PASS,PASS,
-,,,,
 3.7-problem-avvisinc-av-a,PASS,PASS,PASS,Figure 17a
 3.7-problem-avvisinc-av-b,PASS,PASS,PASS,Figure 17b
 3.7-problem-avvisinc-vis-a,PASS,PASS,PASS,

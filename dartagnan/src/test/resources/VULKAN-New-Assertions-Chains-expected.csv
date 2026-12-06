@@ -383,10 +383,10 @@ litmus/VULKAN/SemscTrans/4-threads-chain-dec-broken.litmus,1
 litmus/VULKAN/SemscTrans/4-threads-chain-dec-broken-vis.litmus,1
 litmus/VULKAN/SemscTrans/3-threads.litmus,0
 litmus/VULKAN/SemscTrans/5-threads.litmus,0
-litmus/VULKAN/Basic/Chains/chain-semav-2.litmus,0
-litmus/VULKAN/Basic/Chains/chain-semav.litmus,0
-litmus/VULKAN/Basic/Chains/chain-semvis-2.litmus,0
-litmus/VULKAN/Basic/Chains/chain-semvis.litmus,0
+litmus/VULKAN/Basic/Chains/availability-atomic-2.litmus,0
+litmus/VULKAN/Basic/Chains/availability-atomic.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-atomic-2.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-atomic.litmus,0
 litmus/VULKAN/Basic/Semsc/semsc-matching.litmus,0
 litmus/VULKAN/Basic/Semsc/semsc-mismatching.litmus,1
 litmus/VULKAN/Basic/Semsc/semsc-combined.litmus,0
@@ -556,3 +556,9 @@ litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-nonpriv.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-rw-w-priv.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-w-wr-priv.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-priv.litmus,1
+litmus/VULKAN/Basic/Chains/availability-fence-2.litmus,0
+litmus/VULKAN/Basic/Chains/availability-mixed-2a.litmus,0
+litmus/VULKAN/Basic/Chains/availability-mixed-2b.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-fence-2.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-mixed-2a.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-mixed-2b.litmus,0
