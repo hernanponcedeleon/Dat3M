@@ -531,7 +531,7 @@ litmus/VULKAN/MixedAtomicity/Basic/relaxed-w-wr-atom-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-ww-w-atom-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-rw-w-atom-not-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-w-wr-atom-not-inscope.litmus,0
-litmus/VULKAN/MixedAtomicity/Basic/relaxed-ww-w-atom-not-inscope.litmus,0
+litmus/VULKAN/MixedAtomicity/Basic/relaxed-ww-w-atom-not-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-rw-w-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-w-wr-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/relaxed-ww-w-inscope.litmus,0
@@ -546,7 +546,7 @@ litmus/VULKAN/MixedAtomicity/Basic/acqrel-w-wr-atom-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-atom-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-rw-w-atom-not-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-w-wr-atom-not-inscope.litmus,0
-litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-atom-not-inscope.litmus,0
+litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-atom-not-inscope.litmus,1
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-rw-w-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-w-wr-inscope.litmus,0
 litmus/VULKAN/MixedAtomicity/Basic/acqrel-ww-w-inscope.litmus,0
