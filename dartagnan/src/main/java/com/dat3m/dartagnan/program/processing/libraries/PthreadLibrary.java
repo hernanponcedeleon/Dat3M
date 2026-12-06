@@ -835,7 +835,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 newGoto(end),
                 acquire,
                 spin,
-                LLVM.newCompareExchange(oldValueAndSuccess, lockWord, expressions.makeZero(type), self,
+                newCompareExchange(oldValueAndSuccess, lockWord, expressions.makeZero(type), self,
                         C.MO_ACQUIRE, true),
                 blocking ? newJumpUnless(success, spin) : null,
                 blocking ? assignSuccess(error) : assignSuccessOrPosixError(error, success, PosixErrorCode.EBUSY),
@@ -947,7 +947,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
     private Event newRwlockTryWrlock(Register oldValueAndSuccess, Expression lockAddress) {
         final Expression unlocked = getRwlockUnlockedValue();
         final Expression locked = getRwlockWriteLockedValue();
-        return LLVM.newCompareExchange(oldValueAndSuccess, lockAddress, unlocked, locked, C.MO_ACQUIRE, true);
+        return newCompareExchange(oldValueAndSuccess, lockAddress, unlocked, locked, C.MO_ACQUIRE, true);
     }
 
     private List<Event> inlinePthreadRwlockRdlock(FunctionCall call) {
@@ -1002,7 +1002,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         final Expression lockedOnce = expressions.makeValue(BigInteger.TWO, getRwlockDatatype());
         final Expression lockedMore = expressions.makeAdd(expected, expressions.makeOne(getRwlockDatatype()));
         final Expression locked = expressions.makeITE(wasUnlocked, lockedOnce, lockedMore);
-        return LLVM.newCompareExchange(oldValueAndSuccess, lockAddress, expected, locked, C.MO_ACQUIRE, true);
+        return newCompareExchange(oldValueAndSuccess, lockAddress, expected, locked, C.MO_ACQUIRE, true);
     }
 
     private List<Event> inlinePthreadRwlockUnlock(FunctionCall call) {
@@ -1019,7 +1019,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         return List.of(
                 // decreases the lock value by 1, if not the last reader, or else 2.
                 EventFactory.newNonDetChoice(decrementRegister),
-                LLVM.newRMW(oldValueRegister, lockAddress, decrementRegister, IntBinaryOp.SUB, C.MO_RELEASE),
+                newRMW(oldValueRegister, lockAddress, decrementRegister, IntBinaryOp.SUB, C.MO_RELEASE),
                 EventFactory.newAssume(expressions.makeEQ(decrementRegister, properDecrement)),
                 assignSuccess(errorRegister)
         );
@@ -1092,7 +1092,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         final FunctionType initRoutineType = types.getFunctionType(types.getVoidType(), List.of());
 
         return eventSequence(
-                LLVM.newCompareExchange(stateAndSuccess, controlAddress, uninitialized, running,
+                newCompareExchange(stateAndSuccess, controlAddress, uninitialized, running,
                         C.MO_ACQUIRE, true),
                 newJump(expressions.makeExtract(stateAndSuccess, 1), runRoutine),
                 wait,
@@ -1223,7 +1223,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
         final Label end = newLabel("__pthread_barrier_end");
         events.addAll(eventSequence(
                 newPlainLoad(required, getBarrierField(state, BARRIER_REQUIRED_OFFSET)),
-                LLVM.newRMW(ticket, getBarrierField(state, BARRIER_TICKETS_OFFSET), one, IntBinaryOp.ADD,
+                newRMW(ticket, getBarrierField(state, BARRIER_TICKETS_OFFSET), one, IntBinaryOp.ADD,
                         C.MO_ACQUIRE_RELEASE),
                 newJump(isLast, last),
                 wait,
@@ -1232,7 +1232,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
                 newLocal(resultRegister, expressions.makeZero(resultType)),
                 newGoto(end),
                 last,
-                LLVM.newRMW(ignored, completedAddress, one, IntBinaryOp.ADD, C.MO_RELEASE),
+                newRMW(ignored, completedAddress, one, IntBinaryOp.ADD, C.MO_RELEASE),
                 newLocal(resultRegister, expressions.makeValue(getPthreadBarrierSerialThread(), resultType)),
                 end
         ));
@@ -1248,7 +1248,7 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
     }
 
     // ====================================================================
-    // The library's memory accesses are created in the dialect of its source language (LLVM).
+    // The library's memory accesses (loads, stores and RMWs) are created in the dialect of its source language (LLVM).
     // This is the one place to change if a target should get another dialect, e.g. Linux events for LKMM.
 
     private static Event newLoad(Register register, Expression address, String mo) {
@@ -1257,6 +1257,15 @@ public class PthreadLibrary extends AbstractLibrary<PthreadLibrary> {
 
     private static Event newStore(Expression address, Expression value, String mo) {
         return LLVM.newStore(address, value, mo);
+    }
+
+    private static Event newCompareExchange(Register oldValueAndSuccess, Expression address, Expression expected,
+            Expression newValue, String mo, boolean strong) {
+        return LLVM.newCompareExchange(oldValueAndSuccess, address, expected, newValue, mo, strong);
+    }
+
+    private static Event newRMW(Register register, Expression address, Expression operand, IntBinaryOp op, String mo) {
+        return LLVM.newRMW(register, address, operand, op, mo);
     }
 
     private static Event newPlainLoad(Register register, Expression address) {
