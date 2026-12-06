@@ -6,10 +6,10 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.*;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.parsers.SpirvParser;
 import com.dat3m.dartagnan.frontend.spirv.builders.ProgramBuilder;
 import com.dat3m.dartagnan.program.ThreadGrid;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.memory.ScopedPointerVariable;
 
 import java.util.List;
@@ -134,7 +134,7 @@ public class VisitorExtensionClspvReflection extends VisitorExtension<Expression
     private void initPushConstant() {
         if (pushConstant == null) {
             List<ScopedPointerVariable> variables = builder.getVariables().stream()
-                    .filter(v -> Tag.Spirv.SC_PUSH_CONSTANT.equals(v.getScopeId()))
+                    .filter(v -> Spirv.SC_PUSH_CONSTANT.equals(v.getScopeId()))
                     .toList();
             if (variables.size() == 1) {
                 pushConstant = variables.getFirst();

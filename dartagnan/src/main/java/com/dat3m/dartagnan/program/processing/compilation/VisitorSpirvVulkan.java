@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.exception.ParsingException;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
@@ -9,7 +10,7 @@ import com.dat3m.dartagnan.program.event.core.ControlBarrier;
 import com.dat3m.dartagnan.program.event.core.GenericVisibleEvent;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.Store;
-import com.dat3m.dartagnan.program.event.lang.spirv.*;
+import com.dat3m.dartagnan.frontend.spirv.event.*;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -34,7 +35,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvLoad(SpirvLoad e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         Load load = newLoadWithMo(e.getResultRegister(), e.getAddress(), mo);
         load.addTags(Vulkan.ATOM, Vulkan.NON_PRIVATE, Vulkan.VISIBLE);
         return eventSequence(addVulkanTags(e, load));
@@ -42,7 +43,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvStore(SpirvStore e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         Store store = newStoreWithMo(e.getAddress(), e.getMemValue(), mo);
         store.addTags(Vulkan.ATOM, Vulkan.NON_PRIVATE, Vulkan.AVAILABLE);
         return eventSequence(addVulkanTags(e, store));
@@ -57,7 +58,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitControlBarrier(ControlBarrier e) {
-        String execScope = Tag.Spirv.toVulkanTag(e.getExecScope());
+        String execScope = Spirv.toVulkanTag(e.getExecScope());
         ControlBarrier barrier = EventFactory.newControlBarrier(e.getName(), e.getInstanceId(), execScope);
         addVulkanTags(e, barrier);
         if (!e.hasTag(Tag.FENCE)) {
@@ -68,8 +69,8 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvXchg(SpirvXchg e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
         Event rmw = Vulkan.newRMW(e.getAddress(), e.getResultRegister(), e.getValue(), mo, scope);
         rmw.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         addVulkanTags(e, rmw);
@@ -78,8 +79,8 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvRMW(SpirvRmw e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
         Event rmwOp = Vulkan.newRMWOp(e.getAddress(), e.getResultRegister(), e.getOperand(),
                 e.getOperator(), mo, scope);
         rmwOp.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
@@ -91,17 +92,17 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvCmpXchg(SpirvCmpXchg e) {
         Set<String> eqTags = new HashSet<>(e.getEqTags());
         Set<String> neqTags = new HashSet<>(e.getTags());
-        String spvMoEq = Tag.Spirv.getMoTag(eqTags);
-        String spvMoNeq = Tag.Spirv.getMoTag(neqTags);
+        String spvMoEq = Spirv.getMoTag(eqTags);
+        String spvMoNeq = Spirv.getMoTag(neqTags);
         eqTags.remove(spvMoEq);
         neqTags.remove(spvMoNeq);
         if (!eqTags.equals(neqTags) ||
-                spvMoNeq.equals(Tag.Spirv.RELAXED) && Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.ACQ_REL).contains(spvMoEq) ||
-                spvMoNeq.equals(Tag.Spirv.ACQUIRE) && spvMoEq.equals(Tag.Spirv.RELEASE)) {
+                spvMoNeq.equals(Spirv.RELAXED) && Set.of(Spirv.ACQUIRE, Spirv.ACQ_REL).contains(spvMoEq) ||
+                spvMoNeq.equals(Spirv.ACQUIRE) && spvMoEq.equals(Spirv.RELEASE)) {
             throw new UnsupportedOperationException(
                     "Spir-V CmpXchg with unequal tag sets is not supported");
         }
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
         Event cmpXchg = Vulkan.newVulkanCmpXchg(e.getAddress(), e.getResultRegister(),
                 e.getExpectedValue(), e.getStoreValue(), moToVulkanTag(spvMoEq), scope);
         addVulkanTags(e, cmpXchg);
@@ -111,8 +112,8 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     private Event addVulkanTags(Event source, Event target) {
         source.getTags().forEach(tag -> {
-            if (Tag.Spirv.isSpirvTag(tag)) {
-                String vTag = Tag.Spirv.toVulkanTag(tag);
+            if (Spirv.isSpirvTag(tag)) {
+                String vTag = Spirv.toVulkanTag(tag);
                 if (vTag != null) {
                     target.addTags(vTag);
                 }
@@ -144,9 +145,9 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     }
 
     private static String moToVulkanTag(String moSpv) {
-        if (Tag.Spirv.RELAXED.equals(moSpv)) {
+        if (Spirv.RELAXED.equals(moSpv)) {
             return Vulkan.ATOM;
         }
-        return Tag.Spirv.toVulkanTag(moSpv);
+        return Spirv.toVulkanTag(moSpv);
     }
 }

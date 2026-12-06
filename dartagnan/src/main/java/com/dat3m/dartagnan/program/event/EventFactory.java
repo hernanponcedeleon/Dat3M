@@ -4,7 +4,6 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.booleans.BoolLiteral;
-import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.FunctionType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
@@ -17,14 +16,12 @@ import com.dat3m.dartagnan.program.event.core.special.*;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.event.functions.*;
 import com.dat3m.dartagnan.program.event.lang.dat3m.*;
-import com.dat3m.dartagnan.program.event.lang.spirv.*;
 import com.dat3m.dartagnan.program.event.lang.svcomp.*;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 
 import java.util.*;
 import java.util.stream.Collectors;
-
 
 public class EventFactory {
 
@@ -65,7 +62,6 @@ public class EventFactory {
             }
         }
     }
-
 
     // =============================================================================================
     // ======================================= DAT3m events ========================================
@@ -370,7 +366,6 @@ public class EventFactory {
         private Special() {
         }
 
-
         public static StateSnapshot newStateSnapshot(List<? extends Expression> expressions) {
             return new StateSnapshot(expressions);
         }
@@ -390,37 +385,6 @@ public class EventFactory {
 
         public static EndAtomic newEndAtomic(BeginAtomic begin) {
             return new EndAtomic(begin);
-        }
-    }
-
-    // =============================================================================================
-    // =========================================== Spir-V ==========================================
-    // =============================================================================================
-
-    public static class Spirv {
-        private Spirv() {}
-
-        public static Event newLoad(Register register, Expression address, String scope, Set<String> tags) {
-            return new SpirvLoad(register, address, scope, tags);
-        }
-
-        public static Event newStore(Expression address, Expression value, String scope, Set<String> tags) {
-            return new SpirvStore(address, value, scope, tags);
-        }
-
-        public static Event newXchg(Register register, Expression address, Expression value, String scope,
-                Set<String> tags) {
-            return new SpirvXchg(register, address, value, scope, tags);
-        }
-
-        public static Event newRmw(Register register, Expression address, IntBinaryOp op, Expression value,
-                String scope, Set<String> tags) {
-            return new SpirvRmw(register, address, op, value, scope, tags);
-        }
-
-        public static Event newCmpXchg(Register register, Expression address, Expression cmp, Expression value,
-                String scope, Set<String> eqTags, Set<String> neqTags) {
-            return new SpirvCmpXchg(register, address, cmp, value, scope, eqTags, neqTags);
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.spirv;
+package com.dat3m.dartagnan.frontend.spirv.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.program.event.EventVisitor;
@@ -6,7 +6,7 @@ import com.dat3m.dartagnan.program.event.common.StoreBase;
 
 import java.util.Set;
 
-import static com.dat3m.dartagnan.program.event.Tag.Spirv.*;
+import static com.dat3m.dartagnan.frontend.spirv.Spirv.*;
 
 public class SpirvStore extends StoreBase {
 

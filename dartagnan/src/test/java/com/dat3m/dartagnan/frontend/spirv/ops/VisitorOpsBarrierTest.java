@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.frontend.spirv.ops;
 
 import com.dat3m.dartagnan.exception.ParsingException;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockProgramBuilder;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockSpirvParser;
 import com.dat3m.dartagnan.program.event.Event;
@@ -30,8 +31,8 @@ public class VisitorOpsBarrierTest {
         ControlBarrier event = (ControlBarrier) visit(input);
 
         // then
-        assertEquals(Set.of(Tag.VISIBLE, Tag.FENCE, Tag.Spirv.CONTROL, Tag.Spirv.ACQ_REL,
-                Tag.Spirv.WORKGROUP, Tag.Spirv.SEM_WORKGROUP), event.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.FENCE, Spirv.CONTROL, Spirv.ACQ_REL,
+                Spirv.WORKGROUP, Spirv.SEM_WORKGROUP), event.getTags());
     }
 
     @Test
@@ -46,7 +47,7 @@ public class VisitorOpsBarrierTest {
         ControlBarrier event = (ControlBarrier) visit(input);
 
         // then
-        assertEquals(Set.of(Tag.VISIBLE, Tag.Spirv.CONTROL, Tag.Spirv.WORKGROUP), event.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Spirv.CONTROL, Spirv.WORKGROUP), event.getTags());
     }
 
     @Test
@@ -61,8 +62,8 @@ public class VisitorOpsBarrierTest {
         GenericVisibleEvent event = (GenericVisibleEvent) visit(input);
 
         // then
-        assertEquals(Set.of(Tag.VISIBLE, Tag.FENCE, Tag.Spirv.ACQ_REL,
-                Tag.Spirv.WORKGROUP, Tag.Spirv.SEM_WORKGROUP), event.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.FENCE, Spirv.ACQ_REL,
+                Spirv.WORKGROUP, Spirv.SEM_WORKGROUP), event.getTags());
     }
 
     @Test

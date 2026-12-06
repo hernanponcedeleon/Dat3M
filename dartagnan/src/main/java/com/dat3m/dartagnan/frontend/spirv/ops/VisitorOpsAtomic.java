@@ -14,7 +14,7 @@ import com.dat3m.dartagnan.program.event.Event;
 
 import java.util.Set;
 
-import static com.dat3m.dartagnan.program.event.EventFactory.Spirv.*;
+import static com.dat3m.dartagnan.frontend.spirv.Spirv.*;
 
 public class VisitorOpsAtomic extends VisitorOps<Event> {
 

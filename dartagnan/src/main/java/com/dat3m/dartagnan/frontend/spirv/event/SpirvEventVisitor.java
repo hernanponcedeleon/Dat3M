@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.program.event.lang.spirv;
+package com.dat3m.dartagnan.frontend.spirv.event;
 
 import com.dat3m.dartagnan.program.event.EventVisitor;
 
