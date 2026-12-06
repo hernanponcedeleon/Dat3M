@@ -15,8 +15,6 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.common.SingleAccessMemoryEvent;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.Store;
@@ -147,11 +145,11 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
         Store store = Vulkan.newStore(object, value);
         store.addTags(ctx.sc().content);
         if (ctx.nonpriv() != null) {
-            store.addTags(Tag.Vulkan.NON_PRIVATE);
+            store.addTags(Vulkan.NON_PRIVATE);
         }
         if (ctx.av() != null) {
-            store.addTags(Tag.Vulkan.NON_PRIVATE);
-            store.addTags(Tag.Vulkan.AVAILABLE);
+            store.addTags(Vulkan.NON_PRIVATE);
+            store.addTags(Vulkan.AVAILABLE);
             store.addTags(ctx.scope().content);
         }
         return append(store, ctx);
@@ -164,11 +162,11 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
         Load load = Vulkan.newLoad(register, location);
         load.addTags(ctx.sc().content);
         if (ctx.nonpriv() != null) {
-            load.addTags(Tag.Vulkan.NON_PRIVATE);
+            load.addTags(Vulkan.NON_PRIVATE);
         }
         if (ctx.vis() != null) {
-            load.addTags(Tag.Vulkan.NON_PRIVATE);
-            load.addTags(Tag.Vulkan.VISIBLE);
+            load.addTags(Vulkan.NON_PRIVATE);
+            load.addTags(Vulkan.VISIBLE);
             load.addTags(ctx.scope().content);
         }
         return append(load, ctx);
@@ -178,17 +176,17 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     public Object visitAtomicStoreInstruction(AtomicStoreInstructionContext ctx) {
         MemoryObject object = programBuilder.getOrNewVirtualMemoryObject(ctx.location().getText());
         Expression value = (Expression) ctx.value().accept(this);
-        String mo = ctx.moRel() != null ? Tag.Vulkan.RELEASE : Tag.Vulkan.ATOM;
+        String mo = ctx.moRel() != null ? Vulkan.RELEASE : Vulkan.ATOM;
         Event store = Vulkan.newStore(object, value, mo);
         store.addTags(
-                Tag.Vulkan.ATOM,
-                Tag.Vulkan.NON_PRIVATE,
-                Tag.Vulkan.AVAILABLE,
+                Vulkan.ATOM,
+                Vulkan.NON_PRIVATE,
+                Vulkan.AVAILABLE,
                 ctx.scope().content,
                 ctx.sc().content
         );
         if (ctx.semAv() != null) {
-            store.addTags(Tag.Vulkan.SEM_AVAILABLE);
+            store.addTags(Vulkan.SEM_AVAILABLE);
         }
         store.addTags(ctx.semSc().stream().map(c -> c.content).toList());
         return append(store, ctx);
@@ -198,17 +196,17 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     public Object visitAtomicLoadInstruction(AtomicLoadInstructionContext ctx) {
         Register register = (Register) ctx.register().accept(this);
         MemoryObject location = programBuilder.getOrNewVirtualMemoryObject(ctx.location().getText());
-        String mo = ctx.moAcq() != null ? Tag.Vulkan.ACQUIRE : Tag.Vulkan.ATOM;
+        String mo = ctx.moAcq() != null ? Vulkan.ACQUIRE : Vulkan.ATOM;
         Event load = Vulkan.newLoad(register, location, mo);
         load.addTags(
-                Tag.Vulkan.ATOM,
-                Tag.Vulkan.NON_PRIVATE,
-                Tag.Vulkan.VISIBLE,
+                Vulkan.ATOM,
+                Vulkan.NON_PRIVATE,
+                Vulkan.VISIBLE,
                 ctx.scope().content,
                 ctx.sc().content
         );
         if (ctx.semVis() != null) {
-            load.addTags(Tag.Vulkan.SEM_VISIBLE);
+            load.addTags(Vulkan.SEM_VISIBLE);
         }
         load.addTags(ctx.semSc().stream().map(c -> c.content).toList());
         return append(load, ctx);
@@ -219,21 +217,21 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
         Register register = (Register) ctx.register().accept(this);
         MemoryObject location = programBuilder.getOrNewVirtualMemoryObject(ctx.location().getText());
         Expression value = (Expression) ctx.value().accept(this);
-        String mo = getMemoryOrderOrDefault(ctx, Tag.Vulkan.ATOM);
-        SingleAccessMemoryEvent rmw = ctx.operation() != null
+        String mo = getMemoryOrderOrDefault(ctx, Vulkan.ATOM);
+        Event rmw = ctx.operation() != null
                 ? Vulkan.newRMWOp(location, register, value, ctx.operation().op, mo, ctx.scope().content)
                 : Vulkan.newRMW(location, register, value, mo, ctx.scope().content);
         rmw.addTags(
-                Tag.Vulkan.NON_PRIVATE,
-                Tag.Vulkan.AVAILABLE,
-                Tag.Vulkan.VISIBLE,
+                Vulkan.NON_PRIVATE,
+                Vulkan.AVAILABLE,
+                Vulkan.VISIBLE,
                 ctx.sc().content
         );
         if (ctx.semAv() != null) {
-            rmw.addTags(Tag.Vulkan.SEM_AVAILABLE);
+            rmw.addTags(Vulkan.SEM_AVAILABLE);
         }
         if (ctx.semVis() != null) {
-            rmw.addTags(Tag.Vulkan.SEM_VISIBLE);
+            rmw.addTags(Vulkan.SEM_VISIBLE);
         }
         rmw.addTags(ctx.semSc().stream().map(c -> c.content).toList());
         return append(rmw, ctx);
@@ -252,33 +250,20 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     @Override
     public Object visitControlBarrierInstruction(ControlBarrierInstructionContext ctx) {
         String name = ctx.getText().substring(0, ctx.getText().length() - ctx.constant().getText().length());
-        String instanceId = ctx.constant().getText();
-        Event barrier;
+        final String instanceId = ctx.constant().getText();
+        final String mo = getMemoryOrderOrDefault(ctx, null);
+        final String scope = ctx.scope().content;
+        final List<String> semantics = ctx.semSc().stream().map(c -> c.content).toList();
+        final boolean av = ctx.semAv() != null;
+        final boolean vis = ctx.semVis() != null;
+
         if (ctx.barrierId() == null) {
-            barrier = EventFactory.newControlBarrier(name, instanceId, Tag.Vulkan.WORK_GROUP);
+            return append(Vulkan.newControlBarrier(name, instanceId, scope, mo, semantics, av, vis), ctx);
         } else {
-            Expression id = (Expression) ctx.barrierId().accept(this);
-            Expression quorum = null;
-            if (ctx.barrierQuorum() != null) {
-                quorum = (Expression) ctx.barrierQuorum().accept(this);
-            }
-            barrier = EventFactory.newNamedBarrier(name, instanceId, Tag.Vulkan.WORK_GROUP, id, quorum);
+            final Expression id = (Expression) ctx.barrierId().accept(this);
+            final Expression quorum = ctx.barrierQuorum() == null ? null : (Expression) ctx.barrierQuorum().accept(this);
+            return append(Vulkan.newNamedBarrier(name, instanceId, id, quorum, scope, mo, semantics, av, vis), ctx);
         }
-        barrier.addTags(Tag.Vulkan.CBAR, ctx.scope().content);
-        String mo = getMemoryOrderOrDefault(ctx, null);
-        if (mo == null) {
-            barrier.removeTags(Tag.FENCE);
-        } else {
-            barrier.addTags(mo);
-            if (ctx.semAv() != null) {
-                barrier.addTags(Tag.Vulkan.SEM_AVAILABLE);
-            }
-            if (ctx.semVis() != null) {
-                barrier.addTags(Tag.Vulkan.SEM_VISIBLE);
-            }
-            barrier.addTags(ctx.semSc().stream().map(c -> c.content).toList());
-        }
-        return append(barrier, ctx);
     }
 
     @Override
@@ -313,9 +298,9 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     @Override
     public Object visitDeviceOperation(DeviceOperationContext ctx) {
         Event e;
-        if (ctx.getText().equalsIgnoreCase(Tag.Vulkan.AVDEVICE)) {
+        if (ctx.getText().equalsIgnoreCase(Vulkan.AVDEVICE)) {
             e = Vulkan.newAvDevice();
-        } else if (ctx.getText().equalsIgnoreCase(Tag.Vulkan.VISDEVICE)) {
+        } else if (ctx.getText().equalsIgnoreCase(Vulkan.VISDEVICE)) {
             e = Vulkan.newVisDevice();
         } else {
             throw new ParsingException("Unknown device operation");
@@ -325,13 +310,13 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
 
     private String getMemoryOrderOrDefault(ParserRuleContext ctx, String defaultMo) {
         if (ctx.getRuleContext(MoAcqContext.class, 0) != null) {
-            return Tag.Vulkan.ACQUIRE;
+            return Vulkan.ACQUIRE;
         }
         if(ctx.getRuleContext(MoRelContext.class, 0) != null) {
-            return Tag.Vulkan.RELEASE;
+            return Vulkan.RELEASE;
         }
         if (ctx.getRuleContext(MoAcqRelContext.class, 0) != null) {
-            return Tag.Vulkan.ACQ_REL;
+            return Vulkan.ACQ_REL;
         }
         return defaultMo;
     }

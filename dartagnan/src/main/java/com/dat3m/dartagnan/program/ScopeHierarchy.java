@@ -1,6 +1,8 @@
 package com.dat3m.dartagnan.program;
 
-import com.dat3m.dartagnan.program.event.Tag;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
+import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,27 +20,27 @@ public class ScopeHierarchy {
 
     public static ScopeHierarchy ScopeHierarchyForVulkan(int queueFamily, int workGroup, int subGroup) {
         ScopeHierarchy scopeHierarchy = new ScopeHierarchy();
-        scopeHierarchy.scopeIds.put(Tag.Vulkan.DEVICE, 0);
-        scopeHierarchy.scopeIds.put(Tag.Vulkan.QUEUE_FAMILY, queueFamily);
-        scopeHierarchy.scopeIds.put(Tag.Vulkan.WORK_GROUP, workGroup);
-        scopeHierarchy.scopeIds.put(Tag.Vulkan.SUB_GROUP, subGroup);
+        scopeHierarchy.scopeIds.put(Vulkan.DEVICE, 0);
+        scopeHierarchy.scopeIds.put(Vulkan.QUEUE_FAMILY, queueFamily);
+        scopeHierarchy.scopeIds.put(Vulkan.WORK_GROUP, workGroup);
+        scopeHierarchy.scopeIds.put(Vulkan.SUB_GROUP, subGroup);
         return scopeHierarchy;
     }
 
     public static ScopeHierarchy ScopeHierarchyForPTX(int gpu, int cta) {
         ScopeHierarchy scopeHierarchy = new ScopeHierarchy();
-        scopeHierarchy.scopeIds.put(Tag.PTX.SYS, 0);
-        scopeHierarchy.scopeIds.put(Tag.PTX.GPU, gpu);
-        scopeHierarchy.scopeIds.put(Tag.PTX.CTA, cta);
+        scopeHierarchy.scopeIds.put(PTX.SYS, 0);
+        scopeHierarchy.scopeIds.put(PTX.GPU, gpu);
+        scopeHierarchy.scopeIds.put(PTX.CTA, cta);
         return scopeHierarchy;
     }
 
     public static ScopeHierarchy ScopeHierarchyForOpenCL(int dev, int wg, int sg) {
         ScopeHierarchy scopeHierarchy = new ScopeHierarchy();
-        scopeHierarchy.scopeIds.put(Tag.OpenCL.ALL, 0);
-        scopeHierarchy.scopeIds.put(Tag.OpenCL.DEVICE, dev);
-        scopeHierarchy.scopeIds.put(Tag.OpenCL.WORK_GROUP, wg);
-        scopeHierarchy.scopeIds.put(Tag.OpenCL.SUB_GROUP, sg);
+        scopeHierarchy.scopeIds.put(OpenCL.ALL, 0);
+        scopeHierarchy.scopeIds.put(OpenCL.DEVICE, dev);
+        scopeHierarchy.scopeIds.put(OpenCL.WORK_GROUP, wg);
+        scopeHierarchy.scopeIds.put(OpenCL.SUB_GROUP, sg);
         return scopeHierarchy;
     }
 

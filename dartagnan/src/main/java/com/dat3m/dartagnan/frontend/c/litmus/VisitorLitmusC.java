@@ -9,6 +9,7 @@ import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.c.linux.Linux;
+import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusCBaseVisitor;
 import com.dat3m.dartagnan.parsers.LitmusCParser.*;
@@ -17,7 +18,6 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -210,7 +210,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
             if (ctx.pointerTypeSpecifier().openCLSpace() != null) {
                 object.addFeatureTag(ctx.pointerTypeSpecifier().openCLSpace().space);
             } else {
-                object.addFeatureTag(Tag.OpenCL.DEFAULT_SPACE);
+                object.addFeatureTag(OpenCL.DEFAULT_SPACE);
             }
         }
         append(EventFactory.newLocal(register, object), ctx);
@@ -593,7 +593,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         if(variable instanceof MemoryObject || variable instanceof Register){
             Event event = C.newStore(variable, value, C.NONATOMIC);
             if (isOpenCL) {
-                event.addTags(Tag.OpenCL.DEFAULT_WEAK_SCOPE);
+                event.addTags(OpenCL.DEFAULT_WEAK_SCOPE);
             }
             return append(event, ctx);
         }
@@ -642,11 +642,11 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitNreOpenCLBarrier(NreOpenCLBarrierContext ctx){
         List<String> flags = ctx.openCLFenceFlags().openCLFenceFlag().stream().map(f -> f.flag).toList();
-        String barrierScope = ctx.openCLScope() != null ? ctx.openCLScope().scope : Tag.OpenCL.WORK_GROUP;
+        String barrierScope = ctx.openCLScope() != null ? ctx.openCLScope().scope : OpenCL.WORK_GROUP;
         String name = String.format("barrier(%s.%s)", ctx.openCLFenceFlags().getText(), barrierScope).toLowerCase();
-        Event fence = EventFactory.newControlBarrier(name, ctx.barrierId().getText(), Tag.OpenCL.WORK_GROUP);
+        Event fence = EventFactory.newControlBarrier(name, ctx.barrierId().getText(), OpenCL.WORK_GROUP);
         fence.addTags(flags);
-        if (!Tag.OpenCL.WORK_GROUP.equals(barrierScope)) {
+        if (!OpenCL.WORK_GROUP.equals(barrierScope)) {
             throw new ParsingException("Unsupported control barrier scope '%s'", barrierScope);
         }
         fence.addTags(barrierScope);
@@ -726,7 +726,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
             if (ctx != null) {
                 event.addTags(ctx.scope);
             } else {
-                event.addTags(Tag.OpenCL.DEFAULT_SCOPE);
+                event.addTags(OpenCL.DEFAULT_SCOPE);
             }
         }
     }

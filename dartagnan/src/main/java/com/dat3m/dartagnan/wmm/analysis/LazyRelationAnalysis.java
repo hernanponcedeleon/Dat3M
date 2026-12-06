@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.configuration.Arch;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.ScopeHierarchy;
@@ -422,7 +423,7 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
         public RelationAnalysis.Knowledge visitSyncFence(SyncFence definition) {
             long start = System.currentTimeMillis();
             Map<Event, Set<Event>> data = new HashMap<>();
-            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             events.forEach(e1 -> data.put(e1, events.stream()
                     .filter(e2 -> !exec.areMutuallyExclusive(e1, e2))
                     .collect(ImmutableSet.toImmutableSet())));

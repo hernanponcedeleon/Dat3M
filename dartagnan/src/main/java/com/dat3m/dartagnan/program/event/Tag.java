@@ -1,7 +1,10 @@
 package com.dat3m.dartagnan.program.event;
 
 import com.dat3m.dartagnan.configuration.Arch;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 
 import java.util.List;
 import java.util.Set;
@@ -44,137 +47,6 @@ public final class Tag {
     // TODO: Respect this tag when computing idd and its variants.
     public static final String NO_CARRY_DEPS    = "__NO_CARRY_DEPS";
 
-    // =============================================================================================
-    // =========================================== PTX =============================================
-    // =============================================================================================
-    public static final class PTX {
-        // Scopes
-        public static final String CTA = "CTA";
-        public static final String GPU = "GPU";
-        public static final String SYS = "SYS";
-        // Memory orders
-        public static final String WEAK = "WEAK";
-        public static final String RLX = "RLX"; // RELAXED
-        public static final String ACQ = "ACQ"; // ACQUIRE
-        public static final String REL = "REL"; // RELEASE
-        public static final String ACQ_REL = "ACQ_REL";
-        public static final String SC = "SC";
-        // Proxies
-        public static final String GEN = "GEN"; // GENERIC
-        public static final String TEX = "TEX"; // TEXTURE
-        public static final String SUR = "SUR"; // SURFACE
-        public static final String CON = "CON"; // CONSTANT
-        // Virtual memory
-        public static final String ALIAS = "ALIAS";
-        // Barrier Mode
-        public static final String ARRIVE = "__ARRIVE";
-
-        public static String loadMO(String mo) {
-            return switch (mo) {
-                case ACQ, ACQ_REL -> ACQ;
-                // REL -> RLX to preserve morally-strong in RMW
-                case REL, RLX -> RLX;
-                default -> "";
-            };
-        }
-
-        public static String storeMO(String mo) {
-            return switch (mo) {
-                case REL, ACQ_REL -> REL;
-                // ACQ -> RLX to preserve morally-strong in RMW
-                case ACQ, RLX -> RLX;
-                default -> "";
-            };
-        }
-
-        public static List<String> getScopeTags() {
-            return List.of(CTA, GPU, SYS);
-        }
-    }
-
-    // =============================================================================================
-    // ========================================= Vulkan ============================================
-    // =============================================================================================
-    public static final class Vulkan {
-        public static final String CBAR = "CBAR";
-        public static final String AVDEVICE = "AVDEVICE";
-        public static final String VISDEVICE = "VISDEVICE";
-        // Scopes
-        public static final String SUB_GROUP = "SG";
-        public static final String WORK_GROUP = "WG";
-        public static final String QUEUE_FAMILY = "QF";
-        public static final String DEVICE = "DV";
-        public static final String NON_PRIVATE = "NONPRIV";
-        // Memory orders
-        public static final String ATOM = "ATOM";
-        public static final String ACQUIRE = "ACQ";
-        public static final String RELEASE = "REL";
-        public static final String ACQ_REL = "ACQ_REL";
-        public static final String VISIBLE = "VIS";
-        public static final String AVAILABLE = "AV";
-        public static final String SEM_VISIBLE = "SEMVIS";
-        public static final String SEM_AVAILABLE = "SEMAV";
-        // StorageClass
-        public static final String SC0 = "SC0";
-        public static final String SC1 = "SC1";
-        public static final String SC2 = "SC2";
-        public static final String SC3 = "SC3";
-        // StorageClass Semantics
-        public static final String SEMSC0 = "SEMSC0";
-        public static final String SEMSC1 = "SEMSC1";
-        public static final String SEMSC2 = "SEMSC2";
-        public static final String SEMSC3 = "SEMSC3";
-
-        public static List<String> getScopeTags() {
-            return List.of(SUB_GROUP, WORK_GROUP, QUEUE_FAMILY, DEVICE);
-        }
-
-        public static String loadMO(String mo) {
-            return switch (mo) {
-                case ACQ_REL, ACQUIRE -> ACQUIRE;
-                default -> ATOM;
-            };
-        }
-
-        public static String storeMO(String mo) {
-            return switch (mo) {
-                case ACQ_REL, RELEASE -> RELEASE;
-                default -> ATOM;
-            };
-        }
-    }
-
-    // =============================================================================================
-    // ========================================= OpenCL ============================================
-    // =============================================================================================
-    public static final class OpenCL {
-        // Scopes
-        public static final String WORK_ITEM = "WI";
-        public static final String SUB_GROUP = "SG";
-        public static final String WORK_GROUP = "WG";
-        public static final String DEVICE = "DV";
-        public static final String ALL = "ALL";
-        // Space
-        public static final String GLOBAL_SPACE = "GLOBAL";
-        public static final String LOCAL_SPACE = "LOCAL";
-        public static final String GENERIC_SPACE = "GENERIC";
-        // Default Tags
-        public static final String DEFAULT_SPACE = GENERIC_SPACE;
-        public static final String DEFAULT_SCOPE = DEVICE;
-        public static final String DEFAULT_WEAK_SCOPE = WORK_ITEM;
-
-        public static List<String> getScopeTags() {
-            return List.of(SUB_GROUP, WORK_GROUP, DEVICE, ALL);
-        }
-
-        public static List<String> getSpaceTags() {
-            return List.of(GLOBAL_SPACE, LOCAL_SPACE, GENERIC_SPACE);
-        }
-
-        public static List<String> getSpaceTags(Event e) {
-            return getSpaceTags().stream().filter(e::hasTag).toList();
-        }
-    }
     // =============================================================================================
     // ========================================= Spir-V ============================================
     // =============================================================================================

@@ -1,16 +1,16 @@
 package com.dat3m.dartagnan.frontend.vulkan.event;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.RMWXchgBase;
 
 public class VulkanRMW extends RMWXchgBase {
 
     public VulkanRMW(Register register, Expression address, Expression value, String mo, String scope) {
         super(register, address, value, mo);
-        this.addTags(Tag.Vulkan.ATOM, scope);
+        this.addTags(Vulkan.ATOM, scope);
     }
 
     private VulkanRMW(VulkanRMW other) {

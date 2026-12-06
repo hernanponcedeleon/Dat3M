@@ -6,6 +6,7 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.FunctionType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -41,15 +42,15 @@ public class VisitorSpirvVulkanTest {
         );
         doTestLoad(
                 Set.of(Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1)
+                Set.of(Vulkan.SC1)
         );
         doTestLoad(
                 Set.of(Tag.Spirv.MEM_NON_PRIVATE, Tag.Spirv.DEVICE),
-                Set.of(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.DEVICE)
+                Set.of(Vulkan.NON_PRIVATE, Vulkan.DEVICE)
         );
         doTestLoad(
                 Set.of(Tag.Spirv.MEM_NON_PRIVATE, Tag.Spirv.MEM_VISIBLE, Tag.Spirv.DEVICE, Tag.Spirv.SC_UNIFORM),
-                Set.of(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.VISIBLE, Tag.Vulkan.DEVICE, Tag.Vulkan.SC0)
+                Set.of(Vulkan.NON_PRIVATE, Vulkan.VISIBLE, Vulkan.DEVICE, Vulkan.SC0)
         );
     }
 
@@ -79,15 +80,15 @@ public class VisitorSpirvVulkanTest {
         );
         doTestStore(
                 Set.of(Tag.Spirv.SC_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1)
+                Set.of(Vulkan.SC1)
         );
         doTestStore(
                 Set.of(Tag.Spirv.MEM_NON_PRIVATE, Tag.Spirv.DEVICE),
-                Set.of(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.DEVICE)
+                Set.of(Vulkan.NON_PRIVATE, Vulkan.DEVICE)
         );
         doTestStore(
                 Set.of(Tag.Spirv.MEM_NON_PRIVATE, Tag.Spirv.MEM_AVAILABLE, Tag.Spirv.DEVICE, Tag.Spirv.SC_UNIFORM),
-                Set.of(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.DEVICE, Tag.Vulkan.SC0)
+                Set.of(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.DEVICE, Vulkan.SC0)
         );
     }
 
@@ -113,15 +114,15 @@ public class VisitorSpirvVulkanTest {
     public void testSpirvLoad() {
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1)
         );
         doTestSpirvLoad(
                 Set.of(Tag.Spirv.SC_UNIFORM, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_UNIFORM, Tag.Spirv.SEM_VISIBLE),
-                Set.of(Tag.Vulkan.SC0, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC0, Tag.Vulkan.SEM_VISIBLE)
+                Set.of(Vulkan.SC0, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC0, Vulkan.SEM_VISIBLE)
         );
     }
 
@@ -139,8 +140,8 @@ public class VisitorSpirvVulkanTest {
         // then
         assertEquals(1, seq.size());
         Load load = (Load) seq.getFirst();
-        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.Vulkan.ATOM,
-                Tag.Vulkan.VISIBLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Vulkan.ATOM,
+                Vulkan.VISIBLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseTags, vulTags), load.getTags());
     }
 
@@ -148,15 +149,15 @@ public class VisitorSpirvVulkanTest {
     public void testSpirvStore() {
         doTestSpirvStore(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
         doTestSpirvStore(
                 Set.of(Tag.Spirv.SC_UNIFORM, Tag.Spirv.WORKGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_UNIFORM, Tag.Spirv.SEM_AVAILABLE),
-                Set.of(Tag.Vulkan.SC0, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC0, Tag.Vulkan.SEM_AVAILABLE)
+                Set.of(Vulkan.SC0, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC0, Vulkan.SEM_AVAILABLE)
         );
     }
 
@@ -174,8 +175,8 @@ public class VisitorSpirvVulkanTest {
         // then
         assertEquals(1, seq.size());
         Store store = (Store) seq.getFirst();
-        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.Vulkan.ATOM,
-                Tag.Vulkan.AVAILABLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Vulkan.ATOM,
+                Vulkan.AVAILABLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseTags, vulTags), store.getTags());
     }
 
@@ -183,23 +184,23 @@ public class VisitorSpirvVulkanTest {
     public void testSpirvXchg() {
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP),
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
         doTestSpirvXchg(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQ_REL, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
     }
 
@@ -219,12 +220,12 @@ public class VisitorSpirvVulkanTest {
         // then
         assertEquals(3, seq.size());
         Load load = (Load) seq.get(0);
-        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Tag.Vulkan.ATOM,
-                Tag.Vulkan.VISIBLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Vulkan.ATOM,
+                Vulkan.VISIBLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Store store = (Store) seq.get(1);
-        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Tag.Vulkan.ATOM,
-                Tag.Vulkan.AVAILABLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Vulkan.ATOM,
+                Vulkan.AVAILABLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
         Local local = (Local) seq.get(2);
         assertEquals(register, local.getResultRegister());
@@ -234,23 +235,23 @@ public class VisitorSpirvVulkanTest {
     public void testSpirvRmw() {
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.SUB_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP),
+                Set.of(Vulkan.SC1, Vulkan.SUB_GROUP)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
         doTestSpirvRmw(
                 Set.of(Tag.Spirv.SC_WORKGROUP, Tag.Spirv.WORKGROUP, Tag.Spirv.ACQ_REL, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.SC1, Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.SC1, Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
     }
 
@@ -270,12 +271,12 @@ public class VisitorSpirvVulkanTest {
         // then
         assertEquals(3, seq.size());
         Load load = (Load) seq.get(0);
-        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Tag.Vulkan.ATOM,
-                Tag.Vulkan.VISIBLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW, Vulkan.ATOM,
+                Vulkan.VISIBLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Store store = (Store) seq.get(1);
-        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Tag.Vulkan.ATOM,
-                Tag.Vulkan.AVAILABLE, Tag.Vulkan.NON_PRIVATE);
+        Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW, Vulkan.ATOM,
+                Vulkan.AVAILABLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
         Local local = (Local) seq.get(2);
         assertEquals(register, local.getResultRegister());
@@ -287,26 +288,26 @@ public class VisitorSpirvVulkanTest {
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.RELAXED),
                 Set.of(Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.WORK_GROUP),
-                Set.of(Tag.Vulkan.WORK_GROUP));
+                Set.of(Vulkan.WORK_GROUP),
+                Set.of(Vulkan.WORK_GROUP));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.WORK_GROUP));
+                Set.of(Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.WORK_GROUP));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
                 Set.of(Tag.Spirv.RELAXED, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.WORK_GROUP),
-                Set.of(Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1));
+                Set.of(Vulkan.WORK_GROUP),
+                Set.of(Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1));
         doTestSpirvCmpXchg(
                 Tag.Spirv.WORKGROUP,
                 Set.of(Tag.Spirv.ACQ_REL, Tag.Spirv.SEM_WORKGROUP),
                 Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.WORK_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1),
-                Set.of(Tag.Vulkan.WORK_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1));
+                Set.of(Vulkan.WORK_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1),
+                Set.of(Vulkan.WORK_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1));
     }
 
     private void doTestSpirvCmpXchg(String scope, Set<String> eqTags, Set<String> neqTags, Set<String> loadTags, Set<String> storeTags) {
@@ -326,11 +327,11 @@ public class VisitorSpirvVulkanTest {
         assertEquals(5, seq.size());
         Load load = (Load) seq.get(0);
         Set<String> baseLoadTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.RMW,
-                Tag.Vulkan.ATOM, Tag.Vulkan.VISIBLE, Tag.Vulkan.NON_PRIVATE);
+                Vulkan.ATOM, Vulkan.VISIBLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseLoadTags, loadTags), load.getTags());
         Store store = (Store) seq.get(3);
         Set<String> baseStoreTags = Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.RMW,
-                Tag.Vulkan.ATOM, Tag.Vulkan.AVAILABLE, Tag.Vulkan.NON_PRIVATE);
+                Vulkan.ATOM, Vulkan.AVAILABLE, Vulkan.NON_PRIVATE);
         assertEquals(Sets.union(baseStoreTags, storeTags), store.getTags());
     }
 
@@ -378,19 +379,19 @@ public class VisitorSpirvVulkanTest {
     public void testSpirvMemoryBarrier() {
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.Vulkan.SUB_GROUP)
+                Set.of(Vulkan.SUB_GROUP)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SUB_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SUB_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SUB_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SUB_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
         doTestSpirvMemoryBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.ACQ_REL, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.Vulkan.SUB_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Vulkan.SUB_GROUP, Vulkan.ACQUIRE, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
     }
 
@@ -418,19 +419,19 @@ public class VisitorSpirvVulkanTest {
         );
         doTestSpirvControlBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.RELAXED),
-                Set.of(Tag.FENCE, Tag.Vulkan.SUB_GROUP)
+                Set.of(Tag.FENCE, Vulkan.SUB_GROUP)
         );
         doTestSpirvControlBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.ACQUIRE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.FENCE, Tag.Vulkan.SUB_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.SEMSC1)
+                Set.of(Tag.FENCE, Vulkan.SUB_GROUP, Vulkan.ACQUIRE, Vulkan.SEMSC1)
         );
         doTestSpirvControlBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.RELEASE, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.FENCE, Tag.Vulkan.SUB_GROUP, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Tag.FENCE, Vulkan.SUB_GROUP, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
         doTestSpirvControlBarrier(
                 Set.of(Tag.Spirv.SUBGROUP, Tag.Spirv.ACQ_REL, Tag.Spirv.SEM_WORKGROUP),
-                Set.of(Tag.FENCE, Tag.Vulkan.SUB_GROUP, Tag.Vulkan.ACQUIRE, Tag.Vulkan.RELEASE, Tag.Vulkan.SEMSC1)
+                Set.of(Tag.FENCE, Vulkan.SUB_GROUP, Vulkan.ACQUIRE, Vulkan.RELEASE, Vulkan.SEMSC1)
         );
     }
 
@@ -451,14 +452,14 @@ public class VisitorSpirvVulkanTest {
         // then
         assertEquals(1, seq.size());
         ControlBarrier barrier = (ControlBarrier) seq.getFirst();
-        Set<String> baseTags = Set.of(Tag.VISIBLE, Tag.Vulkan.CBAR);
+        Set<String> baseTags = Set.of(Tag.VISIBLE, Vulkan.CBAR);
         assertEquals(Sets.union(baseTags, expected), barrier.getTags());
     }
 
     @Test
     public void testSpirvControlBarrierExecScope() {
-        toTestSpirvControlBarrierExecScope(Tag.Spirv.WORKGROUP, Tag.Vulkan.WORK_GROUP);
-        toTestSpirvControlBarrierExecScope(Tag.Spirv.SUBGROUP, Tag.Vulkan.SUB_GROUP);
+        toTestSpirvControlBarrierExecScope(Tag.Spirv.WORKGROUP, Vulkan.WORK_GROUP);
+        toTestSpirvControlBarrierExecScope(Tag.Spirv.SUBGROUP, Vulkan.SUB_GROUP);
     }
 
     public void toTestSpirvControlBarrierExecScope(String spvScope, String expected) {

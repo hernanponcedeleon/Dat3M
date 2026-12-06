@@ -16,7 +16,6 @@ import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -78,7 +77,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
     // Proxy declarator list
     @Override
     public Object visitVariableDeclaratorProxy(VariableDeclaratorProxyContext ctx) {
-        if (ctx.proxyType().content.equals(Tag.PTX.GEN)) {
+        if (ctx.proxyType().content.equals(PTX.GEN)) {
             programBuilder.initVirLocEqLocAliasGen(ctx.location(0).getText(),
                     ctx.location(1).getText());
         } else {
@@ -130,12 +129,12 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         String mo = ctx.mo().content;
         Event store = PTX.newStore(object, constant, mo);
         switch (mo) {
-            case Tag.PTX.WEAK -> {
+            case PTX.WEAK -> {
                 if (ctx.scope() != null) {
                     throw new ParsingException("Weak store instruction doesn't need scope: " + ctx.scope().content);
                 }
             }
-            case Tag.PTX.REL, Tag.PTX.RLX -> store.addTags(ctx.scope().content);
+            case PTX.REL, PTX.RLX -> store.addTags(ctx.scope().content);
             default -> throw new ParsingException("Store instruction doesn't support mo: " + mo);
         }
         store.addTags(ctx.store().storeProxy);
@@ -192,12 +191,12 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         String mo = ctx.mo().content;
         Event load = PTX.newLoad(register, location, mo);
         switch (mo) {
-            case Tag.PTX.WEAK -> {
+            case PTX.WEAK -> {
                 if (ctx.scope() != null) {
                     throw new ParsingException("Weak load instruction doesn't need scope: " + ctx.scope().content);
                 }
             }
-            case Tag.PTX.ACQ, Tag.PTX.RLX -> load.addTags(ctx.scope().content);
+            case PTX.ACQ, PTX.RLX -> load.addTags(ctx.scope().content);
             default -> throw new ParsingException("Load instruction doesn't support mo: " + mo);
         }
         load.addTags(ctx.load().loadProxy);
@@ -212,7 +211,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         IntBinaryOp op = ctx.operation().op;
         String mo = ctx.mo().content;
         String scope = ctx.scope().content;
-        if (!(mo.equals(Tag.PTX.ACQ) || mo.equals(Tag.PTX.REL) || mo.equals(Tag.PTX.ACQ_REL) || mo.equals(Tag.PTX.RLX))) {
+        if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
         Event atom = PTX.newAtomOp(object, register_destination, value, op, mo, scope);
@@ -228,7 +227,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         Expression value = (Expression) ctx.value(1).accept(this);
         String mo = ctx.mo().content;
         String scope = ctx.scope().content;
-        if (!(mo.equals(Tag.PTX.ACQ) || mo.equals(Tag.PTX.REL) || mo.equals(Tag.PTX.ACQ_REL) || mo.equals(Tag.PTX.RLX))) {
+        if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
         Event atom = PTX.newAtomCAS(object, register_destination, expected, value, mo, scope);
@@ -243,7 +242,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         Expression value = (Expression) ctx.value().accept(this);
         String mo = ctx.mo().content;
         String scope = ctx.scope().content;
-        if (!(mo.equals(Tag.PTX.ACQ) || mo.equals(Tag.PTX.REL) || mo.equals(Tag.PTX.ACQ_REL) || mo.equals(Tag.PTX.RLX))) {
+        if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
         Event atom = PTX.newAtomExch(object, register_destination, value, mo, scope);
@@ -258,7 +257,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         IntBinaryOp op = ctx.operation().op;
         String mo = ctx.mo().content;
         String scope = ctx.scope().content;
-        if (!(mo.equals(Tag.PTX.ACQ) || mo.equals(Tag.PTX.REL) || mo.equals(Tag.PTX.ACQ_REL) || mo.equals(Tag.PTX.RLX))) {
+        if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Red instruction doesn't support mo: " + mo);
         }
         Event red = PTX.newRedOp(object, value, op, mo, scope);
@@ -270,11 +269,11 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
     public Object visitFencePhysic(FencePhysicContext ctx) {
         String mo = ctx.mo().content;
         String scope = ctx.scope().content;
-        if (!(mo.equals(Tag.PTX.ACQ_REL) || mo.equals(Tag.PTX.SC))) {
+        if (!(mo.equals(PTX.ACQ_REL) || mo.equals(PTX.SC))) {
             throw new ParsingException("Fence instruction doesn't support mo: " + mo);
         }
         Event fence = PTX.newFence(ctx.getText().toLowerCase());
-        fence.addTags(mo, scope, Tag.PTX.GEN);
+        fence.addTags(mo, scope, PTX.GEN);
         return append(fence, ctx);
     }
 
@@ -288,7 +287,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
     @Override
     public Object visitFenceAlias(FenceAliasContext ctx) {
         Event fence = PTX.newFence(ctx.getText().toLowerCase());
-        fence.addTags(Tag.PTX.ALIAS);
+        fence.addTags(PTX.ALIAS);
         return append(fence, ctx);
     }
 
@@ -298,17 +297,17 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         String instanceId = ctx.constant().getText();
         Event barrier;
         if (ctx.barrierId() == null) {
-            barrier = EventFactory.newControlBarrier(name, instanceId, Tag.PTX.CTA);
+            barrier = EventFactory.newControlBarrier(name, instanceId, PTX.CTA);
         } else {
             Expression id = (Expression) ctx.barrierId().accept(this);
             Expression quorum = null;
             if (ctx.barrierQuorum() != null) {
                 quorum = (Expression) ctx.barrierQuorum().accept(this);
             }
-            barrier = EventFactory.newNamedBarrier(name, instanceId, Tag.PTX.CTA, id, quorum);
+            barrier = EventFactory.newNamedBarrier(name, instanceId, PTX.CTA, id, quorum);
         }
         if(ctx.barrierMode().Arrive() != null) {
-            barrier.addTags(Tag.PTX.ARRIVE);
+            barrier.addTags(PTX.ARRIVE);
         }
         return append(barrier, ctx);
     }

@@ -7,7 +7,7 @@ import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.expression.integers.*;
 import com.dat3m.dartagnan.expression.booleans.*;
 import com.dat3m.dartagnan.frontend.c.linux.Linux;
-import com.dat3m.dartagnan.program.event.Tag.OpenCL;
+import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 }
 
 main

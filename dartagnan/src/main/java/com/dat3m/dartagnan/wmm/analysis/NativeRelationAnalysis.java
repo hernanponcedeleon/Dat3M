@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
@@ -1171,7 +1172,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         public MutableKnowledge visitSyncFence(SyncFence syncFence) {
             final IndexedEventGraph may = newGraphForDefinition(syncFence);
             final IndexedEventGraph must = newGraphWithDomain(may);
-            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             for (Event e1 : fenceEventsSC) {
                 final Set<Event> e1Mutex = execExcluding(e1);
                 for (Event e2 : fenceEventsSC) {

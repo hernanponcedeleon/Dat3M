@@ -2,16 +2,16 @@ package com.dat3m.dartagnan.frontend.vulkan.event;
 
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.EventVisitor;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.common.RMWOpResultBase;
 
 public class VulkanRMWOp extends RMWOpResultBase {
 
     public VulkanRMWOp(Register register, Expression address, IntBinaryOp op, Expression operand, String mo, String scope) {
         super(register, address, op, operand, mo);
-        this.addTags(Tag.Vulkan.ATOM, scope);
+        this.addTags(Vulkan.ATOM, scope);
     }
 
     private VulkanRMWOp(VulkanRMWOp other) {
