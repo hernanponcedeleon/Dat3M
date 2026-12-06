@@ -562,3 +562,9 @@ litmus/VULKAN/Basic/Chains/availability-mixed-2b.litmus,0
 litmus/VULKAN/Basic/Chains/visibility-fence-2.litmus,0
 litmus/VULKAN/Basic/Chains/visibility-mixed-2a.litmus,0
 litmus/VULKAN/Basic/Chains/visibility-mixed-2b.litmus,0
+litmus/VULKAN/Basic/Chains/availability-fence.litmus,0
+litmus/VULKAN/Basic/Chains/availability-mixed-a.litmus,0
+litmus/VULKAN/Basic/Chains/availability-mixed-b.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-fence.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-mixed-a.litmus,0
+litmus/VULKAN/Basic/Chains/visibility-mixed-b.litmus,0
