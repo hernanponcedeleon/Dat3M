@@ -87,12 +87,12 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     @Override
     public Object visitGlobalDeclaratorLocationLocation(GlobalDeclaratorLocationLocationContext ctx) {
-        if(ctx.Ast() == null) {
+        if (ctx.Ast() == null) {
             programBuilder.initLocEqLocPtr(ctx.varName(0).getText(), ctx.varName(1).getText());
         } else {
             String rightName = ctx.varName(1).getText();
             MemoryObject object = programBuilder.getMemoryObject(rightName);
-            if(object != null){
+            if (object != null) {
                 programBuilder.initLocEqConst(ctx.varName(0).getText(), object);
             } else {
                 programBuilder.initLocEqLocVal(ctx.varName(0).getText(), ctx.varName(1).getText());
@@ -105,7 +105,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Object visitGlobalDeclaratorRegisterLocation(GlobalDeclaratorRegisterLocationContext ctx) {
         // FIXME: We visit declarators before threads, so we need to create threads early
         final int lineOfCode = ctx.getStart().getLine();
-        if(ctx.Ast() == null){
+        if (ctx.Ast() == null) {
             programBuilder.initRegEqLocPtr(ctx.threadId().id, ctx.varName(0).getText(), ctx.varName(1).getText(), archType, lineOfCode);
         } else {
             String rightName = ctx.varName(1).getText();
@@ -124,15 +124,15 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         String name = ctx.varName().getText();
         Integer size = ctx.DigitSequence() != null ? Integer.parseInt(ctx.DigitSequence().getText()) : null;
 
-        if(ctx.initArray() == null && size != null && size > 0){
+        if (ctx.initArray() == null && size != null && size > 0) {
             programBuilder.newMemoryObject(name,size);
             return null;
         }
         if(ctx.initArray() != null){
-            if(size == null || ctx.initArray().arrayElement().size() == size){
+            if (size == null || ctx.initArray().arrayElement().size() == size) {
                 List<Expression> values = new ArrayList<>();
-                for(ArrayElementContext elCtx : ctx.initArray().arrayElement()){
-                    if(elCtx.constant() != null){
+                for (ArrayElementContext elCtx : ctx.initArray().arrayElement()){
+                    if (elCtx.constant() != null) {
                         values.add(expressions.parseValue(elCtx.constant().getText(), archType));
                     } else {
                         String varName = elCtx.varName().getText();
@@ -179,15 +179,16 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitThreadContent(ThreadContentContext ctx) {
         visitThreadArguments(ctx.threadArguments());
-        for(ExpressionContext expressionContext : ctx.expression())
+        for (ExpressionContext expressionContext : ctx.expression()) {
             expressionContext.accept(this);
+        }
         return null;
     }
 
     @Override
     public Object visitThreadArguments(ThreadArgumentsContext ctx){
         if(ctx != null){
-            for(ThreadArgumentContext threadArgumentContext : ctx.threadArgument()){
+            for (ThreadArgumentContext threadArgumentContext : ctx.threadArgument()) {
                 threadArgumentContext.accept(this);
             }
         }
@@ -228,20 +229,21 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         IfAsJump ifEvent = EventFactory.newIfJumpUnless(expressions.makeBooleanCast(expr), elseL, endL);
         append(ifEvent, ctx);
 
-        for(ExpressionContext expressionContext : ctx.expression())
+        for(ExpressionContext expressionContext : ctx.expression()) {
             expressionContext.accept(this);
+        }
         CondJump jumpToEnd = EventFactory.newGoto(endL);
         append(jumpToEnd, ctx);
 
         append(elseL, ctx);
-        if(ctx.elseExpression() != null){
+        if (ctx.elseExpression() != null) {
             ctx.elseExpression().accept(this);
         }
         append(endL, ctx);
         return null;
     }
 
-	@Override
+    @Override
     public Object visitWhileExpression(WhileExpressionContext ctx) {
         whileId++;
         Label headL = programBuilder.getOrCreateLabel(currentThread,"head_" + whileId);
@@ -547,14 +549,14 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     @Override
     public Object visitNreStore(NreStoreContext ctx){
-        Expression value = (Expression)ctx.value.accept(this);
+        Expression value = (Expression) ctx.value.accept(this);
         Event event = Linux.newStore(getAddress(ctx.address), value, ctx.mo);
         return append(event, ctx);
     }
 
     @Override
     public Object visitNreWriteOnce(NreWriteOnceContext ctx){
-        Expression value = (Expression)ctx.value.accept(this);
+        Expression value = (Expression) ctx.value.accept(this);
         Event event = Linux.newStore(getAddress(ctx.address), value, ctx.mo);
         return append(event, ctx);
     }
@@ -581,7 +583,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Object visitNreAssignment(NreAssignmentContext ctx){
         Expression variable = (Expression)ctx.varName().accept(this);
         if(ctx.Ast() == null){
-            if(variable instanceof Register reg){
+            if (variable instanceof Register reg){
                 returnRegister = reg;
                 ctx.re().accept(this);
                 return null;
@@ -590,7 +592,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
         }
 
         Expression value = (Expression)ctx.re().accept(this);
-        if(variable instanceof MemoryObject || variable instanceof Register){
+        if (variable instanceof MemoryObject || variable instanceof Register){
             Event event = C.newStore(variable, value, C.NONATOMIC);
             if (isOpenCL) {
                 event.addTags(OpenCL.DEFAULT_WEAK_SCOPE);
@@ -603,9 +605,9 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     @Override
     public Object visitNreRegDeclaration(NreRegDeclarationContext ctx){
         Register register = programBuilder.getRegister(scope, ctx.varName().getText());
-        if(register == null){
+        if (register == null) {
             register = programBuilder.getOrNewRegister(scope, ctx.varName().getText(), archType);
-            if(ctx.re() != null){
+            if (ctx.re() != null) {
                 returnRegister = register;
                 ctx.re().accept(this);
             }
@@ -643,14 +645,11 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     public Object visitNreOpenCLBarrier(NreOpenCLBarrierContext ctx){
         List<String> flags = ctx.openCLFenceFlags().openCLFenceFlag().stream().map(f -> f.flag).toList();
         String barrierScope = ctx.openCLScope() != null ? ctx.openCLScope().scope : OpenCL.WORK_GROUP;
-        String name = String.format("barrier(%s.%s)", ctx.openCLFenceFlags().getText(), barrierScope).toLowerCase();
-        Event fence = EventFactory.newControlBarrier(name, ctx.barrierId().getText(), OpenCL.WORK_GROUP);
-        fence.addTags(flags);
         if (!OpenCL.WORK_GROUP.equals(barrierScope)) {
             throw new ParsingException("Unsupported control barrier scope '%s'", barrierScope);
         }
-        fence.addTags(barrierScope);
-        return append(fence, ctx);
+        String name = String.format("barrier(%s.%s)", ctx.openCLFenceFlags().getText(), barrierScope).toLowerCase();
+        return append(OpenCL.newBarrier(name, ctx.barrierId().getText(), flags), ctx);
     }
 
     @Override
@@ -673,7 +672,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     @Override
     public Expression visitVarName(VarNameContext ctx){
-        if(scope > -1){
+        if (scope > -1){
             Register register = programBuilder.getRegister(scope, ctx.getText());
             if(register != null){
                 return register;
@@ -694,7 +693,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     private Expression getAddress(ReContext ctx){
         Expression address = (Expression)ctx.accept(this);
-        if(address.getType() instanceof IntegerType){
+        if (address.getType() instanceof IntegerType){
            return address;
         }
         throw new ParsingException("Invalid syntax near " + ctx.getText());
@@ -723,11 +722,7 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
     private void addScopeTag(Event event, OpenCLScopeContext ctx) {
         if (isOpenCL) {
-            if (ctx != null) {
-                event.addTags(ctx.scope);
-            } else {
-                event.addTags(OpenCL.DEFAULT_SCOPE);
-            }
+            event.addTags(ctx != null ? ctx.scope : OpenCL.DEFAULT_SCOPE);
         }
     }
 

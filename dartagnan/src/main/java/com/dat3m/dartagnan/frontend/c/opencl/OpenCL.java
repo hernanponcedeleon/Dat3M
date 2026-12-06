@@ -1,10 +1,12 @@
 package com.dat3m.dartagnan.frontend.c.opencl;
 
 import com.dat3m.dartagnan.program.event.Event;
+import com.dat3m.dartagnan.program.event.EventFactory;
+import com.dat3m.dartagnan.program.event.core.ControlBarrier;
 
 import java.util.List;
 
-// The OpenCL dialect of C: its tags (scopes and address spaces). It has no events of its own.
+// The OpenCL dialect of C: its tags (scopes and address spaces) and a factory for its barrier.
 public final class OpenCL {
     private OpenCL() {}
 
@@ -35,5 +37,15 @@ public final class OpenCL {
 
     public static List<String> getSpaceTags(Event e) {
         return getSpaceTags().stream().filter(e::hasTag).toList();
+    }
+
+    // =========================================== Events ===========================================
+
+    // A work-group control barrier that also fences the address spaces given by its flags (GLOBAL/LOCAL).
+    public static ControlBarrier newBarrier(String name, String instanceId, List<String> flags) {
+        final ControlBarrier barrier = EventFactory.newControlBarrier(name, instanceId, WORK_GROUP);
+        barrier.addTags(flags);
+        barrier.addTags(WORK_GROUP);
+        return barrier;
     }
 }
