@@ -9,12 +9,9 @@ import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.CondJump;
 import com.dat3m.dartagnan.program.event.core.Dealloc;
 import com.dat3m.dartagnan.program.event.core.MemoryCoreEvent;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.wmm.Wmm;
 import com.google.common.base.Preconditions;
-import com.google.common.collect.ImmutableList;
 
 import java.util.*;
 
@@ -38,7 +35,6 @@ public class ExecutionModel {
     private final ArrayList<EventData> eventList;
     private final ArrayList<Thread> threadList;
     private final Map<Thread, List<EventData>> threadEventsMap;
-    private final Map<Thread, List<List<EventData>>> atomicBlocksMap;
     private final Map<Object, Set<EventData>> addressReadsMap;
     private final Map<Object, Set<EventData>> addressWritesMap;
 
@@ -46,7 +42,6 @@ public class ExecutionModel {
     private List<EventData> eventListView;
     private List<Thread> threadListView;
     private Map<Thread, List<EventData>> threadEventsMapView;
-    private Map<Thread, List<List<EventData>>> atomicBlocksMapView;
     private Map<Object, Set<EventData>> addressReadsMapView;
     private Map<Object, Set<EventData>> addressWritesMapView;
 
@@ -56,7 +51,6 @@ public class ExecutionModel {
         eventList = new ArrayList<>(100);
         threadList = new ArrayList<>(getProgram().getThreads().size());
         threadEventsMap = new HashMap<>(getProgram().getThreads().size() * 4/3, 0.75f);
-        atomicBlocksMap = new HashMap<>();
         addressReadsMap = new HashMap<>();
         addressWritesMap = new HashMap<>();
         eventMap = new EventMap();
@@ -72,7 +66,6 @@ public class ExecutionModel {
         eventListView = Collections.unmodifiableList(eventList);
         threadListView = Collections.unmodifiableList(threadList);
         threadEventsMapView = Collections.unmodifiableMap(threadEventsMap);
-        atomicBlocksMapView = Collections.unmodifiableMap(atomicBlocksMap);
         addressReadsMapView = Collections.unmodifiableMap(addressReadsMap);
         addressWritesMapView = Collections.unmodifiableMap(addressWritesMap);
     }
@@ -111,7 +104,6 @@ public class ExecutionModel {
     public Map<Thread, List<EventData>> getThreadEventsMap() {
         return threadEventsMapView;
     }
-    public Map<Thread, List<List<EventData>>> getAtomicBlocksMap() { return atomicBlocksMapView; }
 
     public Map<Object, Set<EventData>> getAddressReadsMap() {
         return addressReadsMapView;
@@ -144,19 +136,15 @@ public class ExecutionModel {
         eventList.clear();
         threadList.clear();
         threadEventsMap.clear();
-        atomicBlocksMap.clear();
         addressWritesMap.clear();
         addressReadsMap.clear();
         eventMap.clear();
 
         List<Thread> threadList = new ArrayList<>(getProgram().getThreads());
         List<Integer> threadEndIndexList = new ArrayList<>(threadList.size());
-        Map<Thread, List<List<Integer>>> atomicBlockRangesMap = new HashMap<>();
 
         for (Thread thread : threadList) {
-            List<List<Integer>> atomicBlockRanges = atomicBlockRangesMap.computeIfAbsent(thread, _ -> new ArrayList<>());
             Event e = thread.getEntry();
-            int atomicBegin = -1;
             int localId = 0;
             do {
                 if (!irModel.isExecuted(e)) {
@@ -167,18 +155,6 @@ public class ExecutionModel {
                     addEvent(e, id++, localId++);
                 }
 
-                // ===== Atomic blocks =====
-                switch (e) {
-                    case BeginAtomic _ -> atomicBegin = id;
-                    case EndAtomic _ -> {
-                        Preconditions.checkState(atomicBegin != -1, "EndAtomic without matching BeginAtomic in model");
-                        atomicBlockRanges.add(ImmutableList.of(atomicBegin, id));
-                        atomicBegin = -1;
-                    }
-                    default -> { }
-                }
-                // =========================
-
                 if (e instanceof CondJump jump && irModel.jumpTaken(jump)) {
                     e = jump.getLabel();
                 } else {
@@ -186,10 +162,6 @@ public class ExecutionModel {
                 }
 
             } while (e != null);
-            // We have a BeginAtomic without EndAtomic since the program terminated within the block
-            if (atomicBegin != -1) {
-                atomicBlockRanges.add(ImmutableList.of(atomicBegin, id));
-            }
             // -----------
             threadEndIndexList.add(id);
         }
@@ -202,11 +174,6 @@ public class ExecutionModel {
             if (start != end) {
                 this.threadList.add(thread);
                 threadEventsMap.put(thread, Collections.unmodifiableList(eventList.subList(start, end)));
-
-                atomicBlocksMap.put(thread, new ArrayList<>());
-                for (List<Integer> aRange : atomicBlockRangesMap.get(thread)) {
-                    atomicBlocksMap.get(thread).add(eventList.subList(aRange.get(0), aRange.get(1)));
-                }
             }
             start = end;
         }

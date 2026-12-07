@@ -3,12 +3,13 @@ package com.dat3m.dartagnan.program.processing.libraries;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.program.Function;
+import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.functions.FunctionCall;
+import com.dat3m.dartagnan.program.event.functions.Return;
 import com.dat3m.dartagnan.program.event.functions.ValueFunctionCall;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Options;
@@ -17,7 +18,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import static com.google.common.base.Preconditions.checkNotNull;
 
 @Options
 public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
@@ -26,7 +26,7 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
         // --------------------------- SVCOMP ---------------------------
         VERIFIER_ATOMIC_BEGIN("__VERIFIER_atomic_begin", VerifierLibrary::inlineAtomicBegin),
         VERIFIER_ATOMIC_END("__VERIFIER_atomic_end", VerifierLibrary::inlineAtomicEnd),
-        // --------------------------- __VERIFIER ---------------------------
+        // --------------------------- Generic ---------------------------
         VERIFIER_LOOP_BOUND("__VERIFIER_loop_bound",  VerifierLibrary::inlineLoopBound),
         VERIFIER_ASSUME("__VERIFIER_assume", VerifierLibrary::inlineAssume),
         VERIFIER_ASSERT("__VERIFIER_assert", VerifierLibrary::inlineVerifierAssert),
@@ -57,7 +57,6 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
         }
     }
 
-
     public VerifierLibrary(Configuration config) throws InvalidConfigurationException {
         super(config);
     }
@@ -65,6 +64,12 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
     @Override
     protected VerifierLibrary getThis() {
         return this;
+    }
+
+    @Override
+    public void link(Program program) {
+        super.link(program);
+        instrumentSvcompAtomicFunctions(program);
     }
 
     @Override
@@ -76,12 +81,7 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
                 .findFirst();
     }
 
-
     // ========================================================================================
-
-    //FIXME This might have concurrency issues if processing multiple programs at the same time.
-    // It also relies on the fact that we handle calls in program order.
-    private BeginAtomic currentAtomicBegin;
 
     private List<Event> inlineLoopBound(FunctionCall call) {
         final Expression boundExpression = call.getArguments().get(0);
@@ -91,14 +91,6 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
     private List<Event> inlineAssume(FunctionCall call) {
         final Expression assumption = call.getArguments().get(0);
         return List.of(EventFactory.newAssume(expressions.makeBooleanCast(assumption)));
-    }
-
-    private List<Event> inlineAtomicBegin(FunctionCall ignored) {
-        return List.of(currentAtomicBegin = EventFactory.Svcomp.newBeginAtomic());
-    }
-
-    private List<Event> inlineAtomicEnd(FunctionCall ignored) {
-        return List.of(EventFactory.Svcomp.newEndAtomic(checkNotNull(currentAtomicBegin)));
     }
 
     private List<Event> inlineVerifierAssert(FunctionCall call) {
@@ -162,5 +154,33 @@ public class VerifierLibrary extends AbstractLibrary<VerifierLibrary> {
     }
 
     // ====================================================================
+    // Svcomp special functions
+    // TODO: Maybe extract into dedicated Svcomp library?
+
+    // Functions named __VERIFIER_atomic_* are executed atomically.
+    // We enforce this rule by instrumenting their body with __VERIFIER_atomic_begin() and __VERIFIER_atomic_end()
+    private final static String ATOMIC_FUNCTION_PREFIX = "__VERIFIER_atomic";
+
+    private void instrumentSvcompAtomicFunctions(Program program) {
+        for (Function function : program.getFunctions()) {
+            if (!function.hasBody() || !function.getName().startsWith(ATOMIC_FUNCTION_PREFIX)) {
+                continue;
+            }
+            for (Return ret : function.getEvents(Return.class)) {
+                ret.insertBefore(EventFactory.Svcomp.newEndAtomic());
+            }
+            function.getEntry().insertBefore(EventFactory.Svcomp.newBeginAtomic());
+        }
+    }
+
+    private List<Event> inlineAtomicBegin(FunctionCall ignored) {
+        return List.of(EventFactory.Svcomp.newBeginAtomic());
+    }
+
+    private List<Event> inlineAtomicEnd(FunctionCall ignored) {
+        return List.of(EventFactory.Svcomp.newEndAtomic());
+    }
+
+    // ========================================================================================
     
 }

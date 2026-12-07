@@ -4,8 +4,6 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.annotations.CodeAnnotation;
 import com.dat3m.dartagnan.program.event.core.threading.ThreadArgument;
 import com.dat3m.dartagnan.program.event.lang.dat3m.NonDetChoice;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 
 public interface EventVisitor<T> {
 
@@ -48,8 +46,6 @@ public interface EventVisitor<T> {
     }
 
     // ------------------ Intermediate events ------------------
-    default T visitBeginAtomic(BeginAtomic e) { return visitEvent(e); }
-    default T visitEndAtomic(EndAtomic e) { return visitEvent(e); }
     default T visitNonDetChoice(NonDetChoice e) { return visitEvent(e); }
 
 }

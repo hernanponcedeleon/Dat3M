@@ -2,10 +2,8 @@ package com.dat3m.dartagnan.program.event;
 
 import com.dat3m.dartagnan.metadata.Metadata;
 import com.dat3m.dartagnan.program.Function;
-import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.metadata.MetadataCarrier;
-import com.dat3m.dartagnan.task.Context;
 
 import java.util.Collection;
 import java.util.List;
@@ -82,8 +80,6 @@ public interface Event extends Comparable<Event>, MetadataCarrier<Event> {
     Event getCopy();
 
     <T> T accept(EventVisitor<T> visitor);
-
-    void runLocalAnalysis(Program program, Context context);
 
     // This method needs to get overwritten for conditional events.
     boolean cfImpliesExec();

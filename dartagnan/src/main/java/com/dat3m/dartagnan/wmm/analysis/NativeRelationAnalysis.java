@@ -15,7 +15,6 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import com.dat3m.dartagnan.program.memory.VirtualMemoryObject;
 import com.dat3m.dartagnan.utils.collections.IndexedDomain;
 import com.dat3m.dartagnan.utils.collections.IndexedSet;
@@ -783,19 +782,6 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             for (RMWStore store : program.getThreadEvents(RMWStore.class)) {
                 must.add(store.getLoadEvent(), store);
             }
-            // Atomics blocks: BeginAtomic -> EndAtomic
-            for (EndAtomic end : program.getThreadEvents(EndAtomic.class)) {
-                List<Event> block = end.getBlock().stream().filter(x -> x.hasTag(VISIBLE)).toList();
-                for (int i = 0; i < block.size(); i++) {
-                    final Event e = block.get(i);
-                    final Set<Event> eMutex = execExcluding(e);
-                    for (int j = i + 1; j < block.size(); j++) {
-                        if (!eMutex.contains(block.get(j))) {
-                            must.add(e, block.get(j));
-                        }
-                    }
-                }
-            }
             return new MutableKnowledge(must, newGraph(must));
         }
 
@@ -1003,12 +989,11 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 // This information is not expressible in terms of min/must sets, but
                 // we could still encode it.
                 int sizeBefore = may.size();
-                // Atomics blocks: BeginAtomic -> EndAtomic
-                for (EndAtomic endAtomic : program.getThreadEvents(EndAtomic.class)) {
+                for (List<Event> block : findAtomicBlocks()) {
                     // Collect memEvents of the atomic block
                     List<Store> writes = new ArrayList<>();
                     List<Load> reads = new ArrayList<>();
-                    for (Event b : endAtomic.getBlock()) {
+                    for (Event b : block) {
                         switch (b) {
                             case Load load -> reads.add(load);
                             case Store store -> writes.add(store);
@@ -1960,5 +1945,30 @@ public class NativeRelationAnalysis implements RelationAnalysis {
 
     private Set<Event> execExcluding(Event event) {
         return exec.excludingEvents(event);
+    }
+
+    // Atomic blocks are delimited by events tagged BEGIN_ATOMIC and END_ATOMIC (they do not nest).
+    // A block contains the events between a BEGIN_ATOMIC and the next END_ATOMIC of its thread
+    // that are not mutually exclusive with the BEGIN_ATOMIC.
+    // If the thread ends inside a block, the block extends to the end of the thread.
+    private List<List<Event>> findAtomicBlocks() {
+        final List<List<Event>> blocks = new ArrayList<>();
+        for (Thread thread : task.getProgram().getThreads()) {
+            Event begin = null;
+            List<Event> block = null;
+            for (Event e : thread.getEvents()) {
+                if (e.hasTag(Svcomp.BEGIN_ATOMIC)) {
+                    begin = e;
+                    block = new ArrayList<>();
+                    blocks.add(block);
+                } else if (e.hasTag(Svcomp.END_ATOMIC)) {
+                    begin = null;
+                    block = null;
+                } else if (begin != null && !exec.areMutuallyExclusive(begin, e)) {
+                    block.add(e);
+                }
+            }
+        }
+        return blocks;
     }
 }
