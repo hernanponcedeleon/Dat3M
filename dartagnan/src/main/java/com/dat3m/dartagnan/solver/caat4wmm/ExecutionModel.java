@@ -11,7 +11,6 @@ import com.dat3m.dartagnan.program.event.core.Dealloc;
 import com.dat3m.dartagnan.program.event.core.MemoryCoreEvent;
 import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.wmm.Wmm;
-import com.google.common.base.Preconditions;
 
 import java.util.*;
 
