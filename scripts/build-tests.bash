@@ -53,7 +53,11 @@ build-ck-for-arch() {
 build-vsync-for-arch() {
   arch="$1"
   archdir="$arch"
-  cflags="--sysroot=. -I$dir_vsync/include -I$dir_vsync/test/include -I$dir_vsync/vatomic/include -target $arch-pc-linux-gnu -DVATOMIC_DISABLE_ARM64_LSE -DVSYNC_DISABLE_POLITE_AWAIT -DVSYNC_VERIFICATION -DVSYNC_VERIFICATION_DAT3M -DVSYNCER_CHECK=on -DVSYNC_VERIFICATION_QUICK"
+  cflags="--sysroot=. -I$dir_vsync/include -I$dir_vsync/test/include -I$dir_vsync/vatomic/include"
+  cflags="$cflags -DVSYNC_DISABLE_POLITE_AWAIT"
+  cflags="$cflags -DVSYNC_VERIFICATION -DVSYNC_VERIFICATION_DAT3M -DVSYNCER_CHECK=on -DVSYNC_VERIFICATION_QUICK"
+  # Add declarations for __VERIFIER_assume etc. because they are missing in libvsync.
+  cflags="$cflags -include $dir_dat3m/include/dat3m.h"
   names=$(cat <<EOF
 verify/thread/mutex_musl
 verify/thread/mutex_slim
@@ -82,7 +86,7 @@ EOF
     cflags="$cflags -target arm-linux-gnueabihf -I/usr/arm-linux-gnueabihf/include"
     ;;
     aarch64)
-    cflags="$cflags -target aarch64-linux-gnu -I/usr/aarch64-linux-gnu/include"
+    cflags="$cflags -target aarch64-linux-gnu -I/usr/aarch64-linux-gnu/include -DVATOMIC_DISABLE_ARM64_LSE"
     archdir="armv8"
     ;;
     *)
@@ -134,7 +138,7 @@ docker-run() {
 }
 
 git-clone "$dir_ck" https://github.com/concurrencykit/ck.git 0.7.2 "Concurrency kit"
-git-clone "$dir_vsync" https://github.com/open-s4c/libvsync.git v4.3.0 "Libvsync"
+git-clone "$dir_vsync" https://github.com/open-s4c/libvsync.git v3.6.0 "Libvsync"
 cd "$dir_dat3m"
 if which docker >/dev/null
 then
