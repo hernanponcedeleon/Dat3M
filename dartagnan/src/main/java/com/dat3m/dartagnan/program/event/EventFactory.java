@@ -26,7 +26,6 @@ import com.dat3m.dartagnan.program.event.lang.dat3m.*;
 import com.dat3m.dartagnan.program.event.lang.linux.*;
 import com.dat3m.dartagnan.program.event.lang.llvm.*;
 import com.dat3m.dartagnan.program.event.lang.spirv.*;
-import com.dat3m.dartagnan.program.event.lang.svcomp.*;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 
@@ -509,12 +508,12 @@ public class EventFactory {
         private Svcomp() {
         }
 
-        public static BeginAtomic newBeginAtomic() {
-            return new BeginAtomic();
+        public static GenericVisibleEvent newBeginAtomic() {
+            return new GenericVisibleEvent("__VERIFIER_begin_atomic", Tag.Svcomp.BEGIN_ATOMIC);
         }
 
-        public static EndAtomic newEndAtomic(BeginAtomic begin) {
-            return new EndAtomic(begin);
+        public static GenericVisibleEvent newEndAtomic() {
+            return new GenericVisibleEvent("__VERIFIER_end_atomic", Tag.Svcomp.END_ATOMIC);
         }
     }
 

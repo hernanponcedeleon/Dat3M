@@ -8,8 +8,6 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.annotations.CodeAnnotation;
 import com.dat3m.dartagnan.program.event.core.special.StateSnapshot;
 import com.dat3m.dartagnan.program.event.core.threading.*;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import org.sosy_lab.common.configuration.Configuration;
 
 import java.util.Arrays;
@@ -38,10 +36,7 @@ public class CoreCodeVerification implements FunctionProcessor {
             Assume.class, Assert.class, InstructionBoundary.class,
             ThreadCreate.class, ThreadJoin.class, ThreadArgument.class, ThreadStart.class, ThreadReturn.class,
             ControlBarrier.class, NamedBarrier.class,
-            BeginAtomic.class, EndAtomic.class,
             StateSnapshot.class
-            // We add SVCOMP atomic blocks here as well, despite them not being part of the core package.
-            // TODO: We might want to find a more systematic way to extend the core with these custom events.
     ));
 
     @Override

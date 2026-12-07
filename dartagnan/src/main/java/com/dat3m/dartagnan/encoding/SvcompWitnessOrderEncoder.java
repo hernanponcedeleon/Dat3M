@@ -1,11 +1,12 @@
 package com.dat3m.dartagnan.encoding;
 
 import com.dat3m.dartagnan.program.Program;
+import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.core.Init;
 import com.dat3m.dartagnan.program.event.core.MemoryCoreEvent;
 import com.dat3m.dartagnan.program.event.core.RMWStore;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
+import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.analysis.RelationAnalysis;
 import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
@@ -90,18 +91,17 @@ final class SvcompWitnessOrderEncoder {
         constraints.add(encodeRelationOrder(FR_RELATION));
 
         final Set<Event> ordered = new LinkedHashSet<>(waypointEvents);
-        for (EndAtomic end : program.getThreadEvents(EndAtomic.class)) {
-            ordered.add(end.getBegin());
+        final Map<Event, Event> atomicBlocks = collectAtomicBlocks();
+        atomicBlocks.forEach((begin, end) -> {
+            ordered.add(begin);
             ordered.add(end);
-        }
+        });
         final Set<Event> orderedEvents = program.getThreadEvents(MemoryCoreEvent.class).stream()
                 .filter(event -> !(event instanceof Init))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         orderedEvents.addAll(ordered);
         constraints.add(encodeProgramOrder(ordered, orderedEvents));
-        for (EndAtomic end : program.getThreadEvents(EndAtomic.class)) {
-            constraints.add(encodeAtomicInterval(end.getBegin(), end, orderedEvents));
-        }
+        atomicBlocks.forEach((begin, end) -> constraints.add(encodeAtomicInterval(begin, end, orderedEvents)));
         for (RMWStore store : program.getThreadEvents(RMWStore.class)) {
             constraints.add(encodeAtomicInterval(store.getLoadEvent(), store, orderedEvents));
         }
@@ -111,6 +111,23 @@ final class SvcompWitnessOrderEncoder {
             }
         }
         return bmgr.and(constraints);
+    }
+
+    // Pairs each END_ATOMIC with the closest preceding BEGIN_ATOMIC of its thread (atomic blocks do not nest).
+    private Map<Event, Event> collectAtomicBlocks() {
+        final Map<Event, Event> blocks = new LinkedHashMap<>();
+        for (Thread thread : program.getThreads()) {
+            Event begin = null;
+            for (Event event : thread.getEvents()) {
+                if (event.hasTag(Tag.Svcomp.BEGIN_ATOMIC)) {
+                    begin = event;
+                } else if (event.hasTag(Tag.Svcomp.END_ATOMIC) && begin != null) {
+                    blocks.put(begin, event);
+                    begin = null;
+                }
+            }
+        }
+        return blocks;
     }
 
     private BooleanFormula encodeRelationOrder(String name) {

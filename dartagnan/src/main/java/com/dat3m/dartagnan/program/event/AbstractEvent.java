@@ -1,10 +1,8 @@
 package com.dat3m.dartagnan.program.event;
 
 import com.dat3m.dartagnan.program.Function;
-import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.metadata.MetadataCarrierBase;
-import com.dat3m.dartagnan.task.Context;
 import com.google.common.base.Preconditions;
 
 import java.util.*;
@@ -272,9 +270,6 @@ public abstract class AbstractEvent extends MetadataCarrierBase<Event> implement
     public <T> T accept(EventVisitor<T> visitor) {
         return visitor.visitEvent(this);
     }
-
-    @Override
-    public void runLocalAnalysis(Program program, Context context) { }
 
     // This method needs to get overwritten for conditional events.
     @Override
