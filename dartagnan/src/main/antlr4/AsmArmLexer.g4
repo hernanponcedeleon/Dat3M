@@ -1,63 +1,21 @@
 lexer grammar AsmArmLexer;
 
-import BaseLexer;
-
-
-// instructions 
-AlignInline                 : Period 'align 'Numbers;
-Load                        : 'ldr';
-LoadAcquire                 : 'ldar';
-LoadExclusive               : 'ldxr' | 'ldrex';
-LoadAcquireExclusive        : 'ldaxr';
-Add                         : 'add';
-Sub                         : 'sub';
-Or                          : 'orr';
-And                         : 'and';
-Compare                     : 'cmp';
-CompareBranchNonZero        : 'cbnz';
-BranchEqual                 : 'b.eq' | 'beq';
-BranchNotEqual              : 'b.ne' | 'bne';
-SetEventLocally             : 'sevl';
-WaitForEvent                : 'wfe';
-Store                       : 'str';
-StoreExclusive              : 'stxr' | 'strex';
-StoreReleaseExclusive       : 'stlxr';
-StoreRelease                : 'stlr';
-Move                        : 'mov';
-PrefetchMemory              : 'prfm';
-YieldTask                   : 'yield';
-
-// clobbers
-ClobberMemory               : 'memory';
-ClobberModifyFlags          : 'cc';
-ClobberDirectionFlag        : 'dirflag';
-ClobberFloatPntStatusReg    : 'fpsr';
-ClobberFlags                : 'flags';
-
-// Metavariables
-StartSymbol                 : 'asm';
-PrefetchStoreL1Once         : 'pstl1strm';
-
-// helpers for parser rules
-Numbers                     : [0-9]+;
-XLiteral                    : 'x';
-RLiteral                    : 'r';
-ILiteral                    : 'i';
-OLiteral                    : 'o';
-IOLiteral                   : 'io';
-MLiteral                    : 'm';
-QCapitalLiteral             : 'Q';
-RegisterSizeHint            : Colon (XLiteral | 'w');
-
-// fences
-DataMemoryBarrier           : 'dmb';
-DataSynchronizationBarrier  : 'dsb';
-FenceArmOpt                 : 'sy' | 'st' | 'ish' | 'ishld' | 'ishst';
-
-
-Literal                     : [a-zA-Z]+;
-EndInstruction              :'\\0A';
-WS
-    :   [ \t\r\n]+
-        -> skip
-    ;
+Comma: ',';
+LBracket: '[';
+RBracket: ']';
+Equals : '=';
+Lsl : [Ll] [Ss] [Ll];
+Lsr : [Ll] [Ss] [Rr];
+Asr : [Aa] [Ss] [Rr];
+Sxtw : [Sx] [Xx] [Tt] [Ww];
+Uxtw : [Uu] [Xx] [Tt] [Ww];
+Register : [Xx] [0-9]+ | [Xx] [Zz] [Rr] | [Rr] [0-9]+;
+RegisterHalf : [Ww] [0-9]+ | [Wx] [Zz] [Rr];
+LineEnd : [\n;];
+Label : Name ':';
+Immediate : '#' Number;
+String : '"' ('\\"' | .)*? '"';
+Comment : ('@' | '//') ~[\n;]*;
+Number : [0-9]+ | '0x' [0-9A-Fa-f]+;
+Name : ([_.0-9A-Za-z] | '::')+ ('(' ([_,.0-9A-Za-z] | '::')* ')')?;
+WS : [ \t\r]+->skip;

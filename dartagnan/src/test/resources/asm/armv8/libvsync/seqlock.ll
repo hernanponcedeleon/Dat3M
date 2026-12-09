@@ -1,46 +1,46 @@
-; ModuleID = 'test/spinlock/seqlock.c'
-source_filename = "test/spinlock/seqlock.c"
-target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+; ModuleID = '/opt/libvsync/test/spinlock/seqlock.c'
+source_filename = "/opt/libvsync/test/spinlock/seqlock.c"
+target datalayout = "e-m:e-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"
+target triple = "aarch64-unknown-linux-gnu"
 
 %struct.seqlock_s = type { %struct.vatomic32_s }
 %struct.vatomic32_s = type { i32 }
 
-@lock = global %struct.seqlock_s zeroinitializer, align 4
-@g_cs_x = global i32 0, align 4
-@g_cs_y = global i32 0, align 4
-@__func__.reader_cs = private unnamed_addr constant [10 x i8] c"reader_cs\00", align 1
-@.str = private unnamed_addr constant [10 x i8] c"seqlock.c\00", align 1
-@.str.1 = private unnamed_addr constant [7 x i8] c"a == b\00", align 1
+@lock = dso_local global %struct.seqlock_s zeroinitializer, align 4
+@g_cs_x = dso_local global i32 0, align 4
+@g_cs_y = dso_local global i32 0, align 4
+@.str = private unnamed_addr constant [7 x i8] c"a == b\00", align 1
+@.str.1 = private unnamed_addr constant [38 x i8] c"/opt/libvsync/test/spinlock/seqlock.c\00", align 1
+@__PRETTY_FUNCTION__.reader_cs = private unnamed_addr constant [26 x i8] c"void reader_cs(vuint32_t)\00", align 1
 @.str.2 = private unnamed_addr constant [17 x i8] c"(((s)&1U) == 0U)\00", align 1
-@__func__.fini = private unnamed_addr constant [5 x i8] c"fini\00", align 1
 @.str.3 = private unnamed_addr constant [7 x i8] c"x == y\00", align 1
+@__PRETTY_FUNCTION__.fini = private unnamed_addr constant [16 x i8] c"void fini(void)\00", align 1
 @.str.4 = private unnamed_addr constant [7 x i8] c"x == 2\00", align 1
-@__func__._seqlock_await_even = private unnamed_addr constant [20 x i8] c"_seqlock_await_even\00", align 1
-@.str.5 = private unnamed_addr constant [10 x i8] c"seqlock.h\00", align 1
-@.str.6 = private unnamed_addr constant [21 x i8] c"(((count)&1U) == 0U)\00", align 1
-@__func__.seqlock_release = private unnamed_addr constant [16 x i8] c"seqlock_release\00", align 1
+@.str.5 = private unnamed_addr constant [21 x i8] c"(((count)&1U) == 0U)\00", align 1
+@.str.6 = private unnamed_addr constant [47 x i8] c"/opt/libvsync/include/vsync/spinlock/seqlock.h\00", align 1
+@__PRETTY_FUNCTION__._seqlock_await_even = private unnamed_addr constant [44 x i8] c"seqvalue_t _seqlock_await_even(seqlock_t *)\00", align 1
 @.str.7 = private unnamed_addr constant [27 x i8] c"(cur_val & 0x1UL) == 0x1UL\00", align 1
-@__func__.seqlock_rend = private unnamed_addr constant [13 x i8] c"seqlock_rend\00", align 1
+@__PRETTY_FUNCTION__.seqlock_release = private unnamed_addr constant [34 x i8] c"void seqlock_release(seqlock_t *)\00", align 1
 @.str.8 = private unnamed_addr constant [18 x i8] c"(((sv)&1U) == 0U)\00", align 1
+@__PRETTY_FUNCTION__.seqlock_rend = private unnamed_addr constant [46 x i8] c"vbool_t seqlock_rend(seqlock_t *, seqvalue_t)\00", align 1
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @init() #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @init() #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @post() #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @post() #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @check() #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @check() #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @writer_acquire(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @writer_acquire(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
   br label %3
@@ -65,8 +65,8 @@ define void @writer_acquire(i32 noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @writer_release(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @writer_release(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
   br label %3
@@ -91,8 +91,8 @@ define void @writer_release(i32 noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @reader_acquire(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @reader_acquire(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
   br label %3
@@ -117,8 +117,8 @@ define void @reader_acquire(i32 noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @reader_release(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @reader_release(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
   br label %3
@@ -143,16 +143,15 @@ define void @reader_release(i32 noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define i32 @main() #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local i32 @main() #0 {
   %1 = alloca i32, align 4
-  %2 = alloca [4 x ptr], align 8
+  %2 = alloca [4 x i64], align 8
   %3 = alloca i64, align 8
   %4 = alloca i64, align 8
   %5 = alloca i64, align 8
   store i32 0, ptr %1, align 4
   call void @init()
-  call void @verification_loop_bound(i32 noundef 3)
   store i64 0, ptr %3, align 8
   br label %6
 
@@ -163,20 +162,19 @@ define i32 @main() #0 {
 
 9:                                                ; preds = %6
   %10 = load i64, ptr %3, align 8
-  %11 = getelementptr inbounds [4 x ptr], ptr %2, i64 0, i64 %10
+  %11 = getelementptr inbounds [4 x i64], ptr %2, i64 0, i64 %10
   %12 = load i64, ptr %3, align 8
   %13 = inttoptr i64 %12 to ptr
-  %14 = call i32 @pthread_create(ptr noundef %11, ptr noundef null, ptr noundef @writer, ptr noundef %13)
+  %14 = call i32 @pthread_create(ptr noundef %11, ptr noundef null, ptr noundef @writer, ptr noundef %13) #4
   br label %15
 
 15:                                               ; preds = %9
   %16 = load i64, ptr %3, align 8
   %17 = add i64 %16, 1
   store i64 %17, ptr %3, align 8
-  br label %6, !llvm.loop !5
+  br label %6, !llvm.loop !6
 
 18:                                               ; preds = %6
-  call void @verification_loop_bound(i32 noundef 5)
   store i64 2, ptr %4, align 8
   br label %19
 
@@ -187,21 +185,20 @@ define i32 @main() #0 {
 
 22:                                               ; preds = %19
   %23 = load i64, ptr %4, align 8
-  %24 = getelementptr inbounds [4 x ptr], ptr %2, i64 0, i64 %23
+  %24 = getelementptr inbounds [4 x i64], ptr %2, i64 0, i64 %23
   %25 = load i64, ptr %4, align 8
   %26 = inttoptr i64 %25 to ptr
-  %27 = call i32 @pthread_create(ptr noundef %24, ptr noundef null, ptr noundef @reader, ptr noundef %26)
+  %27 = call i32 @pthread_create(ptr noundef %24, ptr noundef null, ptr noundef @reader, ptr noundef %26) #4
   br label %28
 
 28:                                               ; preds = %22
   %29 = load i64, ptr %4, align 8
   %30 = add i64 %29, 1
   store i64 %30, ptr %4, align 8
-  br label %19, !llvm.loop !7
+  br label %19, !llvm.loop !8
 
 31:                                               ; preds = %19
   call void @post()
-  call void @verification_loop_bound(i32 noundef 5)
   store i64 0, ptr %5, align 8
   br label %32
 
@@ -212,16 +209,16 @@ define i32 @main() #0 {
 
 35:                                               ; preds = %32
   %36 = load i64, ptr %5, align 8
-  %37 = getelementptr inbounds [4 x ptr], ptr %2, i64 0, i64 %36
-  %38 = load ptr, ptr %37, align 8
-  %39 = call i32 @"\01_pthread_join"(ptr noundef %38, ptr noundef null)
+  %37 = getelementptr inbounds [4 x i64], ptr %2, i64 0, i64 %36
+  %38 = load i64, ptr %37, align 8
+  %39 = call i32 @pthread_join(i64 noundef %38, ptr noundef null)
   br label %40
 
 40:                                               ; preds = %35
   %41 = load i64, ptr %5, align 8
   %42 = add i64 %41, 1
   store i64 %42, ptr %5, align 8
-  br label %32, !llvm.loop !8
+  br label %32, !llvm.loop !9
 
 43:                                               ; preds = %32
   call void @check()
@@ -229,35 +226,10 @@ define i32 @main() #0 {
   ret i32 0
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal void @verification_loop_bound(i32 noundef %0) #0 {
-  %2 = alloca i32, align 4
-  store i32 %0, ptr %2, align 4
-  br label %3
-
-3:                                                ; preds = %1
-  br label %4
-
-4:                                                ; preds = %3
-  %5 = load i32, ptr %2, align 4
-  br label %6
-
-6:                                                ; preds = %4
-  br label %7
-
-7:                                                ; preds = %6
-  br label %8
-
-8:                                                ; preds = %7
-  br label %9
-
-9:                                                ; preds = %8
-  ret void
-}
-
+; Function Attrs: nounwind
 declare i32 @pthread_create(ptr noundef, ptr noundef, ptr noundef, ptr noundef) #1
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal ptr @writer(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
@@ -275,7 +247,7 @@ define internal ptr @writer(ptr noundef %0) #0 {
   ret ptr null
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal ptr @reader(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
@@ -293,10 +265,10 @@ define internal ptr @reader(ptr noundef %0) #0 {
   ret ptr null
 }
 
-declare i32 @"\01_pthread_join"(ptr noundef, ptr noundef) #1
+declare i32 @pthread_join(i64 noundef, ptr noundef) #2
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @fini() #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @fini() #0 {
   %1 = alloca i32, align 4
   %2 = alloca i32, align 4
   %3 = load i32, ptr @g_cs_x, align 4
@@ -306,73 +278,59 @@ define void @fini() #0 {
   %5 = load i32, ptr %1, align 4
   %6 = load i32, ptr %2, align 4
   %7 = icmp eq i32 %5, %6
-  %8 = xor i1 %7, true
-  %9 = zext i1 %8 to i32
-  %10 = sext i32 %9 to i64
-  %11 = icmp ne i64 %10, 0
-  br i1 %11, label %12, label %14
+  br i1 %7, label %8, label %9
 
-12:                                               ; preds = %0
-  call void @__assert_rtn(ptr noundef @__func__.fini, ptr noundef @.str, i32 noundef 55, ptr noundef @.str.3) #3
+8:                                                ; preds = %0
+  br label %10
+
+9:                                                ; preds = %0
+  call void @__assert_fail(ptr noundef @.str.3, ptr noundef @.str.1, i32 noundef 55, ptr noundef @__PRETTY_FUNCTION__.fini) #5
   unreachable
 
-13:                                               ; No predecessors!
+10:                                               ; preds = %8
+  %11 = load i32, ptr %1, align 4
+  %12 = icmp eq i32 %11, 2
+  br i1 %12, label %13, label %14
+
+13:                                               ; preds = %10
   br label %15
 
-14:                                               ; preds = %0
-  br label %15
-
-15:                                               ; preds = %14, %13
-  %16 = load i32, ptr %1, align 4
-  %17 = icmp eq i32 %16, 2
-  %18 = xor i1 %17, true
-  %19 = zext i1 %18 to i32
-  %20 = sext i32 %19 to i64
-  %21 = icmp ne i64 %20, 0
-  br i1 %21, label %22, label %24
-
-22:                                               ; preds = %15
-  call void @__assert_rtn(ptr noundef @__func__.fini, ptr noundef @.str, i32 noundef 56, ptr noundef @.str.4) #3
+14:                                               ; preds = %10
+  call void @__assert_fail(ptr noundef @.str.4, ptr noundef @.str.1, i32 noundef 56, ptr noundef @__PRETTY_FUNCTION__.fini) #5
   unreachable
 
-23:                                               ; No predecessors!
+15:                                               ; preds = %13
+  br label %16
+
+16:                                               ; preds = %15
+  br label %17
+
+17:                                               ; preds = %16
+  %18 = load i32, ptr %1, align 4
+  br label %19
+
+19:                                               ; preds = %17
+  %20 = load i32, ptr %2, align 4
+  br label %21
+
+21:                                               ; preds = %19
+  br label %22
+
+22:                                               ; preds = %21
+  br label %23
+
+23:                                               ; preds = %22
+  br label %24
+
+24:                                               ; preds = %23
   br label %25
 
-24:                                               ; preds = %15
-  br label %25
-
-25:                                               ; preds = %24, %23
-  br label %26
-
-26:                                               ; preds = %25
-  br label %27
-
-27:                                               ; preds = %26
-  %28 = load i32, ptr %1, align 4
-  br label %29
-
-29:                                               ; preds = %27
-  %30 = load i32, ptr %2, align 4
-  br label %31
-
-31:                                               ; preds = %29
-  br label %32
-
-32:                                               ; preds = %31
-  br label %33
-
-33:                                               ; preds = %32
-  br label %34
-
-34:                                               ; preds = %33
-  br label %35
-
-35:                                               ; preds = %34
+25:                                               ; preds = %24
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @writer_cs(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @writer_cs(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
   call void @seqlock_acquire(ptr noundef @lock)
@@ -405,7 +363,7 @@ define void @writer_cs(i32 noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal void @seqlock_acquire(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
@@ -445,7 +403,7 @@ define internal void @seqlock_acquire(ptr noundef %0) #0 {
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal void @seqlock_release(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
@@ -458,33 +416,26 @@ define internal void @seqlock_release(ptr noundef %0) #0 {
   %8 = zext i32 %7 to i64
   %9 = and i64 %8, 1
   %10 = icmp eq i64 %9, 1
-  %11 = xor i1 %10, true
-  %12 = zext i1 %11 to i32
-  %13 = sext i32 %12 to i64
-  %14 = icmp ne i64 %13, 0
-  br i1 %14, label %15, label %17
+  br i1 %10, label %11, label %12
 
-15:                                               ; preds = %1
-  call void @__assert_rtn(ptr noundef @__func__.seqlock_release, ptr noundef @.str.5, i32 noundef 118, ptr noundef @.str.7) #3
+11:                                               ; preds = %1
+  br label %13
+
+12:                                               ; preds = %1
+  call void @__assert_fail(ptr noundef @.str.7, ptr noundef @.str.6, i32 noundef 118, ptr noundef @__PRETTY_FUNCTION__.seqlock_release) #5
   unreachable
 
-16:                                               ; No predecessors!
-  br label %18
-
-17:                                               ; preds = %1
-  br label %18
-
-18:                                               ; preds = %17, %16
-  %19 = load ptr, ptr %2, align 8
-  %20 = getelementptr inbounds %struct.seqlock_s, ptr %19, i32 0, i32 0
-  %21 = load i32, ptr %3, align 4
-  %22 = add i32 %21, 1
-  call void @vatomic32_write_rel(ptr noundef %20, i32 noundef %22)
+13:                                               ; preds = %11
+  %14 = load ptr, ptr %2, align 8
+  %15 = getelementptr inbounds %struct.seqlock_s, ptr %14, i32 0, i32 0
+  %16 = load i32, ptr %3, align 4
+  %17 = add i32 %16, 1
+  call void @vatomic32_write_rel(ptr noundef %15, i32 noundef %17)
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define void @reader_cs(i32 noundef %0) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local void @reader_cs(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
   %3 = alloca i32, align 4
   %4 = alloca i32, align 4
@@ -506,88 +457,74 @@ define void @reader_cs(i32 noundef %0) #0 {
 
 10:                                               ; preds = %6
   %11 = load i32, ptr %5, align 4
-  %12 = call zeroext i1 @seqlock_rend(ptr noundef @lock, i32 noundef %11)
+  %12 = call i1 @seqlock_rend(ptr noundef @lock, i32 noundef %11)
   %13 = xor i1 %12, true
-  br i1 %13, label %6, label %14, !llvm.loop !9
+  br i1 %13, label %6, label %14, !llvm.loop !10
 
 14:                                               ; preds = %10
   %15 = load i32, ptr %3, align 4
   %16 = load i32, ptr %4, align 4
   %17 = icmp eq i32 %15, %16
-  %18 = xor i1 %17, true
-  %19 = zext i1 %18 to i32
-  %20 = sext i32 %19 to i64
-  %21 = icmp ne i64 %20, 0
-  br i1 %21, label %22, label %24
+  br i1 %17, label %18, label %19
 
-22:                                               ; preds = %14
-  call void @__assert_rtn(ptr noundef @__func__.reader_cs, ptr noundef @.str, i32 noundef 45, ptr noundef @.str.1) #3
+18:                                               ; preds = %14
+  br label %20
+
+19:                                               ; preds = %14
+  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef 45, ptr noundef @__PRETTY_FUNCTION__.reader_cs) #5
   unreachable
 
-23:                                               ; No predecessors!
-  br label %25
+20:                                               ; preds = %18
+  %21 = load i32, ptr %5, align 4
+  %22 = and i32 %21, 1
+  %23 = icmp eq i32 %22, 0
+  br i1 %23, label %24, label %25
 
-24:                                               ; preds = %14
-  br label %25
+24:                                               ; preds = %20
+  br label %26
 
-25:                                               ; preds = %24, %23
-  %26 = load i32, ptr %5, align 4
-  %27 = and i32 %26, 1
-  %28 = icmp eq i32 %27, 0
-  %29 = xor i1 %28, true
-  %30 = zext i1 %29 to i32
-  %31 = sext i32 %30 to i64
-  %32 = icmp ne i64 %31, 0
-  br i1 %32, label %33, label %35
-
-33:                                               ; preds = %25
-  call void @__assert_rtn(ptr noundef @__func__.reader_cs, ptr noundef @.str, i32 noundef 46, ptr noundef @.str.2) #3
+25:                                               ; preds = %20
+  call void @__assert_fail(ptr noundef @.str.2, ptr noundef @.str.1, i32 noundef 46, ptr noundef @__PRETTY_FUNCTION__.reader_cs) #5
   unreachable
 
-34:                                               ; No predecessors!
+26:                                               ; preds = %24
+  br label %27
+
+27:                                               ; preds = %26
+  br label %28
+
+28:                                               ; preds = %27
+  %29 = load i32, ptr %2, align 4
+  br label %30
+
+30:                                               ; preds = %28
+  %31 = load i32, ptr %3, align 4
+  br label %32
+
+32:                                               ; preds = %30
+  %33 = load i32, ptr %4, align 4
+  br label %34
+
+34:                                               ; preds = %32
+  br label %35
+
+35:                                               ; preds = %34
   br label %36
 
-35:                                               ; preds = %25
-  br label %36
-
-36:                                               ; preds = %35, %34
+36:                                               ; preds = %35
   br label %37
 
 37:                                               ; preds = %36
   br label %38
 
 38:                                               ; preds = %37
-  %39 = load i32, ptr %2, align 4
-  br label %40
+  br label %39
 
-40:                                               ; preds = %38
-  %41 = load i32, ptr %3, align 4
-  br label %42
-
-42:                                               ; preds = %40
-  %43 = load i32, ptr %4, align 4
-  br label %44
-
-44:                                               ; preds = %42
-  br label %45
-
-45:                                               ; preds = %44
-  br label %46
-
-46:                                               ; preds = %45
-  br label %47
-
-47:                                               ; preds = %46
-  br label %48
-
-48:                                               ; preds = %47
-  br label %49
-
-49:                                               ; preds = %48
+39:                                               ; preds = %38
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @seqlock_rbegin(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   store ptr %0, ptr %2, align 8
@@ -596,8 +533,8 @@ define internal i32 @seqlock_rbegin(ptr noundef %0) #0 {
   ret i32 %4
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
-define internal zeroext i1 @seqlock_rend(ptr noundef %0, i32 noundef %1) #0 {
+; Function Attrs: noinline nounwind optnone uwtable
+define internal i1 @seqlock_rend(ptr noundef %0, i32 noundef %1) #0 {
   %3 = alloca ptr, align 8
   %4 = alloca i32, align 4
   store ptr %0, ptr %3, align 8
@@ -605,36 +542,29 @@ define internal zeroext i1 @seqlock_rend(ptr noundef %0, i32 noundef %1) #0 {
   %5 = load i32, ptr %4, align 4
   %6 = and i32 %5, 1
   %7 = icmp eq i32 %6, 0
-  %8 = xor i1 %7, true
-  %9 = zext i1 %8 to i32
-  %10 = sext i32 %9 to i64
-  %11 = icmp ne i64 %10, 0
-  br i1 %11, label %12, label %14
+  br i1 %7, label %8, label %9
 
-12:                                               ; preds = %2
-  call void @__assert_rtn(ptr noundef @__func__.seqlock_rend, ptr noundef @.str.5, i32 noundef 156, ptr noundef @.str.8) #3
+8:                                                ; preds = %2
+  br label %10
+
+9:                                                ; preds = %2
+  call void @__assert_fail(ptr noundef @.str.8, ptr noundef @.str.6, i32 noundef 156, ptr noundef @__PRETTY_FUNCTION__.seqlock_rend) #5
   unreachable
 
-13:                                               ; No predecessors!
-  br label %15
-
-14:                                               ; preds = %2
-  br label %15
-
-15:                                               ; preds = %14, %13
+10:                                               ; preds = %8
   call void @vatomic_fence_acq()
-  %16 = load ptr, ptr %3, align 8
-  %17 = getelementptr inbounds %struct.seqlock_s, ptr %16, i32 0, i32 0
-  %18 = call i32 @vatomic32_read_rlx(ptr noundef %17)
-  %19 = load i32, ptr %4, align 4
-  %20 = icmp eq i32 %18, %19
-  ret i1 %20
+  %11 = load ptr, ptr %3, align 8
+  %12 = getelementptr inbounds %struct.seqlock_s, ptr %11, i32 0, i32 0
+  %13 = call i32 @vatomic32_read_rlx(ptr noundef %12)
+  %14 = load i32, ptr %4, align 4
+  %15 = icmp eq i32 %13, %14
+  ret i1 %15
 }
 
-; Function Attrs: cold noreturn
-declare void @__assert_rtn(ptr noundef, ptr noundef, i32 noundef, ptr noundef) #2
+; Function Attrs: cold noreturn nounwind
+declare void @__assert_fail(ptr noundef, ptr noundef, i32 noundef, ptr noundef) #3
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @_seqlock_await_even(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
@@ -657,34 +587,27 @@ define internal i32 @_seqlock_await_even(ptr noundef %0) #0 {
   %14 = load i32, ptr %3, align 4
   %15 = call i32 @vatomic32_await_neq_acq(ptr noundef %13, i32 noundef %14)
   store i32 %15, ptr %3, align 4
-  br label %7, !llvm.loop !10
+  br label %7, !llvm.loop !11
 
 16:                                               ; preds = %7
   %17 = load i32, ptr %3, align 4
   %18 = and i32 %17, 1
   %19 = icmp eq i32 %18, 0
-  %20 = xor i1 %19, true
-  %21 = zext i1 %20 to i32
-  %22 = sext i32 %21 to i64
-  %23 = icmp ne i64 %22, 0
-  br i1 %23, label %24, label %26
+  br i1 %19, label %20, label %21
 
-24:                                               ; preds = %16
-  call void @__assert_rtn(ptr noundef @__func__._seqlock_await_even, ptr noundef @.str.5, i32 noundef 54, ptr noundef @.str.6) #3
+20:                                               ; preds = %16
+  br label %22
+
+21:                                               ; preds = %16
+  call void @__assert_fail(ptr noundef @.str.5, ptr noundef @.str.6, i32 noundef 54, ptr noundef @__PRETTY_FUNCTION__._seqlock_await_even) #5
   unreachable
 
-25:                                               ; No predecessors!
-  br label %27
-
-26:                                               ; preds = %16
-  br label %27
-
-27:                                               ; preds = %26, %25
-  %28 = load i32, ptr %3, align 4
-  ret i32 %28
+22:                                               ; preds = %20
+  %23 = load i32, ptr %3, align 4
+  ret i32 %23
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @vatomic32_cmpxchg_acq(ptr noundef %0, i32 noundef %1, i32 noundef %2) #0 {
   %4 = alloca ptr, align 8
   %5 = alloca i32, align 4
@@ -698,7 +621,7 @@ define internal i32 @vatomic32_cmpxchg_acq(ptr noundef %0, i32 noundef %1, i32 n
   %10 = load i32, ptr %5, align 4
   %11 = load ptr, ptr %4, align 8
   %12 = getelementptr inbounds %struct.vatomic32_s, ptr %11, i32 0, i32 0
-  %13 = call { i32, i32 } asm sideeffect "prfm pstl1strm, $4\0A1:\0Aldaxr ${0:w}, $4\0Acmp ${0:w}, ${3:w}\0Ab.ne 2f\0Astxr  ${1:w}, ${2:w}, $4\0Acbnz ${1:w}, 1b\0A2:\0A", "=&r,=&r,r,r,*Q,~{memory},~{cc}"(i32 %9, i32 %10, ptr elementtype(i32) %12) #4, !srcloc !11
+  %13 = call { i32, i32 } asm sideeffect "prfm pstl1strm, $4\0A1:\0Aldaxr ${0:w}, $4\0Acmp ${0:w}, ${3:w}\0Ab.ne 2f\0Astxr  ${1:w}, ${2:w}, $4\0Acbnz ${1:w}, 1b\0A2:\0A", "=&r,=&r,r,r,*Q,~{memory},~{cc}"(i32 %9, i32 %10, ptr elementtype(i32) %12) #4, !srcloc !12
   %14 = extractvalue { i32, i32 } %13, 0
   %15 = extractvalue { i32, i32 } %13, 1
   store i32 %14, ptr %7, align 4
@@ -707,26 +630,26 @@ define internal i32 @vatomic32_cmpxchg_acq(ptr noundef %0, i32 noundef %1, i32 n
   ret i32 %16
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal void @vatomic_fence_rel() #0 {
-  call void asm sideeffect "dmb ish", "~{memory}"() #4, !srcloc !12
+  call void asm sideeffect "dmb ish", "~{memory}"() #4, !srcloc !13
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @vatomic32_read_acq(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
   store ptr %0, ptr %2, align 8
   %4 = load ptr, ptr %2, align 8
   %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0
-  %6 = call i32 asm sideeffect "ldar ${0:w}, $1", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #4, !srcloc !13
+  %6 = call i32 asm sideeffect "ldar ${0:w}, $1", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #4, !srcloc !14
   store i32 %6, ptr %3, align 4
   %7 = load i32, ptr %3, align 4
   ret i32 %7
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @vatomic32_await_neq_acq(ptr noundef %0, i32 noundef %1) #0 {
   %3 = alloca ptr, align 8
   %4 = alloca i32, align 4
@@ -736,26 +659,26 @@ define internal i32 @vatomic32_await_neq_acq(ptr noundef %0, i32 noundef %1) #0 
   %6 = load i32, ptr %4, align 4
   %7 = load ptr, ptr %3, align 8
   %8 = getelementptr inbounds %struct.vatomic32_s, ptr %7, i32 0, i32 0
-  %9 = call i32 asm sideeffect "ldar ${0:w}, $2\0Acmp ${0:w}, ${1:w}\0Ab.ne 2f\0Asevl\0A.align 5\0A1:\0Awfe\0Aldaxr ${0:w}, $2\0Acmp ${0:w},  ${1:w}\0Ab.eq 1b\0A2:\0A", "=&r,r,*Q,~{memory},~{cc}"(i32 %6, ptr elementtype(i32) %8) #4, !srcloc !14
+  %9 = call i32 asm sideeffect "ldar ${0:w}, $2\0Acmp ${0:w}, ${1:w}\0Ab.ne 2f\0Asevl\0A.align 5\0A1:\0Awfe\0Aldaxr ${0:w}, $2\0Acmp ${0:w},  ${1:w}\0Ab.eq 1b\0A2:\0A", "=&r,r,*Q,~{memory},~{cc}"(i32 %6, ptr elementtype(i32) %8) #4, !srcloc !15
   store i32 %9, ptr %5, align 4
   %10 = load i32, ptr %5, align 4
   ret i32 %10
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal i32 @vatomic32_read_rlx(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
   %3 = alloca i32, align 4
   store ptr %0, ptr %2, align 8
   %4 = load ptr, ptr %2, align 8
   %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0
-  %6 = call i32 asm sideeffect "ldr ${0:w}, $1", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #4, !srcloc !15
+  %6 = call i32 asm sideeffect "ldr ${0:w}, $1", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #4, !srcloc !16
   store i32 %6, ptr %3, align 4
   %7 = load i32, ptr %3, align 4
   ret i32 %7
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal void @vatomic32_write_rel(ptr noundef %0, i32 noundef %1) #0 {
   %3 = alloca ptr, align 8
   %4 = alloca i32, align 4
@@ -764,40 +687,42 @@ define internal void @vatomic32_write_rel(ptr noundef %0, i32 noundef %1) #0 {
   %5 = load i32, ptr %4, align 4
   %6 = load ptr, ptr %3, align 8
   %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0
-  call void asm sideeffect "stlr ${0:w}, $1", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #4, !srcloc !16
+  call void asm sideeffect "stlr ${0:w}, $1", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #4, !srcloc !17
   ret void
 }
 
-; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
+; Function Attrs: noinline nounwind optnone uwtable
 define internal void @vatomic_fence_acq() #0 {
-  call void asm sideeffect "dmb ishld", "~{memory}"() #4, !srcloc !17
+  call void asm sideeffect "dmb ishld", "~{memory}"() #4, !srcloc !18
   ret void
 }
 
-attributes #0 = { noinline nounwind optnone ssp uwtable(sync) "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #1 = { "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #2 = { cold noreturn "disable-tail-calls"="true" "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="apple-m1" "target-features"="+aes,+altnzcv,+ccdp,+ccidx,+complxnum,+crc,+dit,+dotprod,+flagm,+fp-armv8,+fp16fml,+fptoint,+fullfp16,+jsconv,+lse,+neon,+pauth,+perfmon,+predres,+ras,+rcpc,+rdm,+sb,+sha2,+sha3,+specrestrict,+ssbs,+v8.1a,+v8.2a,+v8.3a,+v8.4a,+v8a,+zcm,+zcz" }
-attributes #3 = { cold noreturn }
+attributes #0 = { noinline nounwind optnone uwtable "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+fp-armv8,+neon,+v8a,-fmv" }
+attributes #1 = { nounwind "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+fp-armv8,+neon,+v8a,-fmv" }
+attributes #2 = { "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+fp-armv8,+neon,+v8a,-fmv" }
+attributes #3 = { cold noreturn nounwind "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+fp-armv8,+neon,+v8a,-fmv" }
 attributes #4 = { nounwind }
+attributes #5 = { cold noreturn nounwind }
 
-!llvm.module.flags = !{!0, !1, !2, !3}
-!llvm.ident = !{!4}
+!llvm.module.flags = !{!0, !1, !2, !3, !4}
+!llvm.ident = !{!5}
 
 !0 = !{i32 1, !"wchar_size", i32 4}
 !1 = !{i32 8, !"PIC Level", i32 2}
-!2 = !{i32 7, !"uwtable", i32 1}
-!3 = !{i32 7, !"frame-pointer", i32 1}
-!4 = !{!"Homebrew clang version 19.1.2"}
-!5 = distinct !{!5, !6}
-!6 = !{!"llvm.loop.mustprogress"}
-!7 = distinct !{!7, !6}
-!8 = distinct !{!8, !6}
-!9 = distinct !{!9, !6}
-!10 = distinct !{!10, !6}
-!11 = !{i64 987479, i64 987513, i64 987528, i64 987561, i64 987595, i64 987615, i64 987657, i64 987686}
-!12 = !{i64 921041}
-!13 = !{i64 922078}
-!14 = !{i64 938618, i64 938650, i64 938683, i64 938703, i64 938720, i64 938741, i64 938756, i64 938772, i64 938804, i64 938838, i64 938858}
-!15 = !{i64 922580}
-!16 = !{i64 926494}
-!17 = !{i64 920883}
+!2 = !{i32 7, !"PIE Level", i32 2}
+!3 = !{i32 7, !"uwtable", i32 2}
+!4 = !{i32 7, !"frame-pointer", i32 1}
+!5 = !{!"Debian clang version 19.1.7 (3+b1)"}
+!6 = distinct !{!6, !7}
+!7 = !{!"llvm.loop.mustprogress"}
+!8 = distinct !{!8, !7}
+!9 = distinct !{!9, !7}
+!10 = distinct !{!10, !7}
+!11 = distinct !{!11, !7}
+!12 = !{i64 461192, i64 461226, i64 461241, i64 461274, i64 461308, i64 461328, i64 461370, i64 461399}
+!13 = !{i64 394748}
+!14 = !{i64 395785}
+!15 = !{i64 412325, i64 412357, i64 412390, i64 412410, i64 412427, i64 412448, i64 412463, i64 412479, i64 412511, i64 412545, i64 412565}
+!16 = !{i64 396287}
+!17 = !{i64 400201}
+!18 = !{i64 394590}
