@@ -3,21 +3,21 @@ source_filename = "/opt/libvsync/test/spinlock/clhlock.c"
 target datalayout = "e-m:e-p:32:32-Fi8-i64:64-v128:64:128-a:0:32-n32-S64"
 target triple = "armv7-unknown-linux-gnueabihf"
 
-%struct.clhlock_s = type { %struct.vatomicptr_s, %struct.clh_qnode_s }
+%struct.clhlock_s = type { %struct.vatomicptr_s, [124 x i8], %struct.clh_qnode_s }
 %struct.vatomicptr_s = type { ptr }
-%struct.clh_qnode_s = type { %struct.vatomic32_s }
+%struct.clh_qnode_s = type { %struct.vatomic32_s, [124 x i8] }
 %struct.vatomic32_s = type { i32 }
-%struct.clh_node_s = type { ptr, ptr, %struct.clh_qnode_s }
+%struct.clh_node_s = type { ptr, ptr, [120 x i8], %struct.clh_qnode_s }
 
 @g_cs_x = internal global i32 0, align 4, !dbg !0
 @g_cs_y = internal global i32 0, align 4, !dbg !74
 @.str = private unnamed_addr constant [17 x i8] c"g_cs_x == g_cs_y\00", align 1, !dbg !28
-@.str.1 = private unnamed_addr constant [46 x i8] c"/opt/libvsync/include/test/boilerplate/lock.h\00", align 1, !dbg !35
+@.str.1 = private unnamed_addr constant [51 x i8] c"/opt/libvsync/test/include/test/boilerplate/lock.h\00", align 1, !dbg !35
 @__PRETTY_FUNCTION__.check = private unnamed_addr constant [17 x i8] c"void check(void)\00", align 1, !dbg !40
 @.str.2 = private unnamed_addr constant [22 x i8] c"g_cs_x == (3 + 1 + 0)\00", align 1, !dbg !44
-@lock = dso_local global %struct.clhlock_s zeroinitializer, align 4, !dbg !49
-@node = dso_local global [3 x %struct.clh_node_s] zeroinitializer, align 4, !dbg !63
-@initial = dso_local global %struct.clh_qnode_s zeroinitializer, align 4, !dbg !61
+@lock = dso_local global %struct.clhlock_s zeroinitializer, align 128, !dbg !49
+@node = dso_local global [3 x %struct.clh_node_s] zeroinitializer, align 128, !dbg !63
+@initial = dso_local global %struct.clh_qnode_s zeroinitializer, align 128, !dbg !61
 
 ; Function Attrs: noinline nounwind optnone
 define dso_local void @post() #0 !dbg !84 {
@@ -51,7 +51,7 @@ define dso_local void @check() #0 !dbg !94 {
   br label %6, !dbg !98
 
 5:                                                ; preds = %0
-  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef 100, ptr noundef @__PRETTY_FUNCTION__.check) #4, !dbg !95
+  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef 117, ptr noundef @__PRETTY_FUNCTION__.check) #4, !dbg !95
   unreachable, !dbg !95
 
 6:                                                ; preds = %4
@@ -63,7 +63,7 @@ define dso_local void @check() #0 !dbg !94 {
   br label %11, !dbg !102
 
 10:                                               ; preds = %6
-  call void @__assert_fail(ptr noundef @.str.2, ptr noundef @.str.1, i32 noundef 101, ptr noundef @__PRETTY_FUNCTION__.check) #4, !dbg !99
+  call void @__assert_fail(ptr noundef @.str.2, ptr noundef @.str.1, i32 noundef 118, ptr noundef @__PRETTY_FUNCTION__.check) #4, !dbg !99
   unreachable, !dbg !99
 
 11:                                               ; preds = %9
@@ -82,606 +82,519 @@ define dso_local i32 @main() #0 !dbg !104 {
   store i32 0, ptr %1, align 4
     #dbg_declare(ptr %2, !109, !DIExpression(), !114)
   call void @init(), !dbg !115
-  call void @verification_loop_bound(i32 noundef 4), !dbg !116
-    #dbg_declare(ptr %3, !117, !DIExpression(), !119)
-  store i32 0, ptr %3, align 4, !dbg !119
-  br label %5, !dbg !120
+    #dbg_declare(ptr %3, !116, !DIExpression(), !118)
+  store i32 0, ptr %3, align 4, !dbg !118
+  br label %5, !dbg !119
 
 5:                                                ; preds = %14, %0
-  %6 = load i32, ptr %3, align 4, !dbg !121
-  %7 = icmp ult i32 %6, 3, !dbg !123
-  br i1 %7, label %8, label %17, !dbg !124
+  %6 = load i32, ptr %3, align 4, !dbg !120
+  %7 = icmp ult i32 %6, 3, !dbg !122
+  br i1 %7, label %8, label %17, !dbg !123
 
 8:                                                ; preds = %5
-  %9 = load i32, ptr %3, align 4, !dbg !125
-  %10 = getelementptr inbounds [3 x i32], ptr %2, i32 0, i32 %9, !dbg !127
-  %11 = load i32, ptr %3, align 4, !dbg !128
-  %12 = inttoptr i32 %11 to ptr, !dbg !129
-  %13 = call i32 @pthread_create(ptr noundef %10, ptr noundef null, ptr noundef @run, ptr noundef %12) #5, !dbg !130
-  br label %14, !dbg !131
+  %9 = load i32, ptr %3, align 4, !dbg !124
+  %10 = getelementptr inbounds [3 x i32], ptr %2, i32 0, i32 %9, !dbg !126
+  %11 = load i32, ptr %3, align 4, !dbg !127
+  %12 = inttoptr i32 %11 to ptr, !dbg !128
+  %13 = call i32 @pthread_create(ptr noundef %10, ptr noundef null, ptr noundef @run, ptr noundef %12) #5, !dbg !129
+  br label %14, !dbg !130
 
 14:                                               ; preds = %8
-  %15 = load i32, ptr %3, align 4, !dbg !132
-  %16 = add i32 %15, 1, !dbg !132
-  store i32 %16, ptr %3, align 4, !dbg !132
-  br label %5, !dbg !133, !llvm.loop !134
+  %15 = load i32, ptr %3, align 4, !dbg !131
+  %16 = add i32 %15, 1, !dbg !131
+  store i32 %16, ptr %3, align 4, !dbg !131
+  br label %5, !dbg !132, !llvm.loop !133
 
 17:                                               ; preds = %5
-  call void @post(), !dbg !137
-  call void @verification_loop_bound(i32 noundef 4), !dbg !138
-    #dbg_declare(ptr %4, !139, !DIExpression(), !141)
-  store i32 0, ptr %4, align 4, !dbg !141
-  br label %18, !dbg !142
+  call void @post(), !dbg !136
+    #dbg_declare(ptr %4, !137, !DIExpression(), !139)
+  store i32 0, ptr %4, align 4, !dbg !139
+  br label %18, !dbg !140
 
 18:                                               ; preds = %26, %17
-  %19 = load i32, ptr %4, align 4, !dbg !143
-  %20 = icmp ult i32 %19, 3, !dbg !145
-  br i1 %20, label %21, label %29, !dbg !146
+  %19 = load i32, ptr %4, align 4, !dbg !141
+  %20 = icmp ult i32 %19, 3, !dbg !143
+  br i1 %20, label %21, label %29, !dbg !144
 
 21:                                               ; preds = %18
-  %22 = load i32, ptr %4, align 4, !dbg !147
-  %23 = getelementptr inbounds [3 x i32], ptr %2, i32 0, i32 %22, !dbg !149
-  %24 = load i32, ptr %23, align 4, !dbg !149
-  %25 = call i32 @pthread_join(i32 noundef %24, ptr noundef null), !dbg !150
-  br label %26, !dbg !151
+  %22 = load i32, ptr %4, align 4, !dbg !145
+  %23 = getelementptr inbounds [3 x i32], ptr %2, i32 0, i32 %22, !dbg !147
+  %24 = load i32, ptr %23, align 4, !dbg !147
+  %25 = call i32 @pthread_join(i32 noundef %24, ptr noundef null), !dbg !148
+  br label %26, !dbg !149
 
 26:                                               ; preds = %21
-  %27 = load i32, ptr %4, align 4, !dbg !152
-  %28 = add i32 %27, 1, !dbg !152
-  store i32 %28, ptr %4, align 4, !dbg !152
-  br label %18, !dbg !153, !llvm.loop !154
+  %27 = load i32, ptr %4, align 4, !dbg !150
+  %28 = add i32 %27, 1, !dbg !150
+  store i32 %28, ptr %4, align 4, !dbg !150
+  br label %18, !dbg !151, !llvm.loop !152
 
 29:                                               ; preds = %18
-  call void @check(), !dbg !156
-  call void @fini(), !dbg !157
-  ret i32 0, !dbg !158
+  call void @check(), !dbg !154
+  call void @fini(), !dbg !155
+  ret i32 0, !dbg !156
 }
 
 ; Function Attrs: noinline nounwind optnone
-define dso_local void @init() #0 !dbg !159 {
+define dso_local void @init() #0 !dbg !157 {
   %1 = alloca i32, align 4
-  call void @clhlock_init(ptr noundef @lock), !dbg !160
-  call void @verification_loop_bound(i32 noundef 4), !dbg !161
-    #dbg_declare(ptr %1, !162, !DIExpression(), !164)
-  store i32 0, ptr %1, align 4, !dbg !164
-  br label %2, !dbg !165
+  call void @clhlock_init(ptr noundef @lock), !dbg !158
+    #dbg_declare(ptr %1, !159, !DIExpression(), !161)
+  store i32 0, ptr %1, align 4, !dbg !161
+  br label %2, !dbg !162
 
 2:                                                ; preds = %8, %0
-  %3 = load i32, ptr %1, align 4, !dbg !166
-  %4 = icmp slt i32 %3, 3, !dbg !168
-  br i1 %4, label %5, label %11, !dbg !169
+  %3 = load i32, ptr %1, align 4, !dbg !163
+  %4 = icmp slt i32 %3, 3, !dbg !165
+  br i1 %4, label %5, label %11, !dbg !166
 
 5:                                                ; preds = %2
-  %6 = load i32, ptr %1, align 4, !dbg !170
-  %7 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %6, !dbg !172
-  call void @clhlock_node_init(ptr noundef %7), !dbg !173
-  br label %8, !dbg !174
+  %6 = load i32, ptr %1, align 4, !dbg !167
+  %7 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %6, !dbg !169
+  call void @clhlock_node_init(ptr noundef %7), !dbg !170
+  br label %8, !dbg !171
 
 8:                                                ; preds = %5
-  %9 = load i32, ptr %1, align 4, !dbg !175
-  %10 = add nsw i32 %9, 1, !dbg !175
-  store i32 %10, ptr %1, align 4, !dbg !175
-  br label %2, !dbg !176, !llvm.loop !177
+  %9 = load i32, ptr %1, align 4, !dbg !172
+  %10 = add nsw i32 %9, 1, !dbg !172
+  store i32 %10, ptr %1, align 4, !dbg !172
+  br label %2, !dbg !173, !llvm.loop !174
 
 11:                                               ; preds = %2
-  ret void, !dbg !179
-}
-
-; Function Attrs: noinline nounwind optnone
-define internal void @verification_loop_bound(i32 noundef %0) #0 !dbg !180 {
-  %2 = alloca i32, align 4
-  store i32 %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !184, !DIExpression(), !185)
-  %3 = load i32, ptr %2, align 4, !dbg !186
-  call void @__VERIFIER_loop_bound(i32 noundef %3), !dbg !187
-  ret void, !dbg !188
+  ret void, !dbg !176
 }
 
 ; Function Attrs: nounwind
 declare i32 @pthread_create(ptr noundef, ptr noundef, ptr noundef, ptr noundef) #2
 
 ; Function Attrs: noinline nounwind optnone
-define internal ptr @run(ptr noundef %0) #0 !dbg !189 {
+define internal ptr @run(ptr noundef %0) #0 !dbg !177 {
   %2 = alloca ptr, align 4
   %3 = alloca i32, align 4
   %4 = alloca i32, align 4
   %5 = alloca i32, align 4
   %6 = alloca i32, align 4
   store ptr %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !192, !DIExpression(), !193)
-    #dbg_declare(ptr %3, !194, !DIExpression(), !195)
-  %7 = load ptr, ptr %2, align 4, !dbg !196
-  %8 = ptrtoint ptr %7 to i32, !dbg !197
-  store i32 %8, ptr %3, align 4, !dbg !195
-  call void @verification_loop_bound(i32 noundef 3), !dbg !198
-    #dbg_declare(ptr %4, !199, !DIExpression(), !201)
-  store i32 0, ptr %4, align 4, !dbg !201
-  br label %9, !dbg !202
+    #dbg_declare(ptr %2, !180, !DIExpression(), !181)
+    #dbg_declare(ptr %3, !182, !DIExpression(), !183)
+  %7 = load ptr, ptr %2, align 4, !dbg !184
+  %8 = ptrtoint ptr %7 to i32, !dbg !185
+  store i32 %8, ptr %3, align 4, !dbg !183
+    #dbg_declare(ptr %4, !186, !DIExpression(), !188)
+  store i32 0, ptr %4, align 4, !dbg !188
+  br label %9, !dbg !189
 
 9:                                                ; preds = %64, %1
-  %10 = load i32, ptr %4, align 4, !dbg !203
-  %11 = icmp eq i32 %10, 0, !dbg !205
-  br i1 %11, label %21, label %12, !dbg !206
+  %10 = load i32, ptr %4, align 4, !dbg !190
+  %11 = icmp eq i32 %10, 0, !dbg !192
+  br i1 %11, label %21, label %12, !dbg !193
 
 12:                                               ; preds = %9
-  %13 = load i32, ptr %4, align 4, !dbg !207
-  %14 = icmp eq i32 %13, 1, !dbg !207
-  br i1 %14, label %15, label %19, !dbg !207
+  %13 = load i32, ptr %4, align 4, !dbg !194
+  %14 = icmp eq i32 %13, 1, !dbg !194
+  br i1 %14, label %15, label %19, !dbg !194
 
 15:                                               ; preds = %12
-  %16 = load i32, ptr %3, align 4, !dbg !207
-  %17 = add i32 %16, 1, !dbg !207
-  %18 = icmp ult i32 %17, 2, !dbg !207
+  %16 = load i32, ptr %3, align 4, !dbg !194
+  %17 = add i32 %16, 1, !dbg !194
+  %18 = icmp ult i32 %17, 2, !dbg !194
   br label %19
 
 19:                                               ; preds = %15, %12
-  %20 = phi i1 [ false, %12 ], [ %18, %15 ], !dbg !208
-  br label %21, !dbg !206
+  %20 = phi i1 [ false, %12 ], [ %18, %15 ], !dbg !195
+  br label %21, !dbg !193
 
 21:                                               ; preds = %19, %9
   %22 = phi i1 [ true, %9 ], [ %20, %19 ]
-  br i1 %22, label %23, label %67, !dbg !209
+  br i1 %22, label %23, label %67, !dbg !196
 
 23:                                               ; preds = %21
-  call void @verification_loop_bound(i32 noundef 2), !dbg !210
-    #dbg_declare(ptr %5, !212, !DIExpression(), !214)
-  store i32 0, ptr %5, align 4, !dbg !214
-  br label %24, !dbg !215
+    #dbg_declare(ptr %5, !197, !DIExpression(), !200)
+  store i32 0, ptr %5, align 4, !dbg !200
+  br label %24, !dbg !201
 
 24:                                               ; preds = %40, %23
-  %25 = load i32, ptr %5, align 4, !dbg !216
-  %26 = icmp eq i32 %25, 0, !dbg !218
-  br i1 %26, label %36, label %27, !dbg !219
+  %25 = load i32, ptr %5, align 4, !dbg !202
+  %26 = icmp eq i32 %25, 0, !dbg !204
+  br i1 %26, label %36, label %27, !dbg !205
 
 27:                                               ; preds = %24
-  %28 = load i32, ptr %5, align 4, !dbg !220
-  %29 = icmp eq i32 %28, 1, !dbg !220
-  br i1 %29, label %30, label %34, !dbg !220
+  %28 = load i32, ptr %5, align 4, !dbg !206
+  %29 = icmp eq i32 %28, 1, !dbg !206
+  br i1 %29, label %30, label %34, !dbg !206
 
 30:                                               ; preds = %27
-  %31 = load i32, ptr %3, align 4, !dbg !220
-  %32 = add i32 %31, 1, !dbg !220
-  %33 = icmp ult i32 %32, 1, !dbg !220
+  %31 = load i32, ptr %3, align 4, !dbg !206
+  %32 = add i32 %31, 1, !dbg !206
+  %33 = icmp ult i32 %32, 1, !dbg !206
   br label %34
 
 34:                                               ; preds = %30, %27
-  %35 = phi i1 [ false, %27 ], [ %33, %30 ], !dbg !221
-  br label %36, !dbg !219
+  %35 = phi i1 [ false, %27 ], [ %33, %30 ], !dbg !207
+  br label %36, !dbg !205
 
 36:                                               ; preds = %34, %24
   %37 = phi i1 [ true, %24 ], [ %35, %34 ]
-  br i1 %37, label %38, label %43, !dbg !222
+  br i1 %37, label %38, label %43, !dbg !208
 
 38:                                               ; preds = %36
-  %39 = load i32, ptr %3, align 4, !dbg !223
-  call void @acquire(i32 noundef %39), !dbg !225
-  call void @cs(), !dbg !226
-  br label %40, !dbg !227
+  %39 = load i32, ptr %3, align 4, !dbg !209
+  call void @acquire(i32 noundef %39), !dbg !211
+  call void @cs(), !dbg !212
+  br label %40, !dbg !213
 
 40:                                               ; preds = %38
-  %41 = load i32, ptr %5, align 4, !dbg !228
-  %42 = add nsw i32 %41, 1, !dbg !228
-  store i32 %42, ptr %5, align 4, !dbg !228
-  br label %24, !dbg !229, !llvm.loop !230
+  %41 = load i32, ptr %5, align 4, !dbg !214
+  %42 = add nsw i32 %41, 1, !dbg !214
+  store i32 %42, ptr %5, align 4, !dbg !214
+  br label %24, !dbg !215, !llvm.loop !216
 
 43:                                               ; preds = %36
-  call void @verification_loop_bound(i32 noundef 2), !dbg !232
-    #dbg_declare(ptr %6, !233, !DIExpression(), !235)
-  store i32 0, ptr %6, align 4, !dbg !235
-  br label %44, !dbg !236
+    #dbg_declare(ptr %6, !218, !DIExpression(), !220)
+  store i32 0, ptr %6, align 4, !dbg !220
+  br label %44, !dbg !221
 
 44:                                               ; preds = %60, %43
-  %45 = load i32, ptr %6, align 4, !dbg !237
-  %46 = icmp eq i32 %45, 0, !dbg !239
-  br i1 %46, label %56, label %47, !dbg !240
+  %45 = load i32, ptr %6, align 4, !dbg !222
+  %46 = icmp eq i32 %45, 0, !dbg !224
+  br i1 %46, label %56, label %47, !dbg !225
 
 47:                                               ; preds = %44
-  %48 = load i32, ptr %6, align 4, !dbg !241
-  %49 = icmp eq i32 %48, 1, !dbg !241
-  br i1 %49, label %50, label %54, !dbg !241
+  %48 = load i32, ptr %6, align 4, !dbg !226
+  %49 = icmp eq i32 %48, 1, !dbg !226
+  br i1 %49, label %50, label %54, !dbg !226
 
 50:                                               ; preds = %47
-  %51 = load i32, ptr %3, align 4, !dbg !241
-  %52 = add i32 %51, 1, !dbg !241
-  %53 = icmp ult i32 %52, 1, !dbg !241
+  %51 = load i32, ptr %3, align 4, !dbg !226
+  %52 = add i32 %51, 1, !dbg !226
+  %53 = icmp ult i32 %52, 1, !dbg !226
   br label %54
 
 54:                                               ; preds = %50, %47
-  %55 = phi i1 [ false, %47 ], [ %53, %50 ], !dbg !242
-  br label %56, !dbg !240
+  %55 = phi i1 [ false, %47 ], [ %53, %50 ], !dbg !227
+  br label %56, !dbg !225
 
 56:                                               ; preds = %54, %44
   %57 = phi i1 [ true, %44 ], [ %55, %54 ]
-  br i1 %57, label %58, label %63, !dbg !243
+  br i1 %57, label %58, label %63, !dbg !228
 
 58:                                               ; preds = %56
-  %59 = load i32, ptr %3, align 4, !dbg !244
-  call void @release(i32 noundef %59), !dbg !246
-  br label %60, !dbg !247
+  %59 = load i32, ptr %3, align 4, !dbg !229
+  call void @release(i32 noundef %59), !dbg !231
+  br label %60, !dbg !232
 
 60:                                               ; preds = %58
-  %61 = load i32, ptr %6, align 4, !dbg !248
-  %62 = add nsw i32 %61, 1, !dbg !248
-  store i32 %62, ptr %6, align 4, !dbg !248
-  br label %44, !dbg !249, !llvm.loop !250
+  %61 = load i32, ptr %6, align 4, !dbg !233
+  %62 = add nsw i32 %61, 1, !dbg !233
+  store i32 %62, ptr %6, align 4, !dbg !233
+  br label %44, !dbg !234, !llvm.loop !235
 
 63:                                               ; preds = %56
-  br label %64, !dbg !252
+  br label %64, !dbg !237
 
 64:                                               ; preds = %63
-  %65 = load i32, ptr %4, align 4, !dbg !253
-  %66 = add nsw i32 %65, 1, !dbg !253
-  store i32 %66, ptr %4, align 4, !dbg !253
-  br label %9, !dbg !254, !llvm.loop !255
+  %65 = load i32, ptr %4, align 4, !dbg !238
+  %66 = add nsw i32 %65, 1, !dbg !238
+  store i32 %66, ptr %4, align 4, !dbg !238
+  br label %9, !dbg !239, !llvm.loop !240
 
 67:                                               ; preds = %21
-  ret ptr null, !dbg !257
+  ret ptr null, !dbg !242
 }
 
 declare i32 @pthread_join(i32 noundef, ptr noundef) #3
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @clhlock_init(ptr noundef %0) #0 !dbg !258 {
+define internal void @clhlock_init(ptr noundef %0) #0 !dbg !243 {
   %2 = alloca ptr, align 4
   store ptr %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !262, !DIExpression(), !263)
-  %3 = load ptr, ptr %2, align 4, !dbg !264
-  %4 = getelementptr inbounds %struct.clhlock_s, ptr %3, i32 0, i32 1, !dbg !265
-  %5 = getelementptr inbounds %struct.clh_qnode_s, ptr %4, i32 0, i32 0, !dbg !266
-  call void @vatomic32_init(ptr noundef %5, i32 noundef 0), !dbg !267
-  %6 = load ptr, ptr %2, align 4, !dbg !268
-  %7 = getelementptr inbounds %struct.clhlock_s, ptr %6, i32 0, i32 0, !dbg !269
-  %8 = load ptr, ptr %2, align 4, !dbg !270
-  %9 = getelementptr inbounds %struct.clhlock_s, ptr %8, i32 0, i32 1, !dbg !271
-  call void @vatomicptr_init(ptr noundef %7, ptr noundef %9), !dbg !272
-  ret void, !dbg !273
+    #dbg_declare(ptr %2, !247, !DIExpression(), !248)
+  %3 = load ptr, ptr %2, align 4, !dbg !249
+  %4 = getelementptr inbounds %struct.clhlock_s, ptr %3, i32 0, i32 2, !dbg !250
+  %5 = getelementptr inbounds %struct.clh_qnode_s, ptr %4, i32 0, i32 0, !dbg !251
+  call void @vatomic32_init(ptr noundef %5, i32 noundef 0), !dbg !252
+  %6 = load ptr, ptr %2, align 4, !dbg !253
+  %7 = getelementptr inbounds %struct.clhlock_s, ptr %6, i32 0, i32 0, !dbg !254
+  %8 = load ptr, ptr %2, align 4, !dbg !255
+  %9 = getelementptr inbounds %struct.clhlock_s, ptr %8, i32 0, i32 2, !dbg !256
+  call void @vatomicptr_init(ptr noundef %7, ptr noundef %9), !dbg !257
+  ret void, !dbg !258
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @clhlock_node_init(ptr noundef %0) #0 !dbg !274 {
+define internal void @clhlock_node_init(ptr noundef %0) #0 !dbg !259 {
   %2 = alloca ptr, align 4
   store ptr %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !278, !DIExpression(), !279)
-  %3 = load ptr, ptr %2, align 4, !dbg !280
-  %4 = getelementptr inbounds %struct.clh_node_s, ptr %3, i32 0, i32 2, !dbg !281
-  %5 = getelementptr inbounds %struct.clh_qnode_s, ptr %4, i32 0, i32 0, !dbg !282
-  call void @vatomic32_init(ptr noundef %5, i32 noundef 0), !dbg !283
-  %6 = load ptr, ptr %2, align 4, !dbg !284
-  %7 = getelementptr inbounds %struct.clh_node_s, ptr %6, i32 0, i32 2, !dbg !285
-  %8 = load ptr, ptr %2, align 4, !dbg !286
-  %9 = getelementptr inbounds %struct.clh_node_s, ptr %8, i32 0, i32 1, !dbg !287
-  store ptr %7, ptr %9, align 4, !dbg !288
-  %10 = load ptr, ptr %2, align 4, !dbg !289
-  %11 = getelementptr inbounds %struct.clh_node_s, ptr %10, i32 0, i32 0, !dbg !290
-  store ptr null, ptr %11, align 4, !dbg !291
-  ret void, !dbg !292
+    #dbg_declare(ptr %2, !263, !DIExpression(), !264)
+  %3 = load ptr, ptr %2, align 4, !dbg !265
+  %4 = getelementptr inbounds %struct.clh_node_s, ptr %3, i32 0, i32 3, !dbg !266
+  %5 = getelementptr inbounds %struct.clh_qnode_s, ptr %4, i32 0, i32 0, !dbg !267
+  call void @vatomic32_init(ptr noundef %5, i32 noundef 0), !dbg !268
+  %6 = load ptr, ptr %2, align 4, !dbg !269
+  %7 = getelementptr inbounds %struct.clh_node_s, ptr %6, i32 0, i32 3, !dbg !270
+  %8 = load ptr, ptr %2, align 4, !dbg !271
+  %9 = getelementptr inbounds %struct.clh_node_s, ptr %8, i32 0, i32 1, !dbg !272
+  store ptr %7, ptr %9, align 4, !dbg !273
+  %10 = load ptr, ptr %2, align 4, !dbg !274
+  %11 = getelementptr inbounds %struct.clh_node_s, ptr %10, i32 0, i32 0, !dbg !275
+  store ptr null, ptr %11, align 128, !dbg !276
+  ret void, !dbg !277
 }
 
 ; Function Attrs: noinline nounwind optnone
-define dso_local void @acquire(i32 noundef %0) #0 !dbg !293 {
+define dso_local void @acquire(i32 noundef %0) #0 !dbg !278 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !294, !DIExpression(), !295)
-  %3 = load i32, ptr %2, align 4, !dbg !296
-  %4 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %3, !dbg !297
-  call void @clhlock_acquire(ptr noundef @lock, ptr noundef %4), !dbg !298
-  ret void, !dbg !299
+    #dbg_declare(ptr %2, !281, !DIExpression(), !282)
+  %3 = load i32, ptr %2, align 4, !dbg !283
+  %4 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %3, !dbg !284
+  call void @clhlock_acquire(ptr noundef @lock, ptr noundef %4), !dbg !285
+  ret void, !dbg !286
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @clhlock_acquire(ptr noundef %0, ptr noundef %1) #0 !dbg !300 {
+define internal void @clhlock_acquire(ptr noundef %0, ptr noundef %1) #0 !dbg !287 {
   %3 = alloca ptr, align 4
   %4 = alloca ptr, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !303, !DIExpression(), !304)
+    #dbg_declare(ptr %3, !290, !DIExpression(), !291)
   store ptr %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !305, !DIExpression(), !306)
-  %5 = load ptr, ptr %4, align 4, !dbg !307
-  %6 = getelementptr inbounds %struct.clh_node_s, ptr %5, i32 0, i32 1, !dbg !308
-  %7 = load ptr, ptr %6, align 4, !dbg !308
-  %8 = getelementptr inbounds %struct.clh_qnode_s, ptr %7, i32 0, i32 0, !dbg !309
-  call void @vatomic32_write_rlx(ptr noundef %8, i32 noundef 1), !dbg !310
-  %9 = load ptr, ptr %3, align 4, !dbg !311
-  %10 = getelementptr inbounds %struct.clhlock_s, ptr %9, i32 0, i32 0, !dbg !312
-  %11 = load ptr, ptr %4, align 4, !dbg !313
-  %12 = getelementptr inbounds %struct.clh_node_s, ptr %11, i32 0, i32 1, !dbg !314
-  %13 = load ptr, ptr %12, align 4, !dbg !314
-  %14 = call ptr @vatomicptr_xchg(ptr noundef %10, ptr noundef %13), !dbg !315
-  %15 = load ptr, ptr %4, align 4, !dbg !316
-  %16 = getelementptr inbounds %struct.clh_node_s, ptr %15, i32 0, i32 0, !dbg !317
-  store ptr %14, ptr %16, align 4, !dbg !318
-  %17 = load ptr, ptr %4, align 4, !dbg !319
-  %18 = getelementptr inbounds %struct.clh_node_s, ptr %17, i32 0, i32 0, !dbg !320
-  %19 = load ptr, ptr %18, align 4, !dbg !320
-  %20 = getelementptr inbounds %struct.clh_qnode_s, ptr %19, i32 0, i32 0, !dbg !321
-  %21 = call i32 @vatomic32_await_eq_acq(ptr noundef %20, i32 noundef 0), !dbg !322
-  ret void, !dbg !323
+    #dbg_declare(ptr %4, !292, !DIExpression(), !293)
+  %5 = load ptr, ptr %4, align 4, !dbg !294
+  %6 = getelementptr inbounds %struct.clh_node_s, ptr %5, i32 0, i32 1, !dbg !295
+  %7 = load ptr, ptr %6, align 4, !dbg !295
+  %8 = getelementptr inbounds %struct.clh_qnode_s, ptr %7, i32 0, i32 0, !dbg !296
+  call void @vatomic32_write_rlx(ptr noundef %8, i32 noundef 1), !dbg !297
+  %9 = load ptr, ptr %3, align 4, !dbg !298
+  %10 = getelementptr inbounds %struct.clhlock_s, ptr %9, i32 0, i32 0, !dbg !299
+  %11 = load ptr, ptr %4, align 4, !dbg !300
+  %12 = getelementptr inbounds %struct.clh_node_s, ptr %11, i32 0, i32 1, !dbg !301
+  %13 = load ptr, ptr %12, align 4, !dbg !301
+  %14 = call ptr @vatomicptr_xchg(ptr noundef %10, ptr noundef %13), !dbg !302
+  %15 = load ptr, ptr %4, align 4, !dbg !303
+  %16 = getelementptr inbounds %struct.clh_node_s, ptr %15, i32 0, i32 0, !dbg !304
+  store ptr %14, ptr %16, align 128, !dbg !305
+  %17 = load ptr, ptr %4, align 4, !dbg !306
+  %18 = getelementptr inbounds %struct.clh_node_s, ptr %17, i32 0, i32 0, !dbg !307
+  %19 = load ptr, ptr %18, align 128, !dbg !307
+  %20 = getelementptr inbounds %struct.clh_qnode_s, ptr %19, i32 0, i32 0, !dbg !308
+  %21 = call i32 @vatomic32_await_eq_acq(ptr noundef %20, i32 noundef 0), !dbg !309
+  ret void, !dbg !310
 }
 
 ; Function Attrs: noinline nounwind optnone
-define dso_local void @release(i32 noundef %0) #0 !dbg !324 {
+define dso_local void @release(i32 noundef %0) #0 !dbg !311 {
   %2 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !325, !DIExpression(), !326)
-  %3 = load i32, ptr %2, align 4, !dbg !327
-  %4 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %3, !dbg !328
-  call void @clhlock_release(ptr noundef @lock, ptr noundef %4), !dbg !329
-  ret void, !dbg !330
+    #dbg_declare(ptr %2, !312, !DIExpression(), !313)
+  %3 = load i32, ptr %2, align 4, !dbg !314
+  %4 = getelementptr inbounds [3 x %struct.clh_node_s], ptr @node, i32 0, i32 %3, !dbg !315
+  call void @clhlock_release(ptr noundef @lock, ptr noundef %4), !dbg !316
+  ret void, !dbg !317
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @clhlock_release(ptr noundef %0, ptr noundef %1) #0 !dbg !331 {
+define internal void @clhlock_release(ptr noundef %0, ptr noundef %1) #0 !dbg !318 {
   %3 = alloca ptr, align 4
   %4 = alloca ptr, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !332, !DIExpression(), !333)
+    #dbg_declare(ptr %3, !319, !DIExpression(), !320)
   store ptr %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !334, !DIExpression(), !335)
-  %5 = load ptr, ptr %4, align 4, !dbg !336
-  %6 = getelementptr inbounds %struct.clh_node_s, ptr %5, i32 0, i32 1, !dbg !337
-  %7 = load ptr, ptr %6, align 4, !dbg !337
-  %8 = getelementptr inbounds %struct.clh_qnode_s, ptr %7, i32 0, i32 0, !dbg !338
-  call void @vatomic32_write_rel(ptr noundef %8, i32 noundef 0), !dbg !339
-  %9 = load ptr, ptr %4, align 4, !dbg !340
-  %10 = getelementptr inbounds %struct.clh_node_s, ptr %9, i32 0, i32 0, !dbg !341
-  %11 = load ptr, ptr %10, align 4, !dbg !341
-  %12 = load ptr, ptr %4, align 4, !dbg !342
-  %13 = getelementptr inbounds %struct.clh_node_s, ptr %12, i32 0, i32 1, !dbg !343
-  store ptr %11, ptr %13, align 4, !dbg !344
-  br label %14, !dbg !345
+    #dbg_declare(ptr %4, !321, !DIExpression(), !322)
+  %5 = load ptr, ptr %4, align 4, !dbg !323
+  %6 = getelementptr inbounds %struct.clh_node_s, ptr %5, i32 0, i32 1, !dbg !324
+  %7 = load ptr, ptr %6, align 4, !dbg !324
+  %8 = getelementptr inbounds %struct.clh_qnode_s, ptr %7, i32 0, i32 0, !dbg !325
+  call void @vatomic32_write_rel(ptr noundef %8, i32 noundef 0), !dbg !326
+  %9 = load ptr, ptr %4, align 4, !dbg !327
+  %10 = getelementptr inbounds %struct.clh_node_s, ptr %9, i32 0, i32 0, !dbg !328
+  %11 = load ptr, ptr %10, align 128, !dbg !328
+  %12 = load ptr, ptr %4, align 4, !dbg !329
+  %13 = getelementptr inbounds %struct.clh_node_s, ptr %12, i32 0, i32 1, !dbg !330
+  store ptr %11, ptr %13, align 4, !dbg !331
+  br label %14, !dbg !332
 
 14:                                               ; preds = %2
-  br label %15, !dbg !346
+  br label %15, !dbg !333
 
 15:                                               ; preds = %14
-  %16 = load ptr, ptr %3, align 4, !dbg !348
-  br label %17, !dbg !348
+  %16 = load ptr, ptr %3, align 4, !dbg !335
+  br label %17, !dbg !335
 
 17:                                               ; preds = %15
-  br label %18, !dbg !350
+  br label %18, !dbg !337
 
 18:                                               ; preds = %17
-  br label %19, !dbg !348
+  br label %19, !dbg !335
 
 19:                                               ; preds = %18
-  br label %20, !dbg !346
+  br label %20, !dbg !333
 
 20:                                               ; preds = %19
+  ret void, !dbg !339
+}
+
+; Function Attrs: noinline nounwind optnone
+define internal void @vatomic32_init(ptr noundef %0, i32 noundef %1) #0 !dbg !340 {
+  %3 = alloca ptr, align 4
+  %4 = alloca i32, align 4
+  store ptr %0, ptr %3, align 4
+    #dbg_declare(ptr %3, !345, !DIExpression(), !346)
+  store i32 %1, ptr %4, align 4
+    #dbg_declare(ptr %4, !347, !DIExpression(), !348)
+  %5 = load ptr, ptr %3, align 4, !dbg !349
+  %6 = load i32, ptr %4, align 4, !dbg !350
+  call void @vatomic32_write(ptr noundef %5, i32 noundef %6), !dbg !351
   ret void, !dbg !352
 }
 
-declare void @__VERIFIER_loop_bound(i32 noundef) #3
-
 ; Function Attrs: noinline nounwind optnone
-define internal void @vatomic32_init(ptr noundef %0, i32 noundef %1) #0 !dbg !353 {
-  %3 = alloca ptr, align 4
-  %4 = alloca i32, align 4
-  store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !358, !DIExpression(), !359)
-  store i32 %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !360, !DIExpression(), !361)
-  %5 = load ptr, ptr %3, align 4, !dbg !362
-  %6 = load i32, ptr %4, align 4, !dbg !363
-  call void @vatomic32_write(ptr noundef %5, i32 noundef %6), !dbg !364
-  ret void, !dbg !365
-}
-
-; Function Attrs: noinline nounwind optnone
-define internal void @vatomicptr_init(ptr noundef %0, ptr noundef %1) #0 !dbg !366 {
+define internal void @vatomicptr_init(ptr noundef %0, ptr noundef %1) #0 !dbg !353 {
   %3 = alloca ptr, align 4
   %4 = alloca ptr, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !370, !DIExpression(), !371)
+    #dbg_declare(ptr %3, !357, !DIExpression(), !358)
   store ptr %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !372, !DIExpression(), !373)
-  %5 = load ptr, ptr %3, align 4, !dbg !374
-  %6 = load ptr, ptr %4, align 4, !dbg !375
-  call void @vatomicptr_write(ptr noundef %5, ptr noundef %6), !dbg !376
-  ret void, !dbg !377
+    #dbg_declare(ptr %4, !359, !DIExpression(), !360)
+  %5 = load ptr, ptr %3, align 4, !dbg !361
+  %6 = load ptr, ptr %4, align 4, !dbg !362
+  call void @vatomicptr_write(ptr noundef %5, ptr noundef %6), !dbg !363
+  ret void, !dbg !364
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @vatomic32_write(ptr noundef %0, i32 noundef %1) #0 !dbg !378 {
+define internal void @vatomic32_write(ptr noundef %0, i32 noundef %1) #0 !dbg !365 {
   %3 = alloca ptr, align 4
   %4 = alloca i32, align 4
-  %5 = alloca i32, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !380, !DIExpression(), !381)
+    #dbg_declare(ptr %3, !367, !DIExpression(), !368)
   store i32 %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !382, !DIExpression(), !383)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !384, !srcloc !385
-  %6 = load ptr, ptr %3, align 4, !dbg !386
-  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !387
-  %8 = load i32, ptr %4, align 4, !dbg !388
-  store i32 %8, ptr %5, align 4, !dbg !389
-  %9 = load i32, ptr %5, align 4, !dbg !389
-  store atomic i32 %9, ptr %7 seq_cst, align 4, !dbg !389
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !390, !srcloc !391
-  ret void, !dbg !392
+    #dbg_declare(ptr %4, !369, !DIExpression(), !370)
+  %5 = load i32, ptr %4, align 4, !dbg !371
+  %6 = load ptr, ptr %3, align 4, !dbg !372
+  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !373
+  call void asm sideeffect "dmb ish \0Astr $0, $1\0Admb ish \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #5, !dbg !374, !srcloc !375
+  ret void, !dbg !376
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @vatomicptr_write(ptr noundef %0, ptr noundef %1) #0 !dbg !393 {
+define internal void @vatomicptr_write(ptr noundef %0, ptr noundef %1) #0 !dbg !377 {
   %3 = alloca ptr, align 4
   %4 = alloca ptr, align 4
-  %5 = alloca ptr, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !394, !DIExpression(), !395)
+    #dbg_declare(ptr %3, !378, !DIExpression(), !379)
   store ptr %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !396, !DIExpression(), !397)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !398, !srcloc !399
-  %6 = load ptr, ptr %3, align 4, !dbg !400
-  %7 = getelementptr inbounds %struct.vatomicptr_s, ptr %6, i32 0, i32 0, !dbg !401
-  %8 = load ptr, ptr %4, align 4, !dbg !402
-  store ptr %8, ptr %5, align 4, !dbg !403
-  %9 = load i32, ptr %5, align 4, !dbg !403
-  store atomic i32 %9, ptr %7 seq_cst, align 4, !dbg !403
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !404, !srcloc !405
-  ret void, !dbg !406
+    #dbg_declare(ptr %4, !380, !DIExpression(), !381)
+  %5 = load ptr, ptr %4, align 4, !dbg !382
+  %6 = load ptr, ptr %3, align 4, !dbg !383
+  %7 = getelementptr inbounds %struct.vatomicptr_s, ptr %6, i32 0, i32 0, !dbg !384
+  call void asm sideeffect "dmb ish \0Astr $0, $1\0Admb ish \0A", "r,*Q,~{memory}"(ptr %5, ptr elementtype(ptr) %7) #5, !dbg !385, !srcloc !386
+  ret void, !dbg !387
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @vatomic32_write_rlx(ptr noundef %0, i32 noundef %1) #0 !dbg !407 {
+define internal void @vatomic32_write_rlx(ptr noundef %0, i32 noundef %1) #0 !dbg !388 {
   %3 = alloca ptr, align 4
   %4 = alloca i32, align 4
-  %5 = alloca i32, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !408, !DIExpression(), !409)
+    #dbg_declare(ptr %3, !389, !DIExpression(), !390)
   store i32 %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !410, !DIExpression(), !411)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !412, !srcloc !413
-  %6 = load ptr, ptr %3, align 4, !dbg !414
-  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !415
-  %8 = load i32, ptr %4, align 4, !dbg !416
-  store i32 %8, ptr %5, align 4, !dbg !417
-  %9 = load i32, ptr %5, align 4, !dbg !417
-  store atomic i32 %9, ptr %7 monotonic, align 4, !dbg !417
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !418, !srcloc !419
-  ret void, !dbg !420
+    #dbg_declare(ptr %4, !391, !DIExpression(), !392)
+  %5 = load i32, ptr %4, align 4, !dbg !393
+  %6 = load ptr, ptr %3, align 4, !dbg !394
+  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !395
+  call void asm sideeffect " \0Astr $0, $1\0A \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #5, !dbg !396, !srcloc !397
+  ret void, !dbg !398
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal ptr @vatomicptr_xchg(ptr noundef %0, ptr noundef %1) #0 !dbg !421 {
+define internal ptr @vatomicptr_xchg(ptr noundef %0, ptr noundef %1) #0 !dbg !399 {
   %3 = alloca ptr, align 4
   %4 = alloca ptr, align 4
   %5 = alloca ptr, align 4
-  %6 = alloca ptr, align 4
-  %7 = alloca ptr, align 4
+  %6 = alloca i32, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !424, !DIExpression(), !425)
+    #dbg_declare(ptr %3, !402, !DIExpression(), !403)
   store ptr %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !426, !DIExpression(), !427)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !428, !srcloc !429
-    #dbg_declare(ptr %5, !430, !DIExpression(), !431)
-  %8 = load ptr, ptr %3, align 4, !dbg !432
-  %9 = getelementptr inbounds %struct.vatomicptr_s, ptr %8, i32 0, i32 0, !dbg !433
-  %10 = load ptr, ptr %4, align 4, !dbg !434
-  store ptr %10, ptr %6, align 4, !dbg !435
-  %11 = load i32, ptr %6, align 4, !dbg !435
-  %12 = atomicrmw xchg ptr %9, i32 %11 seq_cst, align 4, !dbg !435
-  store i32 %12, ptr %7, align 4, !dbg !435
-  %13 = load ptr, ptr %7, align 4, !dbg !435
-  store ptr %13, ptr %5, align 4, !dbg !431
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !436, !srcloc !437
-  %14 = load ptr, ptr %5, align 4, !dbg !438
-  ret ptr %14, !dbg !439
+    #dbg_declare(ptr %4, !404, !DIExpression(), !405)
+    #dbg_declare(ptr %5, !406, !DIExpression(), !407)
+    #dbg_declare(ptr %6, !408, !DIExpression(), !409)
+  %7 = load ptr, ptr %4, align 4, !dbg !410
+  %8 = load ptr, ptr %3, align 4, !dbg !411
+  %9 = getelementptr inbounds %struct.vatomicptr_s, ptr %8, i32 0, i32 0, !dbg !412
+  %10 = call { ptr, i32 } asm sideeffect "dmb ish \0A1:\0Aldrex $0, $3\0Astrex $1, $2, $3\0Acmp $1, #0 \0Abne 1b\0Admb ish \0A", "=&r,=&r,r,*Q,~{memory},~{cc}"(ptr %7, ptr elementtype(ptr) %9) #5, !dbg !413, !srcloc !414
+  %11 = extractvalue { ptr, i32 } %10, 0, !dbg !413
+  %12 = extractvalue { ptr, i32 } %10, 1, !dbg !413
+  store ptr %11, ptr %5, align 4, !dbg !413
+  store i32 %12, ptr %6, align 4, !dbg !413
+  %13 = load ptr, ptr %5, align 4, !dbg !415
+  ret ptr %13, !dbg !416
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal i32 @vatomic32_await_eq_acq(ptr noundef %0, i32 noundef %1) #0 !dbg !440 {
+define internal i32 @vatomic32_await_eq_acq(ptr noundef %0, i32 noundef %1) #0 !dbg !417 {
   %3 = alloca ptr, align 4
   %4 = alloca i32, align 4
   %5 = alloca i32, align 4
   %6 = alloca i32, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !443, !DIExpression(), !444)
+    #dbg_declare(ptr %3, !422, !DIExpression(), !423)
   store i32 %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !445, !DIExpression(), !446)
-    #dbg_declare(ptr %5, !447, !DIExpression(), !448)
-  %7 = load i32, ptr %4, align 4, !dbg !449
-  store i32 %7, ptr %5, align 4, !dbg !448
-    #dbg_declare(ptr %6, !450, !DIExpression(), !451)
-  store i32 0, ptr %6, align 4, !dbg !451
-  call void @verification_loop_begin(), !dbg !452
-  br label %8, !dbg !452
+    #dbg_declare(ptr %4, !424, !DIExpression(), !425)
+    #dbg_declare(ptr %5, !426, !DIExpression(), !427)
+  %7 = load i32, ptr %4, align 4, !dbg !428
+  store i32 %7, ptr %5, align 4, !dbg !427
+    #dbg_declare(ptr %6, !429, !DIExpression(), !430)
+  store i32 0, ptr %6, align 4, !dbg !430
+  br label %8, !dbg !431
 
-8:                                                ; preds = %22, %2
-  call void @verification_spin_start(), !dbg !454
-  %9 = load ptr, ptr %3, align 4, !dbg !454
-  %10 = call i32 @vatomic32_read_acq(ptr noundef %9), !dbg !454
-  store i32 %10, ptr %6, align 4, !dbg !454
-  %11 = load i32, ptr %4, align 4, !dbg !454
-  %12 = icmp ne i32 %10, %11, !dbg !454
-  br i1 %12, label %13, label %14, !dbg !454
+8:                                                ; preds = %13, %2
+  %9 = load ptr, ptr %3, align 4, !dbg !431
+  %10 = call i32 @vatomic32_read_acq(ptr noundef %9), !dbg !431
+  store i32 %10, ptr %6, align 4, !dbg !431
+  %11 = load i32, ptr %4, align 4, !dbg !431
+  %12 = icmp ne i32 %10, %11, !dbg !431
+  br i1 %12, label %13, label %15, !dbg !431
 
 13:                                               ; preds = %8
-  br label %15, !dbg !454
+  call void asm sideeffect "yield", "~{memory}"() #5, !dbg !432, !srcloc !434
+  %14 = load i32, ptr %6, align 4, !dbg !435
+  store i32 %14, ptr %5, align 4, !dbg !436
+  br label %8, !dbg !431, !llvm.loop !437
 
-14:                                               ; preds = %8
-  call void @verification_spin_end(i32 noundef 1), !dbg !454
-  br label %15, !dbg !454
-
-15:                                               ; preds = %14, %13
-  %16 = phi i32 [ 1, %13 ], [ 0, %14 ], !dbg !454
-  %17 = icmp ne i32 %16, 0, !dbg !452
-  br i1 %17, label %18, label %23, !dbg !452
-
-18:                                               ; preds = %15
-  br label %19, !dbg !456
-
-19:                                               ; preds = %18
-  br label %20, !dbg !458
-
-20:                                               ; preds = %19
-  %21 = load i32, ptr %6, align 4, !dbg !460
-  store i32 %21, ptr %5, align 4, !dbg !461
-  br label %22, !dbg !462
-
-22:                                               ; preds = %20
-  call void @verification_spin_end(i32 noundef 0), !dbg !454
-  br label %8, !dbg !454, !llvm.loop !463
-
-23:                                               ; preds = %15
-  %24 = load i32, ptr %5, align 4, !dbg !465
-  ret i32 %24, !dbg !466
+15:                                               ; preds = %8
+  %16 = load i32, ptr %5, align 4, !dbg !439
+  ret i32 %16, !dbg !440
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @verification_loop_begin() #0 !dbg !467 {
-  ret void, !dbg !468
-}
-
-; Function Attrs: noinline nounwind optnone
-define internal void @verification_spin_start() #0 !dbg !469 {
-  ret void, !dbg !470
-}
-
-; Function Attrs: noinline nounwind optnone
-define internal i32 @vatomic32_read_acq(ptr noundef %0) #0 !dbg !471 {
+define internal i32 @vatomic32_read_acq(ptr noundef %0) #0 !dbg !441 {
   %2 = alloca ptr, align 4
   %3 = alloca i32, align 4
-  %4 = alloca i32, align 4
   store ptr %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !474, !DIExpression(), !475)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !476, !srcloc !477
-    #dbg_declare(ptr %3, !478, !DIExpression(), !479)
-  %5 = load ptr, ptr %2, align 4, !dbg !480
-  %6 = getelementptr inbounds %struct.vatomic32_s, ptr %5, i32 0, i32 0, !dbg !481
-  %7 = load atomic i32, ptr %6 acquire, align 4, !dbg !482
-  store i32 %7, ptr %4, align 4, !dbg !482
-  %8 = load i32, ptr %4, align 4, !dbg !482
-  store i32 %8, ptr %3, align 4, !dbg !479
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !483, !srcloc !484
-  %9 = load i32, ptr %3, align 4, !dbg !485
-  ret i32 %9, !dbg !486
+    #dbg_declare(ptr %2, !444, !DIExpression(), !445)
+    #dbg_declare(ptr %3, !446, !DIExpression(), !447)
+  %4 = load ptr, ptr %2, align 4, !dbg !448
+  %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0, !dbg !449
+  %6 = call i32 asm sideeffect "ldr $0, $1 \0Admb ish\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #5, !dbg !450, !srcloc !451
+  store i32 %6, ptr %3, align 4, !dbg !450
+  %7 = load i32, ptr %3, align 4, !dbg !452
+  ret i32 %7, !dbg !453
 }
 
 ; Function Attrs: noinline nounwind optnone
-define internal void @verification_spin_end(i32 noundef %0) #0 !dbg !487 {
-  %2 = alloca i32, align 4
-  store i32 %0, ptr %2, align 4
-    #dbg_declare(ptr %2, !490, !DIExpression(), !491)
-  ret void, !dbg !492
-}
-
-; Function Attrs: noinline nounwind optnone
-define internal void @vatomic32_write_rel(ptr noundef %0, i32 noundef %1) #0 !dbg !493 {
+define internal void @vatomic32_write_rel(ptr noundef %0, i32 noundef %1) #0 !dbg !454 {
   %3 = alloca ptr, align 4
   %4 = alloca i32, align 4
-  %5 = alloca i32, align 4
   store ptr %0, ptr %3, align 4
-    #dbg_declare(ptr %3, !494, !DIExpression(), !495)
+    #dbg_declare(ptr %3, !455, !DIExpression(), !456)
   store i32 %1, ptr %4, align 4
-    #dbg_declare(ptr %4, !496, !DIExpression(), !497)
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !498, !srcloc !499
-  %6 = load ptr, ptr %3, align 4, !dbg !500
-  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !501
-  %8 = load i32, ptr %4, align 4, !dbg !502
-  store i32 %8, ptr %5, align 4, !dbg !503
-  %9 = load i32, ptr %5, align 4, !dbg !503
-  store atomic i32 %9, ptr %7 release, align 4, !dbg !503
-  call void asm sideeffect "", "~{memory}"() #5, !dbg !504, !srcloc !505
-  ret void, !dbg !506
+    #dbg_declare(ptr %4, !457, !DIExpression(), !458)
+  %5 = load i32, ptr %4, align 4, !dbg !459
+  %6 = load ptr, ptr %3, align 4, !dbg !460
+  %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0, !dbg !461
+  call void asm sideeffect "dmb ish \0Astr $0, $1\0A \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #5, !dbg !462, !srcloc !463
+  ret void, !dbg !464
 }
 
 attributes #0 = { noinline nounwind optnone "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
@@ -696,81 +609,81 @@ attributes #5 = { nounwind }
 !llvm.ident = !{!83}
 
 !0 = !DIGlobalVariableExpression(var: !1, expr: !DIExpression())
-!1 = distinct !DIGlobalVariable(name: "g_cs_x", scope: !2, file: !30, line: 88, type: !22, isLocal: true, isDefinition: true)
+!1 = distinct !DIGlobalVariable(name: "g_cs_x", scope: !2, file: !30, line: 105, type: !22, isLocal: true, isDefinition: true)
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "Debian clang version 19.1.7 (3+b1)", isOptimized: false, runtimeVersion: 0, emissionKind: FullDebug, retainedTypes: !4, globals: !27, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "/opt/libvsync/test/spinlock/clhlock.c", directory: "/opt/dat3m", checksumkind: CSK_MD5, checksum: "e28b935b215fddda58acacba4f97bcb3")
-!4 = !{!5, !6, !11, !22}
+!3 = !DIFile(filename: "/opt/libvsync/test/spinlock/clhlock.c", directory: "/opt/dat3m", checksumkind: CSK_MD5, checksum: "fec2065a5e39b3986d0d5cdc676313bf")
+!4 = !{!5, !6, !11}
 !5 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: null, size: 32)
-!6 = !DIDerivedType(tag: DW_TAG_typedef, name: "vuintptr_t", file: !7, line: 37, baseType: !8)
-!7 = !DIFile(filename: "libvsync/include/vsync/vtypes.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "aaa1f2b109e421984c5d277d9f20f032")
+!6 = !DIDerivedType(tag: DW_TAG_typedef, name: "vuintptr_t", file: !7, line: 45, baseType: !8)
+!7 = !DIFile(filename: "libvsync/vatomic/include/vsync/vtypes.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "0a645497e60a8b001027a35c80aef64e")
 !8 = !DIDerivedType(tag: DW_TAG_typedef, name: "uintptr_t", file: !9, line: 85, baseType: !10)
 !9 = !DIFile(filename: "/usr/arm-linux-gnueabihf/include/stdint.h", directory: "", checksumkind: CSK_MD5, checksum: "a010b332c1b55b6d664dc31f0502baaf")
 !10 = !DIBasicType(name: "unsigned int", size: 32, encoding: DW_ATE_unsigned)
 !11 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !12, size: 32)
 !12 = !DIDerivedType(tag: DW_TAG_typedef, name: "clh_qnode_t", file: !13, line: 29, baseType: !14)
 !13 = !DIFile(filename: "libvsync/include/vsync/spinlock/clhlock.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "fd09c795e1f0b7cd2fc25c355ea8864c")
-!14 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clh_qnode_s", file: !13, line: 27, size: 32, elements: !15)
+!14 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clh_qnode_s", file: !13, line: 27, size: 1024, align: 1024, elements: !15)
 !15 = !{!16}
 !16 = !DIDerivedType(tag: DW_TAG_member, name: "locked", scope: !14, file: !13, line: 28, baseType: !17, size: 32, align: 32)
 !17 = !DIDerivedType(tag: DW_TAG_typedef, name: "vatomic32_t", file: !18, line: 35, baseType: !19)
-!18 = !DIFile(filename: "libvsync/include/vsync/atomic/internal/types.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "4649bfff29481cecec17d9044409fd19")
+!18 = !DIFile(filename: "libvsync/vatomic/include/vsync/atomic/internal/types.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "4649bfff29481cecec17d9044409fd19")
 !19 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "vatomic32_s", file: !18, line: 33, size: 32, align: 32, elements: !20)
 !20 = !{!21}
 !21 = !DIDerivedType(tag: DW_TAG_member, name: "_v", scope: !19, file: !18, line: 34, baseType: !22, size: 32)
-!22 = !DIDerivedType(tag: DW_TAG_typedef, name: "vuint32_t", file: !7, line: 35, baseType: !23)
+!22 = !DIDerivedType(tag: DW_TAG_typedef, name: "vuint32_t", file: !7, line: 43, baseType: !23)
 !23 = !DIDerivedType(tag: DW_TAG_typedef, name: "uint32_t", file: !24, line: 26, baseType: !25)
 !24 = !DIFile(filename: "/usr/arm-linux-gnueabihf/include/bits/stdint-uintn.h", directory: "", checksumkind: CSK_MD5, checksum: "006a4d9ce94ea5734db820ef3fdd4790")
 !25 = !DIDerivedType(tag: DW_TAG_typedef, name: "__uint32_t", file: !26, line: 42, baseType: !10)
 !26 = !DIFile(filename: "/usr/arm-linux-gnueabihf/include/bits/types.h", directory: "", checksumkind: CSK_MD5, checksum: "0737a53e1b85eab0e0ba9675962d13f4")
 !27 = !{!28, !35, !40, !44, !49, !61, !63, !0, !74}
 !28 = !DIGlobalVariableExpression(var: !29, expr: !DIExpression())
-!29 = distinct !DIGlobalVariable(scope: null, file: !30, line: 100, type: !31, isLocal: true, isDefinition: true)
-!30 = !DIFile(filename: "libvsync/include/test/boilerplate/lock.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "d689a6987f72148dad99548d545cde0a")
+!29 = distinct !DIGlobalVariable(scope: null, file: !30, line: 117, type: !31, isLocal: true, isDefinition: true)
+!30 = !DIFile(filename: "libvsync/test/include/test/boilerplate/lock.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "626073edf362a45241492ee04d206b12")
 !31 = !DICompositeType(tag: DW_TAG_array_type, baseType: !32, size: 136, elements: !33)
 !32 = !DIBasicType(name: "char", size: 8, encoding: DW_ATE_unsigned_char)
 !33 = !{!34}
 !34 = !DISubrange(count: 17)
 !35 = !DIGlobalVariableExpression(var: !36, expr: !DIExpression())
-!36 = distinct !DIGlobalVariable(scope: null, file: !30, line: 100, type: !37, isLocal: true, isDefinition: true)
-!37 = !DICompositeType(tag: DW_TAG_array_type, baseType: !32, size: 368, elements: !38)
+!36 = distinct !DIGlobalVariable(scope: null, file: !30, line: 117, type: !37, isLocal: true, isDefinition: true)
+!37 = !DICompositeType(tag: DW_TAG_array_type, baseType: !32, size: 408, elements: !38)
 !38 = !{!39}
-!39 = !DISubrange(count: 46)
+!39 = !DISubrange(count: 51)
 !40 = !DIGlobalVariableExpression(var: !41, expr: !DIExpression())
-!41 = distinct !DIGlobalVariable(scope: null, file: !30, line: 100, type: !42, isLocal: true, isDefinition: true)
+!41 = distinct !DIGlobalVariable(scope: null, file: !30, line: 117, type: !42, isLocal: true, isDefinition: true)
 !42 = !DICompositeType(tag: DW_TAG_array_type, baseType: !43, size: 136, elements: !33)
 !43 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !32)
 !44 = !DIGlobalVariableExpression(var: !45, expr: !DIExpression())
-!45 = distinct !DIGlobalVariable(scope: null, file: !30, line: 101, type: !46, isLocal: true, isDefinition: true)
+!45 = distinct !DIGlobalVariable(scope: null, file: !30, line: 118, type: !46, isLocal: true, isDefinition: true)
 !46 = !DICompositeType(tag: DW_TAG_array_type, baseType: !32, size: 176, elements: !47)
 !47 = !{!48}
 !48 = !DISubrange(count: 22)
 !49 = !DIGlobalVariableExpression(var: !50, expr: !DIExpression())
 !50 = distinct !DIGlobalVariable(name: "lock", scope: !2, file: !51, line: 13, type: !52, isLocal: false, isDefinition: true)
-!51 = !DIFile(filename: "libvsync/test/spinlock/clhlock.c", directory: "/opt", checksumkind: CSK_MD5, checksum: "e28b935b215fddda58acacba4f97bcb3")
+!51 = !DIFile(filename: "libvsync/test/spinlock/clhlock.c", directory: "/opt", checksumkind: CSK_MD5, checksum: "fec2065a5e39b3986d0d5cdc676313bf")
 !52 = !DIDerivedType(tag: DW_TAG_typedef, name: "clhlock_t", file: !13, line: 41, baseType: !53)
-!53 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clhlock_s", file: !13, line: 38, size: 64, elements: !54)
+!53 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clhlock_s", file: !13, line: 38, size: 2048, elements: !54)
 !54 = !{!55, !60}
 !55 = !DIDerivedType(tag: DW_TAG_member, name: "tail", scope: !53, file: !13, line: 39, baseType: !56, size: 32, align: 32)
 !56 = !DIDerivedType(tag: DW_TAG_typedef, name: "vatomicptr_t", file: !18, line: 45, baseType: !57)
 !57 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "vatomicptr_s", file: !18, line: 43, size: 32, align: 32, elements: !58)
 !58 = !{!59}
 !59 = !DIDerivedType(tag: DW_TAG_member, name: "_v", scope: !57, file: !18, line: 44, baseType: !5, size: 32)
-!60 = !DIDerivedType(tag: DW_TAG_member, name: "initial", scope: !53, file: !13, line: 40, baseType: !12, size: 32, offset: 32)
+!60 = !DIDerivedType(tag: DW_TAG_member, name: "initial", scope: !53, file: !13, line: 40, baseType: !12, size: 1024, align: 1024, offset: 1024)
 !61 = !DIGlobalVariableExpression(var: !62, expr: !DIExpression())
 !62 = distinct !DIGlobalVariable(name: "initial", scope: !2, file: !51, line: 14, type: !12, isLocal: false, isDefinition: true)
 !63 = !DIGlobalVariableExpression(var: !64, expr: !DIExpression())
 !64 = distinct !DIGlobalVariable(name: "node", scope: !2, file: !51, line: 15, type: !65, isLocal: false, isDefinition: true)
-!65 = !DICompositeType(tag: DW_TAG_array_type, baseType: !66, size: 288, elements: !72)
+!65 = !DICompositeType(tag: DW_TAG_array_type, baseType: !66, size: 6144, elements: !72)
 !66 = !DIDerivedType(tag: DW_TAG_typedef, name: "clh_node_t", file: !13, line: 35, baseType: !67)
-!67 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clh_node_s", file: !13, line: 31, size: 96, elements: !68)
+!67 = distinct !DICompositeType(tag: DW_TAG_structure_type, name: "clh_node_s", file: !13, line: 31, size: 2048, elements: !68)
 !68 = !{!69, !70, !71}
 !69 = !DIDerivedType(tag: DW_TAG_member, name: "pred", scope: !67, file: !13, line: 32, baseType: !11, size: 32)
 !70 = !DIDerivedType(tag: DW_TAG_member, name: "qnode", scope: !67, file: !13, line: 33, baseType: !11, size: 32, offset: 32)
-!71 = !DIDerivedType(tag: DW_TAG_member, name: "_qnode", scope: !67, file: !13, line: 34, baseType: !12, size: 32, offset: 64)
+!71 = !DIDerivedType(tag: DW_TAG_member, name: "_qnode", scope: !67, file: !13, line: 34, baseType: !12, size: 1024, align: 1024, offset: 1024)
 !72 = !{!73}
 !73 = !DISubrange(count: 3)
 !74 = !DIGlobalVariableExpression(var: !75, expr: !DIExpression())
-!75 = distinct !DIGlobalVariable(name: "g_cs_y", scope: !2, file: !30, line: 89, type: !22, isLocal: true, isDefinition: true)
+!75 = distinct !DIGlobalVariable(name: "g_cs_y", scope: !2, file: !30, line: 106, type: !22, isLocal: true, isDefinition: true)
 !76 = !{i32 7, !"Dwarf Version", i32 5}
 !77 = !{i32 2, !"Debug Info Version", i32 3}
 !78 = !{i32 1, !"wchar_size", i32 4}
@@ -779,426 +692,384 @@ attributes #5 = { nounwind }
 !81 = !{i32 7, !"PIE Level", i32 2}
 !82 = !{i32 7, !"frame-pointer", i32 2}
 !83 = !{!"Debian clang version 19.1.7 (3+b1)"}
-!84 = distinct !DISubprogram(name: "post", scope: !30, file: !30, line: 65, type: !85, scopeLine: 66, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
+!84 = distinct !DISubprogram(name: "post", scope: !30, file: !30, line: 82, type: !85, scopeLine: 83, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
 !85 = !DISubroutineType(types: !86)
 !86 = !{null}
-!87 = !DILocation(line: 67, column: 1, scope: !84)
-!88 = distinct !DISubprogram(name: "fini", scope: !30, file: !30, line: 74, type: !85, scopeLine: 75, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
-!89 = !DILocation(line: 76, column: 1, scope: !88)
-!90 = distinct !DISubprogram(name: "cs", scope: !30, file: !30, line: 92, type: !85, scopeLine: 93, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
-!91 = !DILocation(line: 94, column: 11, scope: !90)
-!92 = !DILocation(line: 95, column: 11, scope: !90)
-!93 = !DILocation(line: 96, column: 1, scope: !90)
-!94 = distinct !DISubprogram(name: "check", scope: !30, file: !30, line: 98, type: !85, scopeLine: 99, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
-!95 = !DILocation(line: 100, column: 5, scope: !96)
-!96 = distinct !DILexicalBlock(scope: !97, file: !30, line: 100, column: 5)
-!97 = distinct !DILexicalBlock(scope: !94, file: !30, line: 100, column: 5)
-!98 = !DILocation(line: 100, column: 5, scope: !97)
-!99 = !DILocation(line: 101, column: 5, scope: !100)
-!100 = distinct !DILexicalBlock(scope: !101, file: !30, line: 101, column: 5)
-!101 = distinct !DILexicalBlock(scope: !94, file: !30, line: 101, column: 5)
-!102 = !DILocation(line: 101, column: 5, scope: !101)
-!103 = !DILocation(line: 102, column: 1, scope: !94)
-!104 = distinct !DISubprogram(name: "main", scope: !30, file: !30, line: 137, type: !105, scopeLine: 138, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!87 = !DILocation(line: 84, column: 1, scope: !84)
+!88 = distinct !DISubprogram(name: "fini", scope: !30, file: !30, line: 91, type: !85, scopeLine: 92, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
+!89 = !DILocation(line: 93, column: 1, scope: !88)
+!90 = distinct !DISubprogram(name: "cs", scope: !30, file: !30, line: 109, type: !85, scopeLine: 110, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
+!91 = !DILocation(line: 111, column: 11, scope: !90)
+!92 = !DILocation(line: 112, column: 11, scope: !90)
+!93 = !DILocation(line: 113, column: 1, scope: !90)
+!94 = distinct !DISubprogram(name: "check", scope: !30, file: !30, line: 115, type: !85, scopeLine: 116, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2)
+!95 = !DILocation(line: 117, column: 5, scope: !96)
+!96 = distinct !DILexicalBlock(scope: !97, file: !30, line: 117, column: 5)
+!97 = distinct !DILexicalBlock(scope: !94, file: !30, line: 117, column: 5)
+!98 = !DILocation(line: 117, column: 5, scope: !97)
+!99 = !DILocation(line: 118, column: 5, scope: !100)
+!100 = distinct !DILexicalBlock(scope: !101, file: !30, line: 118, column: 5)
+!101 = distinct !DILexicalBlock(scope: !94, file: !30, line: 118, column: 5)
+!102 = !DILocation(line: 118, column: 5, scope: !101)
+!103 = !DILocation(line: 119, column: 1, scope: !94)
+!104 = distinct !DISubprogram(name: "main", scope: !30, file: !30, line: 145, type: !105, scopeLine: 146, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
 !105 = !DISubroutineType(types: !106)
 !106 = !{!107}
 !107 = !DIBasicType(name: "int", size: 32, encoding: DW_ATE_signed)
 !108 = !{}
-!109 = !DILocalVariable(name: "t", scope: !104, file: !30, line: 139, type: !110)
+!109 = !DILocalVariable(name: "t", scope: !104, file: !30, line: 147, type: !110)
 !110 = !DICompositeType(tag: DW_TAG_array_type, baseType: !111, size: 96, elements: !72)
 !111 = !DIDerivedType(tag: DW_TAG_typedef, name: "pthread_t", file: !112, line: 27, baseType: !113)
 !112 = !DIFile(filename: "/usr/arm-linux-gnueabihf/include/bits/pthreadtypes.h", directory: "", checksumkind: CSK_MD5, checksum: "8e06fe5d0f3f3d4ee6a7a8929dd2b809")
 !113 = !DIBasicType(name: "unsigned long", size: 32, encoding: DW_ATE_unsigned)
-!114 = !DILocation(line: 139, column: 15, scope: !104)
-!115 = !DILocation(line: 147, column: 5, scope: !104)
-!116 = !DILocation(line: 149, column: 5, scope: !104)
-!117 = !DILocalVariable(name: "i", scope: !118, file: !30, line: 150, type: !6)
-!118 = distinct !DILexicalBlock(scope: !104, file: !30, line: 150, column: 5)
-!119 = !DILocation(line: 150, column: 21, scope: !118)
-!120 = !DILocation(line: 150, column: 10, scope: !118)
-!121 = !DILocation(line: 150, column: 28, scope: !122)
-!122 = distinct !DILexicalBlock(scope: !118, file: !30, line: 150, column: 5)
-!123 = !DILocation(line: 150, column: 30, scope: !122)
-!124 = !DILocation(line: 150, column: 5, scope: !118)
-!125 = !DILocation(line: 151, column: 33, scope: !126)
-!126 = distinct !DILexicalBlock(scope: !122, file: !30, line: 150, column: 47)
-!127 = !DILocation(line: 151, column: 31, scope: !126)
-!128 = !DILocation(line: 151, column: 53, scope: !126)
-!129 = !DILocation(line: 151, column: 45, scope: !126)
-!130 = !DILocation(line: 151, column: 15, scope: !126)
-!131 = !DILocation(line: 152, column: 5, scope: !126)
-!132 = !DILocation(line: 150, column: 43, scope: !122)
-!133 = !DILocation(line: 150, column: 5, scope: !122)
-!134 = distinct !{!134, !124, !135, !136}
-!135 = !DILocation(line: 152, column: 5, scope: !118)
-!136 = !{!"llvm.loop.mustprogress"}
-!137 = !DILocation(line: 154, column: 5, scope: !104)
-!138 = !DILocation(line: 156, column: 5, scope: !104)
-!139 = !DILocalVariable(name: "i", scope: !140, file: !30, line: 157, type: !6)
-!140 = distinct !DILexicalBlock(scope: !104, file: !30, line: 157, column: 5)
-!141 = !DILocation(line: 157, column: 21, scope: !140)
-!142 = !DILocation(line: 157, column: 10, scope: !140)
-!143 = !DILocation(line: 157, column: 28, scope: !144)
-!144 = distinct !DILexicalBlock(scope: !140, file: !30, line: 157, column: 5)
-!145 = !DILocation(line: 157, column: 30, scope: !144)
-!146 = !DILocation(line: 157, column: 5, scope: !140)
-!147 = !DILocation(line: 158, column: 30, scope: !148)
-!148 = distinct !DILexicalBlock(scope: !144, file: !30, line: 157, column: 47)
-!149 = !DILocation(line: 158, column: 28, scope: !148)
-!150 = !DILocation(line: 158, column: 15, scope: !148)
-!151 = !DILocation(line: 159, column: 5, scope: !148)
-!152 = !DILocation(line: 157, column: 43, scope: !144)
-!153 = !DILocation(line: 157, column: 5, scope: !144)
-!154 = distinct !{!154, !146, !155, !136}
-!155 = !DILocation(line: 159, column: 5, scope: !140)
-!156 = !DILocation(line: 166, column: 5, scope: !104)
-!157 = !DILocation(line: 167, column: 5, scope: !104)
-!158 = !DILocation(line: 169, column: 5, scope: !104)
-!159 = distinct !DISubprogram(name: "init", scope: !51, file: !51, line: 18, type: !85, scopeLine: 19, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!160 = !DILocation(line: 20, column: 5, scope: !159)
-!161 = !DILocation(line: 22, column: 5, scope: !159)
-!162 = !DILocalVariable(name: "i", scope: !163, file: !51, line: 23, type: !107)
-!163 = distinct !DILexicalBlock(scope: !159, file: !51, line: 23, column: 5)
-!164 = !DILocation(line: 23, column: 14, scope: !163)
-!165 = !DILocation(line: 23, column: 10, scope: !163)
-!166 = !DILocation(line: 23, column: 21, scope: !167)
-!167 = distinct !DILexicalBlock(scope: !163, file: !51, line: 23, column: 5)
-!168 = !DILocation(line: 23, column: 23, scope: !167)
-!169 = !DILocation(line: 23, column: 5, scope: !163)
-!170 = !DILocation(line: 24, column: 33, scope: !171)
-!171 = distinct !DILexicalBlock(scope: !167, file: !51, line: 23, column: 40)
-!172 = !DILocation(line: 24, column: 28, scope: !171)
-!173 = !DILocation(line: 24, column: 9, scope: !171)
-!174 = !DILocation(line: 25, column: 5, scope: !171)
-!175 = !DILocation(line: 23, column: 36, scope: !167)
-!176 = !DILocation(line: 23, column: 5, scope: !167)
-!177 = distinct !{!177, !169, !178, !136}
-!178 = !DILocation(line: 25, column: 5, scope: !163)
-!179 = !DILocation(line: 26, column: 1, scope: !159)
-!180 = distinct !DISubprogram(name: "verification_loop_bound", scope: !181, file: !181, line: 79, type: !182, scopeLine: 80, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!181 = !DIFile(filename: "libvsync/include/vsync/common/verify.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "692d84b0ec631f75349f61ab8937035c")
-!182 = !DISubroutineType(types: !183)
-!183 = !{null, !22}
-!184 = !DILocalVariable(name: "bound", arg: 1, scope: !180, file: !181, line: 79, type: !22)
-!185 = !DILocation(line: 79, column: 35, scope: !180)
-!186 = !DILocation(line: 81, column: 27, scope: !180)
-!187 = !DILocation(line: 81, column: 5, scope: !180)
-!188 = !DILocation(line: 82, column: 1, scope: !180)
-!189 = distinct !DISubprogram(name: "run", scope: !30, file: !30, line: 112, type: !190, scopeLine: 113, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!190 = !DISubroutineType(types: !191)
-!191 = !{!5, !5}
-!192 = !DILocalVariable(name: "arg", arg: 1, scope: !189, file: !30, line: 112, type: !5)
-!193 = !DILocation(line: 112, column: 11, scope: !189)
-!194 = !DILocalVariable(name: "tid", scope: !189, file: !30, line: 114, type: !22)
-!195 = !DILocation(line: 114, column: 15, scope: !189)
-!196 = !DILocation(line: 114, column: 33, scope: !189)
-!197 = !DILocation(line: 114, column: 21, scope: !189)
-!198 = !DILocation(line: 118, column: 5, scope: !189)
-!199 = !DILocalVariable(name: "i", scope: !200, file: !30, line: 119, type: !107)
-!200 = distinct !DILexicalBlock(scope: !189, file: !30, line: 119, column: 5)
-!201 = !DILocation(line: 119, column: 14, scope: !200)
-!202 = !DILocation(line: 119, column: 10, scope: !200)
-!203 = !DILocation(line: 119, column: 21, scope: !204)
-!204 = distinct !DILexicalBlock(scope: !200, file: !30, line: 119, column: 5)
-!205 = !DILocation(line: 119, column: 23, scope: !204)
-!206 = !DILocation(line: 119, column: 28, scope: !204)
-!207 = !DILocation(line: 119, column: 31, scope: !204)
-!208 = !DILocation(line: 0, scope: !204)
-!209 = !DILocation(line: 119, column: 5, scope: !200)
-!210 = !DILocation(line: 123, column: 9, scope: !211)
-!211 = distinct !DILexicalBlock(scope: !204, file: !30, line: 119, column: 63)
-!212 = !DILocalVariable(name: "j", scope: !213, file: !30, line: 124, type: !107)
-!213 = distinct !DILexicalBlock(scope: !211, file: !30, line: 124, column: 9)
-!214 = !DILocation(line: 124, column: 18, scope: !213)
-!215 = !DILocation(line: 124, column: 14, scope: !213)
-!216 = !DILocation(line: 124, column: 25, scope: !217)
-!217 = distinct !DILexicalBlock(scope: !213, file: !30, line: 124, column: 9)
-!218 = !DILocation(line: 124, column: 27, scope: !217)
-!219 = !DILocation(line: 124, column: 32, scope: !217)
-!220 = !DILocation(line: 124, column: 35, scope: !217)
-!221 = !DILocation(line: 0, scope: !217)
-!222 = !DILocation(line: 124, column: 9, scope: !213)
-!223 = !DILocation(line: 125, column: 21, scope: !224)
-!224 = distinct !DILexicalBlock(scope: !217, file: !30, line: 124, column: 67)
-!225 = !DILocation(line: 125, column: 13, scope: !224)
-!226 = !DILocation(line: 126, column: 13, scope: !224)
-!227 = !DILocation(line: 127, column: 9, scope: !224)
-!228 = !DILocation(line: 124, column: 63, scope: !217)
-!229 = !DILocation(line: 124, column: 9, scope: !217)
-!230 = distinct !{!230, !222, !231, !136}
-!231 = !DILocation(line: 127, column: 9, scope: !213)
-!232 = !DILocation(line: 128, column: 9, scope: !211)
-!233 = !DILocalVariable(name: "j", scope: !234, file: !30, line: 129, type: !107)
-!234 = distinct !DILexicalBlock(scope: !211, file: !30, line: 129, column: 9)
-!235 = !DILocation(line: 129, column: 18, scope: !234)
-!236 = !DILocation(line: 129, column: 14, scope: !234)
-!237 = !DILocation(line: 129, column: 25, scope: !238)
-!238 = distinct !DILexicalBlock(scope: !234, file: !30, line: 129, column: 9)
-!239 = !DILocation(line: 129, column: 27, scope: !238)
-!240 = !DILocation(line: 129, column: 32, scope: !238)
-!241 = !DILocation(line: 129, column: 35, scope: !238)
-!242 = !DILocation(line: 0, scope: !238)
-!243 = !DILocation(line: 129, column: 9, scope: !234)
-!244 = !DILocation(line: 130, column: 21, scope: !245)
-!245 = distinct !DILexicalBlock(scope: !238, file: !30, line: 129, column: 67)
-!246 = !DILocation(line: 130, column: 13, scope: !245)
-!247 = !DILocation(line: 131, column: 9, scope: !245)
-!248 = !DILocation(line: 129, column: 63, scope: !238)
-!249 = !DILocation(line: 129, column: 9, scope: !238)
-!250 = distinct !{!250, !243, !251, !136}
-!251 = !DILocation(line: 131, column: 9, scope: !234)
-!252 = !DILocation(line: 132, column: 5, scope: !211)
-!253 = !DILocation(line: 119, column: 59, scope: !204)
-!254 = !DILocation(line: 119, column: 5, scope: !204)
-!255 = distinct !{!255, !209, !256, !136}
-!256 = !DILocation(line: 132, column: 5, scope: !200)
-!257 = !DILocation(line: 133, column: 5, scope: !189)
-!258 = distinct !DISubprogram(name: "clhlock_init", scope: !13, file: !13, line: 61, type: !259, scopeLine: 62, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!259 = !DISubroutineType(types: !260)
-!260 = !{null, !261}
-!261 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !52, size: 32)
-!262 = !DILocalVariable(name: "lock", arg: 1, scope: !258, file: !13, line: 61, type: !261)
-!263 = !DILocation(line: 61, column: 25, scope: !258)
-!264 = !DILocation(line: 63, column: 21, scope: !258)
-!265 = !DILocation(line: 63, column: 27, scope: !258)
-!266 = !DILocation(line: 63, column: 35, scope: !258)
-!267 = !DILocation(line: 63, column: 5, scope: !258)
-!268 = !DILocation(line: 64, column: 22, scope: !258)
-!269 = !DILocation(line: 64, column: 28, scope: !258)
-!270 = !DILocation(line: 64, column: 35, scope: !258)
-!271 = !DILocation(line: 64, column: 41, scope: !258)
-!272 = !DILocation(line: 64, column: 5, scope: !258)
-!273 = !DILocation(line: 65, column: 1, scope: !258)
-!274 = distinct !DISubprogram(name: "clhlock_node_init", scope: !13, file: !13, line: 49, type: !275, scopeLine: 50, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!275 = !DISubroutineType(types: !276)
-!276 = !{null, !277}
-!277 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !66, size: 32)
-!278 = !DILocalVariable(name: "node", arg: 1, scope: !274, file: !13, line: 49, type: !277)
-!279 = !DILocation(line: 49, column: 31, scope: !274)
-!280 = !DILocation(line: 51, column: 21, scope: !274)
-!281 = !DILocation(line: 51, column: 27, scope: !274)
-!282 = !DILocation(line: 51, column: 34, scope: !274)
-!283 = !DILocation(line: 51, column: 5, scope: !274)
-!284 = !DILocation(line: 52, column: 20, scope: !274)
-!285 = !DILocation(line: 52, column: 26, scope: !274)
-!286 = !DILocation(line: 52, column: 5, scope: !274)
-!287 = !DILocation(line: 52, column: 11, scope: !274)
-!288 = !DILocation(line: 52, column: 17, scope: !274)
-!289 = !DILocation(line: 53, column: 5, scope: !274)
-!290 = !DILocation(line: 53, column: 11, scope: !274)
-!291 = !DILocation(line: 53, column: 17, scope: !274)
-!292 = !DILocation(line: 54, column: 1, scope: !274)
-!293 = distinct !DISubprogram(name: "acquire", scope: !51, file: !51, line: 29, type: !182, scopeLine: 30, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!294 = !DILocalVariable(name: "tid", arg: 1, scope: !293, file: !51, line: 29, type: !22)
-!295 = !DILocation(line: 29, column: 19, scope: !293)
-!296 = !DILocation(line: 31, column: 34, scope: !293)
-!297 = !DILocation(line: 31, column: 29, scope: !293)
-!298 = !DILocation(line: 31, column: 5, scope: !293)
-!299 = !DILocation(line: 32, column: 1, scope: !293)
-!300 = distinct !DISubprogram(name: "clhlock_acquire", scope: !13, file: !13, line: 75, type: !301, scopeLine: 76, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!301 = !DISubroutineType(types: !302)
-!302 = !{null, !261, !277}
-!303 = !DILocalVariable(name: "lock", arg: 1, scope: !300, file: !13, line: 75, type: !261)
-!304 = !DILocation(line: 75, column: 28, scope: !300)
-!305 = !DILocalVariable(name: "node", arg: 2, scope: !300, file: !13, line: 75, type: !277)
-!306 = !DILocation(line: 75, column: 46, scope: !300)
-!307 = !DILocation(line: 78, column: 26, scope: !300)
-!308 = !DILocation(line: 78, column: 32, scope: !300)
-!309 = !DILocation(line: 78, column: 39, scope: !300)
-!310 = !DILocation(line: 78, column: 5, scope: !300)
-!311 = !DILocation(line: 83, column: 50, scope: !300)
-!312 = !DILocation(line: 83, column: 56, scope: !300)
-!313 = !DILocation(line: 83, column: 62, scope: !300)
-!314 = !DILocation(line: 83, column: 68, scope: !300)
-!315 = !DILocation(line: 83, column: 33, scope: !300)
-!316 = !DILocation(line: 83, column: 5, scope: !300)
-!317 = !DILocation(line: 83, column: 11, scope: !300)
-!318 = !DILocation(line: 83, column: 16, scope: !300)
-!319 = !DILocation(line: 86, column: 29, scope: !300)
-!320 = !DILocation(line: 86, column: 35, scope: !300)
-!321 = !DILocation(line: 86, column: 41, scope: !300)
-!322 = !DILocation(line: 86, column: 5, scope: !300)
-!323 = !DILocation(line: 89, column: 1, scope: !300)
-!324 = distinct !DISubprogram(name: "release", scope: !51, file: !51, line: 35, type: !182, scopeLine: 36, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!325 = !DILocalVariable(name: "tid", arg: 1, scope: !324, file: !51, line: 35, type: !22)
-!326 = !DILocation(line: 35, column: 19, scope: !324)
-!327 = !DILocation(line: 37, column: 34, scope: !324)
-!328 = !DILocation(line: 37, column: 29, scope: !324)
-!329 = !DILocation(line: 37, column: 5, scope: !324)
-!330 = !DILocation(line: 38, column: 1, scope: !324)
-!331 = distinct !DISubprogram(name: "clhlock_release", scope: !13, file: !13, line: 99, type: !301, scopeLine: 100, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!332 = !DILocalVariable(name: "lock", arg: 1, scope: !331, file: !13, line: 99, type: !261)
-!333 = !DILocation(line: 99, column: 28, scope: !331)
-!334 = !DILocalVariable(name: "node", arg: 2, scope: !331, file: !13, line: 99, type: !277)
-!335 = !DILocation(line: 99, column: 46, scope: !331)
-!336 = !DILocation(line: 102, column: 26, scope: !331)
-!337 = !DILocation(line: 102, column: 32, scope: !331)
-!338 = !DILocation(line: 102, column: 39, scope: !331)
-!339 = !DILocation(line: 102, column: 5, scope: !331)
-!340 = !DILocation(line: 105, column: 19, scope: !331)
-!341 = !DILocation(line: 105, column: 25, scope: !331)
-!342 = !DILocation(line: 105, column: 5, scope: !331)
-!343 = !DILocation(line: 105, column: 11, scope: !331)
-!344 = !DILocation(line: 105, column: 17, scope: !331)
-!345 = !DILocation(line: 107, column: 5, scope: !331)
-!346 = !DILocation(line: 107, column: 5, scope: !347)
-!347 = distinct !DILexicalBlock(scope: !331, file: !13, line: 107, column: 5)
-!348 = !DILocation(line: 107, column: 5, scope: !349)
-!349 = distinct !DILexicalBlock(scope: !347, file: !13, line: 107, column: 5)
-!350 = !DILocation(line: 107, column: 5, scope: !351)
-!351 = distinct !DILexicalBlock(scope: !349, file: !13, line: 107, column: 5)
-!352 = !DILocation(line: 108, column: 1, scope: !331)
-!353 = distinct !DISubprogram(name: "vatomic32_init", scope: !354, file: !354, line: 4190, type: !355, scopeLine: 4191, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!354 = !DIFile(filename: "libvsync/include/vsync/atomic/internal/fallback.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "c23435a61c20c52067ad3a797590fbbd")
-!355 = !DISubroutineType(types: !356)
-!356 = !{null, !357, !22}
-!357 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !17, size: 32)
-!358 = !DILocalVariable(name: "a", arg: 1, scope: !353, file: !354, line: 4190, type: !357)
-!359 = !DILocation(line: 4190, column: 29, scope: !353)
-!360 = !DILocalVariable(name: "v", arg: 2, scope: !353, file: !354, line: 4190, type: !22)
-!361 = !DILocation(line: 4190, column: 42, scope: !353)
-!362 = !DILocation(line: 4192, column: 21, scope: !353)
-!363 = !DILocation(line: 4192, column: 24, scope: !353)
-!364 = !DILocation(line: 4192, column: 5, scope: !353)
-!365 = !DILocation(line: 4193, column: 1, scope: !353)
-!366 = distinct !DISubprogram(name: "vatomicptr_init", scope: !354, file: !354, line: 4223, type: !367, scopeLine: 4224, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!367 = !DISubroutineType(types: !368)
-!368 = !{null, !369, !5}
-!369 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !56, size: 32)
-!370 = !DILocalVariable(name: "a", arg: 1, scope: !366, file: !354, line: 4223, type: !369)
-!371 = !DILocation(line: 4223, column: 31, scope: !366)
-!372 = !DILocalVariable(name: "v", arg: 2, scope: !366, file: !354, line: 4223, type: !5)
-!373 = !DILocation(line: 4223, column: 40, scope: !366)
-!374 = !DILocation(line: 4225, column: 22, scope: !366)
-!375 = !DILocation(line: 4225, column: 25, scope: !366)
-!376 = !DILocation(line: 4225, column: 5, scope: !366)
-!377 = !DILocation(line: 4226, column: 1, scope: !366)
-!378 = distinct !DISubprogram(name: "vatomic32_write", scope: !379, file: !379, line: 433, type: !355, scopeLine: 434, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!379 = !DIFile(filename: "libvsync/include/vsync/atomic/internal/builtins.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "e869ed6c255b7830945962ef2e0d4533")
-!380 = !DILocalVariable(name: "a", arg: 1, scope: !378, file: !379, line: 433, type: !357)
-!381 = !DILocation(line: 433, column: 30, scope: !378)
-!382 = !DILocalVariable(name: "v", arg: 2, scope: !378, file: !379, line: 433, type: !22)
-!383 = !DILocation(line: 433, column: 43, scope: !378)
-!384 = !DILocation(line: 435, column: 5, scope: !378)
-!385 = !{i64 2147942568}
-!386 = !DILocation(line: 436, column: 23, scope: !378)
-!387 = !DILocation(line: 436, column: 26, scope: !378)
-!388 = !DILocation(line: 436, column: 30, scope: !378)
-!389 = !DILocation(line: 436, column: 5, scope: !378)
-!390 = !DILocation(line: 437, column: 5, scope: !378)
-!391 = !{i64 2147942614}
-!392 = !DILocation(line: 438, column: 1, scope: !378)
-!393 = distinct !DISubprogram(name: "vatomicptr_write", scope: !379, file: !379, line: 550, type: !367, scopeLine: 551, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!394 = !DILocalVariable(name: "a", arg: 1, scope: !393, file: !379, line: 550, type: !369)
-!395 = !DILocation(line: 550, column: 32, scope: !393)
-!396 = !DILocalVariable(name: "v", arg: 2, scope: !393, file: !379, line: 550, type: !5)
-!397 = !DILocation(line: 550, column: 41, scope: !393)
-!398 = !DILocation(line: 552, column: 5, scope: !393)
-!399 = !{i64 2147943324}
-!400 = !DILocation(line: 553, column: 23, scope: !393)
-!401 = !DILocation(line: 553, column: 26, scope: !393)
-!402 = !DILocation(line: 553, column: 30, scope: !393)
-!403 = !DILocation(line: 553, column: 5, scope: !393)
-!404 = !DILocation(line: 554, column: 5, scope: !393)
-!405 = !{i64 2147943370}
-!406 = !DILocation(line: 555, column: 1, scope: !393)
-!407 = distinct !DISubprogram(name: "vatomic32_write_rlx", scope: !379, file: !379, line: 459, type: !355, scopeLine: 460, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!408 = !DILocalVariable(name: "a", arg: 1, scope: !407, file: !379, line: 459, type: !357)
-!409 = !DILocation(line: 459, column: 34, scope: !407)
-!410 = !DILocalVariable(name: "v", arg: 2, scope: !407, file: !379, line: 459, type: !22)
-!411 = !DILocation(line: 459, column: 47, scope: !407)
-!412 = !DILocation(line: 461, column: 5, scope: !407)
-!413 = !{i64 2147942736}
-!414 = !DILocation(line: 462, column: 23, scope: !407)
-!415 = !DILocation(line: 462, column: 26, scope: !407)
-!416 = !DILocation(line: 462, column: 30, scope: !407)
-!417 = !DILocation(line: 462, column: 5, scope: !407)
-!418 = !DILocation(line: 463, column: 5, scope: !407)
-!419 = !{i64 2147942782}
-!420 = !DILocation(line: 464, column: 1, scope: !407)
-!421 = distinct !DISubprogram(name: "vatomicptr_xchg", scope: !379, file: !379, line: 893, type: !422, scopeLine: 894, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!422 = !DISubroutineType(types: !423)
-!423 = !{!5, !369, !5}
-!424 = !DILocalVariable(name: "a", arg: 1, scope: !421, file: !379, line: 893, type: !369)
-!425 = !DILocation(line: 893, column: 31, scope: !421)
-!426 = !DILocalVariable(name: "v", arg: 2, scope: !421, file: !379, line: 893, type: !5)
-!427 = !DILocation(line: 893, column: 40, scope: !421)
-!428 = !DILocation(line: 895, column: 5, scope: !421)
-!429 = !{i64 2147945256}
-!430 = !DILocalVariable(name: "tmp", scope: !421, file: !379, line: 896, type: !5)
-!431 = !DILocation(line: 896, column: 11, scope: !421)
-!432 = !DILocation(line: 897, column: 10, scope: !421)
-!433 = !DILocation(line: 897, column: 13, scope: !421)
-!434 = !DILocation(line: 897, column: 25, scope: !421)
-!435 = !DILocation(line: 896, column: 25, scope: !421)
-!436 = !DILocation(line: 898, column: 5, scope: !421)
-!437 = !{i64 2147945302}
-!438 = !DILocation(line: 899, column: 12, scope: !421)
-!439 = !DILocation(line: 899, column: 5, scope: !421)
-!440 = distinct !DISubprogram(name: "vatomic32_await_eq_acq", scope: !354, file: !354, line: 4390, type: !441, scopeLine: 4391, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!441 = !DISubroutineType(types: !442)
-!442 = !{!22, !357, !22}
-!443 = !DILocalVariable(name: "a", arg: 1, scope: !440, file: !354, line: 4390, type: !357)
-!444 = !DILocation(line: 4390, column: 37, scope: !440)
-!445 = !DILocalVariable(name: "c", arg: 2, scope: !440, file: !354, line: 4390, type: !22)
-!446 = !DILocation(line: 4390, column: 50, scope: !440)
-!447 = !DILocalVariable(name: "ret", scope: !440, file: !354, line: 4392, type: !22)
-!448 = !DILocation(line: 4392, column: 15, scope: !440)
-!449 = !DILocation(line: 4392, column: 21, scope: !440)
-!450 = !DILocalVariable(name: "o", scope: !440, file: !354, line: 4393, type: !22)
-!451 = !DILocation(line: 4393, column: 15, scope: !440)
-!452 = !DILocation(line: 4394, column: 5, scope: !453)
-!453 = distinct !DILexicalBlock(scope: !440, file: !354, line: 4394, column: 5)
-!454 = !DILocation(line: 4394, column: 5, scope: !455)
-!455 = distinct !DILexicalBlock(scope: !453, file: !354, line: 4394, column: 5)
-!456 = !DILocation(line: 4395, column: 9, scope: !457)
-!457 = distinct !DILexicalBlock(scope: !455, file: !354, line: 4394, column: 52)
-!458 = !DILocation(line: 4395, column: 9, scope: !459)
-!459 = distinct !DILexicalBlock(scope: !457, file: !354, line: 4395, column: 9)
-!460 = !DILocation(line: 4396, column: 15, scope: !457)
-!461 = !DILocation(line: 4396, column: 13, scope: !457)
-!462 = !DILocation(line: 4397, column: 5, scope: !457)
-!463 = distinct !{!463, !452, !464, !136}
-!464 = !DILocation(line: 4397, column: 5, scope: !453)
-!465 = !DILocation(line: 4398, column: 12, scope: !440)
-!466 = !DILocation(line: 4398, column: 5, scope: !440)
-!467 = distinct !DISubprogram(name: "verification_loop_begin", scope: !181, file: !181, line: 28, type: !85, scopeLine: 29, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!468 = !DILocation(line: 31, column: 1, scope: !467)
-!469 = distinct !DISubprogram(name: "verification_spin_start", scope: !181, file: !181, line: 33, type: !85, scopeLine: 34, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2)
-!470 = !DILocation(line: 36, column: 1, scope: !469)
-!471 = distinct !DISubprogram(name: "vatomic32_read_acq", scope: !379, file: !379, line: 186, type: !472, scopeLine: 187, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!472 = !DISubroutineType(types: !473)
-!473 = !{!22, !357}
-!474 = !DILocalVariable(name: "a", arg: 1, scope: !471, file: !379, line: 186, type: !357)
-!475 = !DILocation(line: 186, column: 33, scope: !471)
-!476 = !DILocation(line: 188, column: 5, scope: !471)
-!477 = !{i64 2147941140}
-!478 = !DILocalVariable(name: "tmp", scope: !471, file: !379, line: 189, type: !22)
-!479 = !DILocation(line: 189, column: 15, scope: !471)
-!480 = !DILocation(line: 190, column: 10, scope: !471)
-!481 = !DILocation(line: 190, column: 13, scope: !471)
-!482 = !DILocation(line: 189, column: 32, scope: !471)
-!483 = !DILocation(line: 191, column: 5, scope: !471)
-!484 = !{i64 2147941186}
-!485 = !DILocation(line: 192, column: 12, scope: !471)
-!486 = !DILocation(line: 192, column: 5, scope: !471)
-!487 = distinct !DISubprogram(name: "verification_spin_end", scope: !181, file: !181, line: 38, type: !488, scopeLine: 39, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!488 = !DISubroutineType(types: !489)
-!489 = !{null, !107}
-!490 = !DILocalVariable(name: "v", arg: 1, scope: !487, file: !181, line: 38, type: !107)
-!491 = !DILocation(line: 38, column: 27, scope: !487)
-!492 = !DILocation(line: 41, column: 1, scope: !487)
-!493 = distinct !DISubprogram(name: "vatomic32_write_rel", scope: !379, file: !379, line: 446, type: !355, scopeLine: 447, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
-!494 = !DILocalVariable(name: "a", arg: 1, scope: !493, file: !379, line: 446, type: !357)
-!495 = !DILocation(line: 446, column: 34, scope: !493)
-!496 = !DILocalVariable(name: "v", arg: 2, scope: !493, file: !379, line: 446, type: !22)
-!497 = !DILocation(line: 446, column: 47, scope: !493)
-!498 = !DILocation(line: 448, column: 5, scope: !493)
-!499 = !{i64 2147942652}
-!500 = !DILocation(line: 449, column: 23, scope: !493)
-!501 = !DILocation(line: 449, column: 26, scope: !493)
-!502 = !DILocation(line: 449, column: 30, scope: !493)
-!503 = !DILocation(line: 449, column: 5, scope: !493)
-!504 = !DILocation(line: 450, column: 5, scope: !493)
-!505 = !{i64 2147942698}
-!506 = !DILocation(line: 451, column: 1, scope: !493)
+!114 = !DILocation(line: 147, column: 15, scope: !104)
+!115 = !DILocation(line: 154, column: 5, scope: !104)
+!116 = !DILocalVariable(name: "i", scope: !117, file: !30, line: 156, type: !6)
+!117 = distinct !DILexicalBlock(scope: !104, file: !30, line: 156, column: 5)
+!118 = !DILocation(line: 156, column: 21, scope: !117)
+!119 = !DILocation(line: 156, column: 10, scope: !117)
+!120 = !DILocation(line: 156, column: 28, scope: !121)
+!121 = distinct !DILexicalBlock(scope: !117, file: !30, line: 156, column: 5)
+!122 = !DILocation(line: 156, column: 30, scope: !121)
+!123 = !DILocation(line: 156, column: 5, scope: !117)
+!124 = !DILocation(line: 157, column: 33, scope: !125)
+!125 = distinct !DILexicalBlock(scope: !121, file: !30, line: 156, column: 47)
+!126 = !DILocation(line: 157, column: 31, scope: !125)
+!127 = !DILocation(line: 157, column: 53, scope: !125)
+!128 = !DILocation(line: 157, column: 45, scope: !125)
+!129 = !DILocation(line: 157, column: 15, scope: !125)
+!130 = !DILocation(line: 158, column: 5, scope: !125)
+!131 = !DILocation(line: 156, column: 43, scope: !121)
+!132 = !DILocation(line: 156, column: 5, scope: !121)
+!133 = distinct !{!133, !123, !134, !135}
+!134 = !DILocation(line: 158, column: 5, scope: !117)
+!135 = !{!"llvm.loop.mustprogress"}
+!136 = !DILocation(line: 160, column: 5, scope: !104)
+!137 = !DILocalVariable(name: "i", scope: !138, file: !30, line: 162, type: !6)
+!138 = distinct !DILexicalBlock(scope: !104, file: !30, line: 162, column: 5)
+!139 = !DILocation(line: 162, column: 21, scope: !138)
+!140 = !DILocation(line: 162, column: 10, scope: !138)
+!141 = !DILocation(line: 162, column: 28, scope: !142)
+!142 = distinct !DILexicalBlock(scope: !138, file: !30, line: 162, column: 5)
+!143 = !DILocation(line: 162, column: 30, scope: !142)
+!144 = !DILocation(line: 162, column: 5, scope: !138)
+!145 = !DILocation(line: 163, column: 30, scope: !146)
+!146 = distinct !DILexicalBlock(scope: !142, file: !30, line: 162, column: 47)
+!147 = !DILocation(line: 163, column: 28, scope: !146)
+!148 = !DILocation(line: 163, column: 15, scope: !146)
+!149 = !DILocation(line: 164, column: 5, scope: !146)
+!150 = !DILocation(line: 162, column: 43, scope: !142)
+!151 = !DILocation(line: 162, column: 5, scope: !142)
+!152 = distinct !{!152, !144, !153, !135}
+!153 = !DILocation(line: 164, column: 5, scope: !138)
+!154 = !DILocation(line: 171, column: 5, scope: !104)
+!155 = !DILocation(line: 172, column: 5, scope: !104)
+!156 = !DILocation(line: 174, column: 5, scope: !104)
+!157 = distinct !DISubprogram(name: "init", scope: !51, file: !51, line: 18, type: !85, scopeLine: 19, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!158 = !DILocation(line: 20, column: 5, scope: !157)
+!159 = !DILocalVariable(name: "i", scope: !160, file: !51, line: 22, type: !107)
+!160 = distinct !DILexicalBlock(scope: !157, file: !51, line: 22, column: 5)
+!161 = !DILocation(line: 22, column: 14, scope: !160)
+!162 = !DILocation(line: 22, column: 10, scope: !160)
+!163 = !DILocation(line: 22, column: 21, scope: !164)
+!164 = distinct !DILexicalBlock(scope: !160, file: !51, line: 22, column: 5)
+!165 = !DILocation(line: 22, column: 23, scope: !164)
+!166 = !DILocation(line: 22, column: 5, scope: !160)
+!167 = !DILocation(line: 23, column: 33, scope: !168)
+!168 = distinct !DILexicalBlock(scope: !164, file: !51, line: 22, column: 40)
+!169 = !DILocation(line: 23, column: 28, scope: !168)
+!170 = !DILocation(line: 23, column: 9, scope: !168)
+!171 = !DILocation(line: 24, column: 5, scope: !168)
+!172 = !DILocation(line: 22, column: 36, scope: !164)
+!173 = !DILocation(line: 22, column: 5, scope: !164)
+!174 = distinct !{!174, !166, !175, !135}
+!175 = !DILocation(line: 24, column: 5, scope: !160)
+!176 = !DILocation(line: 25, column: 1, scope: !157)
+!177 = distinct !DISubprogram(name: "run", scope: !30, file: !30, line: 123, type: !178, scopeLine: 124, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!178 = !DISubroutineType(types: !179)
+!179 = !{!5, !5}
+!180 = !DILocalVariable(name: "arg", arg: 1, scope: !177, file: !30, line: 123, type: !5)
+!181 = !DILocation(line: 123, column: 11, scope: !177)
+!182 = !DILocalVariable(name: "tid", scope: !177, file: !30, line: 125, type: !22)
+!183 = !DILocation(line: 125, column: 15, scope: !177)
+!184 = !DILocation(line: 125, column: 33, scope: !177)
+!185 = !DILocation(line: 125, column: 21, scope: !177)
+!186 = !DILocalVariable(name: "i", scope: !187, file: !30, line: 129, type: !107)
+!187 = distinct !DILexicalBlock(scope: !177, file: !30, line: 129, column: 5)
+!188 = !DILocation(line: 129, column: 14, scope: !187)
+!189 = !DILocation(line: 129, column: 10, scope: !187)
+!190 = !DILocation(line: 129, column: 21, scope: !191)
+!191 = distinct !DILexicalBlock(scope: !187, file: !30, line: 129, column: 5)
+!192 = !DILocation(line: 129, column: 23, scope: !191)
+!193 = !DILocation(line: 129, column: 28, scope: !191)
+!194 = !DILocation(line: 129, column: 31, scope: !191)
+!195 = !DILocation(line: 0, scope: !191)
+!196 = !DILocation(line: 129, column: 5, scope: !187)
+!197 = !DILocalVariable(name: "j", scope: !198, file: !30, line: 133, type: !107)
+!198 = distinct !DILexicalBlock(scope: !199, file: !30, line: 133, column: 9)
+!199 = distinct !DILexicalBlock(scope: !191, file: !30, line: 129, column: 63)
+!200 = !DILocation(line: 133, column: 18, scope: !198)
+!201 = !DILocation(line: 133, column: 14, scope: !198)
+!202 = !DILocation(line: 133, column: 25, scope: !203)
+!203 = distinct !DILexicalBlock(scope: !198, file: !30, line: 133, column: 9)
+!204 = !DILocation(line: 133, column: 27, scope: !203)
+!205 = !DILocation(line: 133, column: 32, scope: !203)
+!206 = !DILocation(line: 133, column: 35, scope: !203)
+!207 = !DILocation(line: 0, scope: !203)
+!208 = !DILocation(line: 133, column: 9, scope: !198)
+!209 = !DILocation(line: 134, column: 21, scope: !210)
+!210 = distinct !DILexicalBlock(scope: !203, file: !30, line: 133, column: 67)
+!211 = !DILocation(line: 134, column: 13, scope: !210)
+!212 = !DILocation(line: 135, column: 13, scope: !210)
+!213 = !DILocation(line: 136, column: 9, scope: !210)
+!214 = !DILocation(line: 133, column: 63, scope: !203)
+!215 = !DILocation(line: 133, column: 9, scope: !203)
+!216 = distinct !{!216, !208, !217, !135}
+!217 = !DILocation(line: 136, column: 9, scope: !198)
+!218 = !DILocalVariable(name: "j", scope: !219, file: !30, line: 137, type: !107)
+!219 = distinct !DILexicalBlock(scope: !199, file: !30, line: 137, column: 9)
+!220 = !DILocation(line: 137, column: 18, scope: !219)
+!221 = !DILocation(line: 137, column: 14, scope: !219)
+!222 = !DILocation(line: 137, column: 25, scope: !223)
+!223 = distinct !DILexicalBlock(scope: !219, file: !30, line: 137, column: 9)
+!224 = !DILocation(line: 137, column: 27, scope: !223)
+!225 = !DILocation(line: 137, column: 32, scope: !223)
+!226 = !DILocation(line: 137, column: 35, scope: !223)
+!227 = !DILocation(line: 0, scope: !223)
+!228 = !DILocation(line: 137, column: 9, scope: !219)
+!229 = !DILocation(line: 138, column: 21, scope: !230)
+!230 = distinct !DILexicalBlock(scope: !223, file: !30, line: 137, column: 67)
+!231 = !DILocation(line: 138, column: 13, scope: !230)
+!232 = !DILocation(line: 139, column: 9, scope: !230)
+!233 = !DILocation(line: 137, column: 63, scope: !223)
+!234 = !DILocation(line: 137, column: 9, scope: !223)
+!235 = distinct !{!235, !228, !236, !135}
+!236 = !DILocation(line: 139, column: 9, scope: !219)
+!237 = !DILocation(line: 140, column: 5, scope: !199)
+!238 = !DILocation(line: 129, column: 59, scope: !191)
+!239 = !DILocation(line: 129, column: 5, scope: !191)
+!240 = distinct !{!240, !196, !241, !135}
+!241 = !DILocation(line: 140, column: 5, scope: !187)
+!242 = !DILocation(line: 141, column: 5, scope: !177)
+!243 = distinct !DISubprogram(name: "clhlock_init", scope: !13, file: !13, line: 61, type: !244, scopeLine: 62, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!244 = !DISubroutineType(types: !245)
+!245 = !{null, !246}
+!246 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !52, size: 32)
+!247 = !DILocalVariable(name: "lock", arg: 1, scope: !243, file: !13, line: 61, type: !246)
+!248 = !DILocation(line: 61, column: 25, scope: !243)
+!249 = !DILocation(line: 63, column: 21, scope: !243)
+!250 = !DILocation(line: 63, column: 27, scope: !243)
+!251 = !DILocation(line: 63, column: 35, scope: !243)
+!252 = !DILocation(line: 63, column: 5, scope: !243)
+!253 = !DILocation(line: 64, column: 22, scope: !243)
+!254 = !DILocation(line: 64, column: 28, scope: !243)
+!255 = !DILocation(line: 64, column: 35, scope: !243)
+!256 = !DILocation(line: 64, column: 41, scope: !243)
+!257 = !DILocation(line: 64, column: 5, scope: !243)
+!258 = !DILocation(line: 65, column: 1, scope: !243)
+!259 = distinct !DISubprogram(name: "clhlock_node_init", scope: !13, file: !13, line: 49, type: !260, scopeLine: 50, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!260 = !DISubroutineType(types: !261)
+!261 = !{null, !262}
+!262 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !66, size: 32)
+!263 = !DILocalVariable(name: "node", arg: 1, scope: !259, file: !13, line: 49, type: !262)
+!264 = !DILocation(line: 49, column: 31, scope: !259)
+!265 = !DILocation(line: 51, column: 21, scope: !259)
+!266 = !DILocation(line: 51, column: 27, scope: !259)
+!267 = !DILocation(line: 51, column: 34, scope: !259)
+!268 = !DILocation(line: 51, column: 5, scope: !259)
+!269 = !DILocation(line: 52, column: 20, scope: !259)
+!270 = !DILocation(line: 52, column: 26, scope: !259)
+!271 = !DILocation(line: 52, column: 5, scope: !259)
+!272 = !DILocation(line: 52, column: 11, scope: !259)
+!273 = !DILocation(line: 52, column: 17, scope: !259)
+!274 = !DILocation(line: 53, column: 5, scope: !259)
+!275 = !DILocation(line: 53, column: 11, scope: !259)
+!276 = !DILocation(line: 53, column: 17, scope: !259)
+!277 = !DILocation(line: 54, column: 1, scope: !259)
+!278 = distinct !DISubprogram(name: "acquire", scope: !51, file: !51, line: 28, type: !279, scopeLine: 29, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!279 = !DISubroutineType(types: !280)
+!280 = !{null, !22}
+!281 = !DILocalVariable(name: "tid", arg: 1, scope: !278, file: !51, line: 28, type: !22)
+!282 = !DILocation(line: 28, column: 19, scope: !278)
+!283 = !DILocation(line: 30, column: 34, scope: !278)
+!284 = !DILocation(line: 30, column: 29, scope: !278)
+!285 = !DILocation(line: 30, column: 5, scope: !278)
+!286 = !DILocation(line: 31, column: 1, scope: !278)
+!287 = distinct !DISubprogram(name: "clhlock_acquire", scope: !13, file: !13, line: 75, type: !288, scopeLine: 76, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!288 = !DISubroutineType(types: !289)
+!289 = !{null, !246, !262}
+!290 = !DILocalVariable(name: "lock", arg: 1, scope: !287, file: !13, line: 75, type: !246)
+!291 = !DILocation(line: 75, column: 28, scope: !287)
+!292 = !DILocalVariable(name: "node", arg: 2, scope: !287, file: !13, line: 75, type: !262)
+!293 = !DILocation(line: 75, column: 46, scope: !287)
+!294 = !DILocation(line: 78, column: 26, scope: !287)
+!295 = !DILocation(line: 78, column: 32, scope: !287)
+!296 = !DILocation(line: 78, column: 39, scope: !287)
+!297 = !DILocation(line: 78, column: 5, scope: !287)
+!298 = !DILocation(line: 83, column: 50, scope: !287)
+!299 = !DILocation(line: 83, column: 56, scope: !287)
+!300 = !DILocation(line: 83, column: 62, scope: !287)
+!301 = !DILocation(line: 83, column: 68, scope: !287)
+!302 = !DILocation(line: 83, column: 33, scope: !287)
+!303 = !DILocation(line: 83, column: 5, scope: !287)
+!304 = !DILocation(line: 83, column: 11, scope: !287)
+!305 = !DILocation(line: 83, column: 16, scope: !287)
+!306 = !DILocation(line: 86, column: 29, scope: !287)
+!307 = !DILocation(line: 86, column: 35, scope: !287)
+!308 = !DILocation(line: 86, column: 41, scope: !287)
+!309 = !DILocation(line: 86, column: 5, scope: !287)
+!310 = !DILocation(line: 89, column: 1, scope: !287)
+!311 = distinct !DISubprogram(name: "release", scope: !51, file: !51, line: 34, type: !279, scopeLine: 35, flags: DIFlagPrototyped, spFlags: DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!312 = !DILocalVariable(name: "tid", arg: 1, scope: !311, file: !51, line: 34, type: !22)
+!313 = !DILocation(line: 34, column: 19, scope: !311)
+!314 = !DILocation(line: 36, column: 34, scope: !311)
+!315 = !DILocation(line: 36, column: 29, scope: !311)
+!316 = !DILocation(line: 36, column: 5, scope: !311)
+!317 = !DILocation(line: 37, column: 1, scope: !311)
+!318 = distinct !DISubprogram(name: "clhlock_release", scope: !13, file: !13, line: 99, type: !288, scopeLine: 100, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!319 = !DILocalVariable(name: "lock", arg: 1, scope: !318, file: !13, line: 99, type: !246)
+!320 = !DILocation(line: 99, column: 28, scope: !318)
+!321 = !DILocalVariable(name: "node", arg: 2, scope: !318, file: !13, line: 99, type: !262)
+!322 = !DILocation(line: 99, column: 46, scope: !318)
+!323 = !DILocation(line: 102, column: 26, scope: !318)
+!324 = !DILocation(line: 102, column: 32, scope: !318)
+!325 = !DILocation(line: 102, column: 39, scope: !318)
+!326 = !DILocation(line: 102, column: 5, scope: !318)
+!327 = !DILocation(line: 105, column: 19, scope: !318)
+!328 = !DILocation(line: 105, column: 25, scope: !318)
+!329 = !DILocation(line: 105, column: 5, scope: !318)
+!330 = !DILocation(line: 105, column: 11, scope: !318)
+!331 = !DILocation(line: 105, column: 17, scope: !318)
+!332 = !DILocation(line: 107, column: 5, scope: !318)
+!333 = !DILocation(line: 107, column: 5, scope: !334)
+!334 = distinct !DILexicalBlock(scope: !318, file: !13, line: 107, column: 5)
+!335 = !DILocation(line: 107, column: 5, scope: !336)
+!336 = distinct !DILexicalBlock(scope: !334, file: !13, line: 107, column: 5)
+!337 = !DILocation(line: 107, column: 5, scope: !338)
+!338 = distinct !DILexicalBlock(scope: !336, file: !13, line: 107, column: 5)
+!339 = !DILocation(line: 108, column: 1, scope: !318)
+!340 = distinct !DISubprogram(name: "vatomic32_init", scope: !341, file: !341, line: 4190, type: !342, scopeLine: 4191, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!341 = !DIFile(filename: "libvsync/vatomic/include/vsync/atomic/internal/fallback.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "ff273838f95062d7181b3cf355a65f2b")
+!342 = !DISubroutineType(types: !343)
+!343 = !{null, !344, !22}
+!344 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !17, size: 32)
+!345 = !DILocalVariable(name: "a", arg: 1, scope: !340, file: !341, line: 4190, type: !344)
+!346 = !DILocation(line: 4190, column: 29, scope: !340)
+!347 = !DILocalVariable(name: "v", arg: 2, scope: !340, file: !341, line: 4190, type: !22)
+!348 = !DILocation(line: 4190, column: 42, scope: !340)
+!349 = !DILocation(line: 4192, column: 21, scope: !340)
+!350 = !DILocation(line: 4192, column: 24, scope: !340)
+!351 = !DILocation(line: 4192, column: 5, scope: !340)
+!352 = !DILocation(line: 4193, column: 1, scope: !340)
+!353 = distinct !DISubprogram(name: "vatomicptr_init", scope: !341, file: !341, line: 4223, type: !354, scopeLine: 4224, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!354 = !DISubroutineType(types: !355)
+!355 = !{null, !356, !5}
+!356 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !56, size: 32)
+!357 = !DILocalVariable(name: "a", arg: 1, scope: !353, file: !341, line: 4223, type: !356)
+!358 = !DILocation(line: 4223, column: 31, scope: !353)
+!359 = !DILocalVariable(name: "v", arg: 2, scope: !353, file: !341, line: 4223, type: !5)
+!360 = !DILocation(line: 4223, column: 40, scope: !353)
+!361 = !DILocation(line: 4225, column: 22, scope: !353)
+!362 = !DILocation(line: 4225, column: 25, scope: !353)
+!363 = !DILocation(line: 4225, column: 5, scope: !353)
+!364 = !DILocation(line: 4226, column: 1, scope: !353)
+!365 = distinct !DISubprogram(name: "vatomic32_write", scope: !366, file: !366, line: 237, type: !342, scopeLine: 238, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!366 = !DIFile(filename: "libvsync/vatomic/include/vsync/atomic/internal/arm32_v7.h", directory: "/opt", checksumkind: CSK_MD5, checksum: "8ee951cf1b7ef2fdbe0e98d85192720a")
+!367 = !DILocalVariable(name: "a", arg: 1, scope: !365, file: !366, line: 237, type: !344)
+!368 = !DILocation(line: 237, column: 30, scope: !365)
+!369 = !DILocalVariable(name: "v", arg: 2, scope: !365, file: !366, line: 237, type: !22)
+!370 = !DILocation(line: 237, column: 43, scope: !365)
+!371 = !DILocation(line: 244, column: 19, scope: !365)
+!372 = !DILocation(line: 244, column: 31, scope: !365)
+!373 = !DILocation(line: 244, column: 34, scope: !365)
+!374 = !DILocation(line: 239, column: 5, scope: !365)
+!375 = !{i64 397627, i64 397649, i64 397676}
+!376 = !DILocation(line: 246, column: 1, scope: !365)
+!377 = distinct !DISubprogram(name: "vatomicptr_write", scope: !366, file: !366, line: 288, type: !354, scopeLine: 289, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!378 = !DILocalVariable(name: "a", arg: 1, scope: !377, file: !366, line: 288, type: !356)
+!379 = !DILocation(line: 288, column: 32, scope: !377)
+!380 = !DILocalVariable(name: "v", arg: 2, scope: !377, file: !366, line: 288, type: !5)
+!381 = !DILocation(line: 288, column: 41, scope: !377)
+!382 = !DILocation(line: 295, column: 19, scope: !377)
+!383 = !DILocation(line: 295, column: 31, scope: !377)
+!384 = !DILocation(line: 295, column: 34, scope: !377)
+!385 = !DILocation(line: 290, column: 5, scope: !377)
+!386 = !{i64 399037, i64 399059, i64 399086}
+!387 = !DILocation(line: 297, column: 1, scope: !377)
+!388 = distinct !DISubprogram(name: "vatomic32_write_rlx", scope: !366, file: !366, line: 271, type: !342, scopeLine: 272, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!389 = !DILocalVariable(name: "a", arg: 1, scope: !388, file: !366, line: 271, type: !344)
+!390 = !DILocation(line: 271, column: 34, scope: !388)
+!391 = !DILocalVariable(name: "v", arg: 2, scope: !388, file: !366, line: 271, type: !22)
+!392 = !DILocation(line: 271, column: 47, scope: !388)
+!393 = !DILocation(line: 278, column: 19, scope: !388)
+!394 = !DILocation(line: 278, column: 31, scope: !388)
+!395 = !DILocation(line: 278, column: 34, scope: !388)
+!396 = !DILocation(line: 273, column: 5, scope: !388)
+!397 = !{i64 398584, i64 398599, i64 398626}
+!398 = !DILocation(line: 280, column: 1, scope: !388)
+!399 = distinct !DISubprogram(name: "vatomicptr_xchg", scope: !366, file: !366, line: 504, type: !400, scopeLine: 505, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!400 = !DISubroutineType(types: !401)
+!401 = !{!5, !356, !5}
+!402 = !DILocalVariable(name: "a", arg: 1, scope: !399, file: !366, line: 504, type: !356)
+!403 = !DILocation(line: 504, column: 31, scope: !399)
+!404 = !DILocalVariable(name: "v", arg: 2, scope: !399, file: !366, line: 504, type: !5)
+!405 = !DILocation(line: 504, column: 40, scope: !399)
+!406 = !DILocalVariable(name: "old", scope: !399, file: !366, line: 506, type: !5)
+!407 = !DILocation(line: 506, column: 11, scope: !399)
+!408 = !DILocalVariable(name: "tmp", scope: !399, file: !366, line: 507, type: !22)
+!409 = !DILocation(line: 507, column: 15, scope: !399)
+!410 = !DILocation(line: 517, column: 22, scope: !399)
+!411 = !DILocation(line: 517, column: 34, scope: !399)
+!412 = !DILocation(line: 517, column: 37, scope: !399)
+!413 = !DILocation(line: 508, column: 5, scope: !399)
+!414 = !{i64 405235, i64 405257, i64 405272, i64 405304, i64 405344, i64 405372, i64 405391}
+!415 = !DILocation(line: 519, column: 12, scope: !399)
+!416 = !DILocation(line: 519, column: 5, scope: !399)
+!417 = distinct !DISubprogram(name: "vatomic32_await_eq_acq", scope: !341, file: !341, line: 4390, type: !418, scopeLine: 4391, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!418 = !DISubroutineType(types: !419)
+!419 = !{!22, !420, !22}
+!420 = !DIDerivedType(tag: DW_TAG_pointer_type, baseType: !421, size: 32)
+!421 = !DIDerivedType(tag: DW_TAG_const_type, baseType: !17)
+!422 = !DILocalVariable(name: "a", arg: 1, scope: !417, file: !341, line: 4390, type: !420)
+!423 = !DILocation(line: 4390, column: 43, scope: !417)
+!424 = !DILocalVariable(name: "c", arg: 2, scope: !417, file: !341, line: 4390, type: !22)
+!425 = !DILocation(line: 4390, column: 56, scope: !417)
+!426 = !DILocalVariable(name: "ret", scope: !417, file: !341, line: 4392, type: !22)
+!427 = !DILocation(line: 4392, column: 15, scope: !417)
+!428 = !DILocation(line: 4392, column: 21, scope: !417)
+!429 = !DILocalVariable(name: "o", scope: !417, file: !341, line: 4393, type: !22)
+!430 = !DILocation(line: 4393, column: 15, scope: !417)
+!431 = !DILocation(line: 4394, column: 5, scope: !417)
+!432 = !DILocation(line: 4395, column: 9, scope: !433)
+!433 = distinct !DILexicalBlock(scope: !417, file: !341, line: 4394, column: 52)
+!434 = !{i64 2148172222}
+!435 = !DILocation(line: 4396, column: 15, scope: !433)
+!436 = !DILocation(line: 4396, column: 13, scope: !433)
+!437 = distinct !{!437, !431, !438, !135}
+!438 = !DILocation(line: 4397, column: 5, scope: !417)
+!439 = !DILocation(line: 4398, column: 12, scope: !417)
+!440 = !DILocation(line: 4398, column: 5, scope: !417)
+!441 = distinct !DISubprogram(name: "vatomic32_read_acq", scope: !366, file: !366, line: 93, type: !442, scopeLine: 94, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!442 = !DISubroutineType(types: !443)
+!443 = !{!22, !420}
+!444 = !DILocalVariable(name: "a", arg: 1, scope: !441, file: !366, line: 93, type: !420)
+!445 = !DILocation(line: 93, column: 39, scope: !441)
+!446 = !DILocalVariable(name: "val", scope: !441, file: !366, line: 95, type: !22)
+!447 = !DILocation(line: 95, column: 15, scope: !441)
+!448 = !DILocation(line: 100, column: 19, scope: !441)
+!449 = !DILocation(line: 100, column: 22, scope: !441)
+!450 = !DILocation(line: 96, column: 5, scope: !441)
+!451 = !{i64 393762, i64 393791}
+!452 = !DILocation(line: 102, column: 12, scope: !441)
+!453 = !DILocation(line: 102, column: 5, scope: !441)
+!454 = distinct !DISubprogram(name: "vatomic32_write_rel", scope: !366, file: !366, line: 254, type: !342, scopeLine: 255, flags: DIFlagPrototyped, spFlags: DISPFlagLocalToUnit | DISPFlagDefinition, unit: !2, retainedNodes: !108)
+!455 = !DILocalVariable(name: "a", arg: 1, scope: !454, file: !366, line: 254, type: !344)
+!456 = !DILocation(line: 254, column: 34, scope: !454)
+!457 = !DILocalVariable(name: "v", arg: 2, scope: !454, file: !366, line: 254, type: !22)
+!458 = !DILocation(line: 254, column: 47, scope: !454)
+!459 = !DILocation(line: 261, column: 19, scope: !454)
+!460 = !DILocation(line: 261, column: 31, scope: !454)
+!461 = !DILocation(line: 261, column: 34, scope: !454)
+!462 = !DILocation(line: 256, column: 5, scope: !454)
+!463 = !{i64 398109, i64 398131, i64 398158}
+!464 = !DILocation(line: 263, column: 1, scope: !454)
