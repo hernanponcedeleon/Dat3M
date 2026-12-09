@@ -61,26 +61,20 @@ public class AssumeSolver extends SMTModelChecker<VerificationTask> implements V
         prover.writeComment("Bounds over variables");
         prover.addConstraint(programEncoder.encodeBounds());
 
-        final BooleanFormula assumption;
         final BooleanFormula assumedEncoding;
         if (task instanceof WitnessValidationTask) {
-            assumption = bmgr.makeVariable("DAT3M_witness_assumption");
             assumedEncoding = SvcompWitnessEncoder.withContext(context).encode();
             prover.writeComment("Witness encoding");
         } else {
-            assumption = bmgr.makeVariable("DAT3M_spec_assumption");
             assumedEncoding = PropertyEncoder.withContext(context, wmmEncoder).encodeProperties(task.getProperties());
             prover.writeComment("Property encoding");
         }
-        prover.addConstraint(bmgr.implication(assumption, assumedEncoding));
 
-        // A single query for "property violated or bound event executed": UNSAT proves the property with one
-        // check. A violation is real even if a bound event executes in the same execution.
+        // Combined query "property violated or bound event executed", with the bounds check guarded by a literal.
         final BooleanFormula boundAssumption = bmgr.makeVariable("DAT3M_bound_assumption");
-        final BooleanFormula combinedAssumption = bmgr.makeVariable("DAT3M_combined_assumption");
         prover.writeComment("Bound encoding");
         prover.addConstraint(bmgr.implication(boundAssumption, programEncoder.encodeBoundEventExec()));
-        prover.addConstraint(bmgr.implication(combinedAssumption, bmgr.or(assumption, boundAssumption)));
+        prover.addConstraint(bmgr.or(boundAssumption, assumedEncoding));
 
         // For Safety specs, we have SAT=FAIL, but for reachability specs, we have SAT=PASS
         final VerificationStatus satStatus =
@@ -89,16 +83,16 @@ public class AssumeSolver extends SMTModelChecker<VerificationTask> implements V
         checkForInterrupts();
         logger.info("Starting combined (property or bound) solver.check()");
         final VerificationResult result;
-        if (prover.isUnsatWithAssumptions(List.of(combinedAssumption))) {
+        if (prover.isUnsat()) {
             result = VerificationResult.withoutExecution(task, satStatus.invert());
-        } else if (modelSatisfies(assumption)) {
+        } else if (modelSatisfies(assumedEncoding)) {
             result = resultFromModel(context, satStatus);
         } else {
             // The model executes a bound event but does not violate the property.
             final VerificationResult unknownResult = resultFromModel(context, UNKNOWN);
             checkForInterrupts();
             logger.info("Starting property-only solver.check()");
-            result = prover.isUnsatWithAssumptions(List.of(assumption))
+            result = prover.isUnsatWithAssumptions(List.of(bmgr.not(boundAssumption)))
                     ? unknownResult
                     : resultFromModel(context, satStatus);
         }
