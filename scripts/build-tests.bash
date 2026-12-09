@@ -102,7 +102,7 @@ EOF
 ll-from-c() {
   hash="$(sha512sum "$1")"
   #echo clang -S -emit-llvm -g -gcolumn-info -Iinclude $CFLAGS $3 -o "$1" "$2"
-  if clang -S -emit-llvm -g -gcolumn-info -Iinclude $CFLAGS $3 -o "$1" "$2"
+  if clang -S -emit-llvm -Iinclude $CFLAGS $3 -o "$1" "$2"
   then
     is-verbose && [ "$hash" != "$(sha512sum "$1")" ] && echo "Updated $1."
     return 0
