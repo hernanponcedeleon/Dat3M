@@ -4,6 +4,10 @@
 let lrs = [W]; (po-loc \ (po-loc;[W];po-loc)) ; [R]
 
 (* Pick dependencies *)
-let pick-addr = [M]; (__idd | __ctrlDirect)*; __addrDirect; [M]
-let pick-ctrl = [M]; (__idd | __ctrlDirect)*; __ctrlDirect; [_]
-let pick-data = [M]; (__idd | __ctrlDirect)*; __idd; [W]
+let pick-dtrm = (__idd | __ctrlDirect | lrs)+
+
+let pick-basic-dep = [R]; pick-dtrm?
+
+let pick-addr-dep = pick-basic-dep; __addrDirect; [M]
+let pick-ctrl-dep = pick-basic-dep; __ctrlDirect; [_]
+let pick-data-dep = pick-basic-dep; __idd; [M]
