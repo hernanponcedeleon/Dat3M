@@ -1,0 +1,9 @@
+(* AArch64 dependency relations *)
+
+(* Local read successor *)
+let lrs = [W]; (po-loc \ (po-loc;[W];po-loc)) ; [R]
+
+(* Pick dependencies *)
+let pick-addr = [M]; (__idd | __ctrlDirect)*; __addrDirect; [M]
+let pick-ctrl = [M]; (__idd | __ctrlDirect)*; __ctrlDirect; [_]
+let pick-data = [M]; (__idd | __ctrlDirect)*; __idd; [W]

@@ -24,8 +24,5 @@ empty ([R \ range(rf)]);loc;[IW] as force-init-read
 let addr = [M]; __idd*; __addrDirect; [M]
 let ctrl = [M]; __idd*; __ctrlDirect; [_]
 let data = [M]; __idd+; [W]
-let pick-addr = [M]; (__idd | __ctrlDirect)*; __addrDirect; [M]
-let pick-ctrl = [M]; (__idd | __ctrlDirect)*; __ctrlDirect; [_]
-let pick-data = [M]; (__idd | __ctrlDirect)*; __idd; [W]
 
 flag ~empty [UB] as undefined-behavior

@@ -69,11 +69,10 @@ flag ~empty (dmb.full | dmb.ld | dmb.st) \
         as Assuming-common-inner-shareable-domain
 *)
 
+include "aarch64deps.cat"
+
 (* Coherence-after *)
 let ca = fr | co
-
-(* Local read successor *)
-let lrs = [W]; (po-loc \ (po-loc;[W];po-loc)) ; [R]
 
 (* Local write successor *)
 let lws = po-loc; [W]
