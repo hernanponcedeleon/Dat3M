@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.java_smt.api.BooleanFormula;
 import org.sosy_lab.java_smt.api.BooleanFormulaManager;
+import org.sosy_lab.java_smt.api.Model;
 import org.sosy_lab.java_smt.api.SolverContext;
 import org.sosy_lab.java_smt.api.SolverException;
 
@@ -60,46 +61,57 @@ public class AssumeSolver extends SMTModelChecker<VerificationTask> implements V
         prover.writeComment("Bounds over variables");
         prover.addConstraint(programEncoder.encodeBounds());
 
-        final BooleanFormula assumption;
         final BooleanFormula assumedEncoding;
         if (task instanceof WitnessValidationTask) {
-            assumption = bmgr.makeVariable("DAT3M_witness_assumption");
             assumedEncoding = SvcompWitnessEncoder.withContext(context).encode();
             prover.writeComment("Witness encoding");
         } else {
-            assumption = bmgr.makeVariable("DAT3M_spec_assumption");
             assumedEncoding = PropertyEncoder.withContext(context, wmmEncoder).encodeProperties(task.getProperties());
             prover.writeComment("Property encoding");
         }
-        prover.addConstraint(bmgr.implication(assumption, assumedEncoding));
+
+        // Combined query "property violated or bound event executed", with the bounds check guarded by a literal.
+        final BooleanFormula boundAssumption = bmgr.makeVariable("DAT3M_bound_assumption");
+        prover.writeComment("Bound encoding");
+        prover.addConstraint(bmgr.implication(boundAssumption, programEncoder.encodeBoundEventExec()));
+        prover.addConstraint(bmgr.or(boundAssumption, assumedEncoding));
+
+        // For Safety specs, we have SAT=FAIL, but for reachability specs, we have SAT=PASS
+        final VerificationStatus satStatus =
+                Property.getCombinedType(task.getProperties(), task) == Property.Type.SAFETY ? FAIL : PASS;
 
         checkForInterrupts();
-
-        logger.info("Starting first solver.check()");
-        VerificationStatus res;
-        if (prover.isUnsatWithAssumptions(List.of(assumption))) {
-            checkForInterrupts();
-            prover.writeComment("Bound encoding");
-            prover.addConstraint(programEncoder.encodeBoundEventExec());
-            logger.info("Starting second solver.check()");
-            res = prover.isUnsat() ? PASS : UNKNOWN;
+        logger.info("Starting combined (property or bound) solver.check()");
+        final VerificationResult result;
+        if (prover.isUnsat()) {
+            result = VerificationResult.withoutExecution(task, satStatus.invert());
+        } else if (modelSatisfies(assumedEncoding)) {
+            result = resultFromModel(context, satStatus);
         } else {
-            res = FAIL;
+            // The model executes a bound event but does not violate the property.
+            final VerificationResult unknownResult = resultFromModel(context, UNKNOWN);
+            checkForInterrupts();
+            logger.info("Starting property-only solver.check()");
+            result = prover.isUnsatWithAssumptions(List.of(bmgr.not(boundAssumption)))
+                    ? unknownResult
+                    : resultFromModel(context, satStatus);
         }
 
         logProverStatistics(logger, prover);
-        checkForInterrupts();
+        logger.info("Verification finished with result {}", result.getStatus());
+        return result;
+    }
 
-        final boolean hasModel = res != PASS;
-        // For Safety specs, we have SAT=FAIL, but for reachability specs, we have SAT=PASS
-        res = Property.getCombinedType(task.getProperties(), task) == Property.Type.SAFETY ? res : res.invert();
-
-        logger.info("Verification finished with result {}", res);
-        if (!hasModel) {
-            return VerificationResult.withoutExecution(task, res);
+    private boolean modelSatisfies(BooleanFormula literal) throws SolverException {
+        try (Model model = prover.getModel()) {
+            return Boolean.TRUE.equals(model.evaluate(literal));
         }
+    }
+
+    private VerificationResult resultFromModel(EncodingContext context, VerificationStatus status)
+            throws SolverException {
         try (IREvaluator model = context.newEvaluator(prover)) {
-            return VerificationResult.fromModel(task, res, model);
+            return VerificationResult.fromModel(task, status, model);
         }
     }
 
