@@ -27,6 +27,9 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // "Outlawing Ghosts: Avoiding Out-of-Thin-Air Results"
     private final boolean useRC11Scheme;
 
+    // Marks branchings as 'intrinsic' and allows `[__IntrinsicBranching]; __ctrlDirect` to mimic Herd's `iico_ctrl`.
+    private static final String INTRINSIC_BRANCHING = "__IntrinsicBranching";
+
     protected VisitorArm8(boolean useRC11Scheme) {
         this.useRC11Scheme = useRC11Scheme;
     }
@@ -71,18 +74,19 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         final Load load = propagateNoRet(cas, newRMWLoadWithMo(actual, address, loadMo));
         final Store store = newRMWStoreWithMo(load, address, cas.getStoreValue(), storeMo);
         final Label casEnd = newLabel("CAS_end");
+        final Event endIfNotEqual = newIfJump(expressions.makeNEQ(actual, expected), casEnd, casEnd);
+        endIfNotEqual.addTags(INTRINSIC_BRANCHING);
 
         return eventSequence(
                 newLocal(expected, cas.getExpectedValue()),
                 load,
-                newLocal(resultRegister, actual),
-                newIfJump(expressions.makeNEQ(actual, expected), casEnd, casEnd),
+                endIfNotEqual,
                 store,
                 newNonDetChoice(noSpeculate),
                 newIfJump(noSpeculate, casEnd, casEnd),
-                newLocal(resultRegister, expected),
-                newGoto(casEnd),
-                casEnd
+                newLocal(actual, expected),
+                casEnd,
+                newLocal(resultRegister, actual)
         );
     }
 

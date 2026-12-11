@@ -104,13 +104,26 @@ let bob = po; [dmb.full]; po
     | po; [L]
 
 (* Locally-ordered-before *)
+(* Originally, `lob` is closed transitively. *)
 let lob = lws; si | dob | pob | aob | bob
+
+(* TODO We have currently no test for the following:
+let pick-lob = pick-dep; lob+; [Exp & W]
+*)
+let pick-lob = 0
+
+(* Originally, `local-hw-reqs` is closed transitively. *)
+let local-hw-reqs = lob | pick-lob
 
 (** Hazard-ordered-before **)
 let haz-ob = [R]; (po & loc); [R]; si?; [R]; (ca & ext); [W]; si?; [W]
 
+(*** Hardware-required-ordered-before ***)
+let hw-reqs = local-hw-reqs | haz-ob
+
 (* Ordered-before *)
-let ob = obs; si | lob | haz-ob
+(* Originally, `ob` is closed transitively. *)
+let ob = obs; si | hw-reqs
 
 (* Internal visibility requirement *)
 acyclic po-loc | ca | rf as internal
