@@ -9,11 +9,6 @@ test,vulkan,vulkan-new,vulkan-update,
 3.3-y-problem-race-chain-alt-a,FAIL,FAIL,FAIL,
 3.3-y-problem-race-chain-alt-b,FAIL,FAIL,FAIL,
 ,,,,
-3.7-problem-avvisinc-av-a,PASS,PASS,PASS,Figure 17a
-3.7-problem-avvisinc-av-b,PASS,PASS,PASS,Figure 17b
-3.7-problem-avvisinc-vis-a,PASS,PASS,PASS,
-3.7-problem-avvisinc-vis-b,PASS,PASS,PASS,
-,,,,
 3-problem-vloc-av-chain-a,FAIL,FAIL,FAIL,
 3-problem-vloc-av-chain-a-atom,FAIL,FAIL,FAIL,
 3-problem-vloc-av-chain-b,FAIL,FAIL,FAIL,
