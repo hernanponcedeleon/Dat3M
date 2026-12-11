@@ -69,11 +69,10 @@ flag ~empty (dmb.full | dmb.ld | dmb.st) \
         as Assuming-common-inner-shareable-domain
 *)
 
+include "aarch64deps.cat"
+
 (* Coherence-after *)
 let ca = fr | co
-
-(* Local read successor *)
-let lrs = [W]; (po-loc \ (po-loc;[W];po-loc)) ; [R]
 
 (* Local write successor *)
 let lws = po-loc; [W]
@@ -82,15 +81,18 @@ let lws = po-loc; [W]
 let obs = rfe | fre | coe
 
 (* Dependency-ordered-before *)
-let dob = (addr | data)
-    | ctrl; [W]
-    | (ctrl | (addr; po)); [ISB]; po; [R]
-    | addr; po; [W]
+let dob = (addr; [R] | data)
+    | (ctrl | (addr; po)); ([W] | [ISB]; po; [R])
     | (addr | data); lrs
 
+(* Pick-ordered-before *)
+let pob = pick-addr-dep; [W]
+ | pick-data-dep
+ | pick-ctrl-dep; [W]
+ | pick-addr-dep; [M]; po; [W]
+
 (* Atomic-ordered-before *)
-let aob = rmw
-    | [range(rmw)]; lrs; [A | Q]
+let aob = rmw | [range(rmw)]; lrs; [A | Q]
 
 (* Barrier-ordered-before *)
 let bob = po; [dmb.full]; po
@@ -102,14 +104,26 @@ let bob = po; [dmb.full]; po
     | po; [L]
 
 (* Locally-ordered-before *)
-let lob = lws; si | dob | aob | bob
+(* Originally, `lob` is closed transitively. *)
+let lob = lws; si | dob | pob | aob | bob
+
+(* TODO We have currently no test for the following:
+let pick-lob = pick-dep; lob+; [Exp & W]
+*)
+let pick-lob = 0
+
+(* Originally, `local-hw-reqs` is closed transitively. *)
+let local-hw-reqs = lob | pick-lob
 
 (** Hazard-ordered-before **)
-let haz-ob =
-  [R]; (po & loc); [R]; si?; [R]; (ca & ext); [W]; si?; [W]
+let haz-ob = [R]; (po & loc); [R]; si?; [R]; (ca & ext); [W]; si?; [W]
+
+(*** Hardware-required-ordered-before ***)
+let hw-reqs = local-hw-reqs | haz-ob
 
 (* Ordered-before *)
-let ob = obs; si | lob | haz-ob
+(* Originally, `ob` is closed transitively. *)
+let ob = obs; si | hw-reqs
 
 (* Internal visibility requirement *)
 acyclic po-loc | ca | rf as internal

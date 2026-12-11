@@ -27,6 +27,9 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // "Outlawing Ghosts: Avoiding Out-of-Thin-Air Results"
     private final boolean useRC11Scheme;
 
+    // Marks branchings as 'intrinsic' and allows `[__IntrinsicBranching]; __ctrlDirect` to mimic Herd's `iico_ctrl`.
+    private static final String INTRINSIC_BRANCHING = "__IntrinsicBranching";
+
     protected VisitorArm8(boolean useRC11Scheme) {
         this.useRC11Scheme = useRC11Scheme;
     }
@@ -65,18 +68,25 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         final String loadMo = cas.hasTag(MO_ACQ) ? MO_ACQ : "";
         final String storeMo = cas.hasTag(MO_REL) ? MO_REL : "";
 
-        final Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
-        final Load load = propagateNoRet(cas, newRMWLoadWithMo(dummy, address, loadMo));
+        final Register actual = cas.getFunction().newRegister(resultRegister.getType());
+        final Register expected = funcToBeCompiled.newRegister(resultRegister.getType());
+        final Register noSpeculate = cas.getFunction().newRegister(types.getBooleanType());
+        final Load load = propagateNoRet(cas, newRMWLoadWithMo(actual, address, loadMo));
         final Store store = newRMWStoreWithMo(load, address, cas.getStoreValue(), storeMo);
-        final Expression cmp = expressions.makeEQ(dummy, cas.getExpectedValue());
         final Label casEnd = newLabel("CAS_end");
+        final Event endIfNotEqual = newIfJump(expressions.makeNEQ(actual, expected), casEnd, casEnd);
+        endIfNotEqual.addTags(INTRINSIC_BRANCHING);
 
         return eventSequence(
+                newLocal(expected, cas.getExpectedValue()),
                 load,
-                newJumpUnless(cmp, casEnd),
+                endIfNotEqual,
                 store,
+                newNonDetChoice(noSpeculate),
+                newIfJump(noSpeculate, casEnd, casEnd),
+                newLocal(actual, expected),
                 casEnd,
-                newLocal(resultRegister, dummy)
+                newLocal(resultRegister, actual)
         );
     }
 
