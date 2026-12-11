@@ -34,6 +34,7 @@ public abstract class ParserAsm implements ParserInterface<List<Event>> {
 
     protected ParserAsm(Function f) { function = f; }
 
+    @Override
     public abstract List<Event> parse(CharStream charStream);
 
     public abstract Register formatLlvmRegister(int index, char constraintCode);

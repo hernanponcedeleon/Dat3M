@@ -42,11 +42,11 @@ class ParserLitmusAsm implements ParserInterface<Program> {
     private static final ExpressionFactory expressions = ExpressionFactory.getInstance();
 
     private final ParserAsmSupplier asmParser;
-    private final IntegerType pointerType;
+    private final IntegerType archType;
 
     ParserLitmusAsm(ParserAsmSupplier asmParser, boolean mode32) {
         this.asmParser = asmParser;
-        this.pointerType = types.getIntegerType(mode32 ? 32 : 64);
+        this.archType = types.getIntegerType(mode32 ? 32 : 64);
     }
 
     interface ParserAsmSupplier {
@@ -90,10 +90,10 @@ class ParserLitmusAsm implements ParserInterface<Program> {
     }
 
     private void declareArray(Program program, DeclaratorArrayContext ctx) {
-        final int typeBytes = typeBytes(ctx.type.getText());
-        final int arraySize = Integer.parseInt(ctx.size.getText());
+        final IntegerType type = type(ctx.type);
+        final long arraySize = Long.parseLong(ctx.size.getText());
         //TODO check for redefinition
-        final MemoryObject array = program.getMemory().allocate(arraySize * typeBytes);
+        final MemoryObject array = program.getMemory().allocate(arraySize * types.getMemorySizeInBytes(type));
         array.setName(ctx.object().getText());
     }
 
@@ -107,7 +107,9 @@ class ParserLitmusAsm implements ParserInterface<Program> {
     }
 
     private void declareRegister(Program program, DeclaratorRegisterContext ctx) {
-        final IntegerType type = type(ctx.type);
+        //FIXME we ignore type specifiers, as some litmus tests violate the architecture's type system.
+        // e.g. `uint32_t X1` on AArch64.
+        final IntegerType type = archType;
         final Expression value = constant(program, ctx.constant(), type);
         final Thread thread = parseThreadFromRegister(ctx.register(), program);
         final Register register = thread.getOrNewRegister(ctx.register().name.getText().toUpperCase(), type);
@@ -128,17 +130,25 @@ class ParserLitmusAsm implements ParserInterface<Program> {
             if (foundObject != null) {
                 return foundObject;
             }
-            final MemoryObject newObject = program.getMemory().allocate(types.getMemorySizeInBytes(pointerType));
+            final MemoryObject newObject = program.getMemory().allocate(types.getMemorySizeInBytes(archType));
             newObject.setName(name);
-            newObject.setInitialValue(0, expressions.makeZero(pointerType));
+            newObject.setInitialValue(0, expressions.makeZero(archType));
             return newObject;
         }
         return parseLiteral(ctx.literal(), type);
     }
 
-    private IntegerType type(Token ignore) {
-        //TODO parse types for declarations
-        return pointerType;
+    private IntegerType type(Token identifier) {
+        if (identifier == null) {
+            return archType;
+        }
+        return switch (identifier.getText()) {
+            case "uint8_t" -> types.getIntegerType(8);
+            case "uint16_t" -> types.getIntegerType(16);
+            case "uint32_t" -> types.getIntegerType(32);
+            case "uint64_t" -> types.getIntegerType(64);
+            default -> throw new UnsupportedOperationException("type identifier %s".formatted(identifier.getText()));
+        };
     }
 
     private static void parseThreads(Program program, ThreadsContext ctx) {
@@ -292,9 +302,5 @@ class ParserLitmusAsm implements ParserInterface<Program> {
         return program.getThreads().stream()
                 .filter(t -> name.equals(t.getName()))
                 .findAny().orElseThrow();
-    }
-
-    private static int typeBytes(String ignore) {
-        return 8; // Defaults to 64 bits.
     }
 }

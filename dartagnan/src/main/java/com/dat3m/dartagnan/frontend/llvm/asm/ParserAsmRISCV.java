@@ -113,10 +113,11 @@ public class ParserAsmRISCV extends ParserAsm {
             case "blt" -> visitBranch(IntCmpOp.LT, false);
             case "bne" -> visitBranch(IntCmpOp.NEQ, false);
             case "bnez" -> visitBranch(IntCmpOp.NEQ, true);
-            case "ld" -> visitLoad(i64, mo, false);
-            case "lw", "lwu" -> visitLoad(i32, mo, false);
-            case "lr.d" -> visitLoad(i64, mo, true);
-            case "lr.w" -> visitLoad(i32, mo, true);
+            case "ld" -> visitLoad(i64, mo, false, true);
+            case "lw" -> visitLoad(i32, mo, false, true);
+            case "lwu" -> visitLoad(i32, mo, false, false);
+            case "lr.d" -> visitLoad(i64, mo, true, true);
+            case "lr.w" -> visitLoad(i32, mo, true, true);
             case "sd" -> visitStore(i64, mo, false);
             case "sw" -> visitStore(i32, mo, false);
             case "sc.d" -> visitStore(i64, mo, true);
@@ -141,48 +142,61 @@ public class ParserAsmRISCV extends ParserAsm {
 
     private void visitMv(boolean immediate) {
         checkOperands(2, 2);
-        append(newLocal(parseOptionalRegister(0), immediate ? parseImmediate(1) : parseExpression(1)));
+        final Register destination = parseRegister(0);
+        final var type = (IntegerType) destination.getType();
+        append(newLocal(destination, immediate ? parseImmediate(1, type) : parseExpression(1)));
     }
 
     private void visitNeg() {
         checkOperands(2, 2);
-        append(newLocal(parseOptionalRegister(0), expressions.makeNeg(parseExpression(1))));
+        append(newLocal(parseRegister(0), expressions.makeNeg(parseExpression(1))));
     }
 
     private void visitBinary(IntBinaryOp op, boolean immediate) {
         checkOperands(3, 3);
+        final Register register = parseRegister(0);
         final Expression left = parseExpression(1);
-        final Expression right = immediate ? parseImmediate(2) : parseExpression(2);
-        append(newLocal(parseOptionalRegister(0), expressions.makeIntBinary(left, op, right)));
+        final Expression right = immediate ? parseImmediate(2, (IntegerType) register.getType()) : parseExpression(2);
+        append(newLocal(register, expressions.makeIntBinary(left, op, right)));
     }
 
     private void visitBranch(IntCmpOp op, boolean zero) {
         checkOperands(zero ? 2 : 3, zero ? 2 : 3);
         final Expression right = zero ? expressions.makeZero(i64) : parseExpression(1);
-        append(newJump(expressions.makeIntCmp(parseOptionalRegister(0), op, right), parseLabel(zero ? 1 : 2)));
+        append(newJump(expressions.makeIntCmp(parseRegister(0), op, right), parseLabel(zero ? 1 : 2)));
     }
 
-    private void visitLoad(IntegerType accessType, RISCV.MemoryOrder mo, boolean reserve) {
+    private void visitLoad(IntegerType accessType, RISCV.MemoryOrder mo, boolean reserve, boolean signed) {
         checkOperands(2, 2);
-        final Register value = parseOptionalRegister(0);
+        final Register result = parseRegister(0);
         final Expression address = parseAddress(1);
+        final boolean fit = result.getType() == accessType;
+        final Register value = fit ? result : function.newUniqueRegister(result.getName(), accessType);
         append(reserve ? RISCV.newLoadReserve(value, address, mo) : RISCV.newLoad(value, address, mo));
+        if (!fit) {
+            append(newLocal(result, expressions.makeCast(value, result.getType(), signed)));
+        }
     }
 
     private void visitStore(IntegerType accessType, RISCV.MemoryOrder mo, boolean conditional) {
         checkOperands(conditional ? 3 : 2, conditional ? 3 : 2);
-        final Register status = conditional ? parseOptionalRegister(0) : null;
-        final Expression value = parseExpression(conditional ? 1 : 0);
+        final Register status = conditional ? parseRegister(0) : null;
+        final Expression value = expressions.makeCast(parseExpression(conditional ? 1 : 0), accessType, true);
         final Expression address = parseAddress(conditional ? 2 : 1);
         append(conditional ? RISCV.newStoreConditional(status, address, value, mo) : RISCV.newStore(address, value, mo));
     }
 
     private void visitAmo(IntBinaryOp op, IntegerType accessType, RISCV.MemoryOrder mo) {
         checkOperands(3, 3);
-        final Register result = parseOptionalRegister(0);
-        final Expression value = parseExpression(1);
+        final Register result = parseRegister(0);
+        final Expression value = expressions.makeCast(parseExpression(1), accessType, true);
         final Expression address = parseAddress(2);
-        append(op == null ? RISCV.newAmoSwap(result, address, value, mo) : RISCV.newAmo(result, address, op, value, mo));
+        final boolean fit = result.getType() == accessType;
+        final Register val = fit ? result : function.newUniqueRegister(result.getName(), accessType);
+        append(op == null ? RISCV.newAmoSwap(val, address, value, mo) : RISCV.newAmo(val, address, op, value, mo));
+        if (!fit) {
+            append(newLocal(result, expressions.makeCast(val, result.getType())));
+        }
     }
 
     private void visitFence(String mode) {
@@ -197,7 +211,7 @@ public class ParserAsmRISCV extends ParserAsm {
         return declareLabel(operand.getText());
     }
 
-    private Register parseOptionalRegister(int index) {
+    private Register parseRegister(int index) {
         final OperandContext operand = directive.operand(index);
         check(operand instanceof OperandNameContext, "Non-register operand");
         final String text = operand.getText().toUpperCase();
@@ -215,29 +229,31 @@ public class ParserAsmRISCV extends ParserAsm {
         final OperandContext operand = directive.operand(index);
         final var address = operand instanceof OperandAddressContext c ? c : null;
         check(address != null, "Non-address operand");
-        final Expression offset = address == null ? null : parseConstant(address.offset.getText());
+        final Expression offset = address == null ? null : parseConstant(address.offset.getText(), i64);
         final Expression base = parseOptionalRegister(address.base.getText());
         return offset == null ? base : expressions.makeAdd(base, offset);
     }
 
-    private IntLiteral parseImmediate(int index) {
+    private IntLiteral parseImmediate(int index, IntegerType type) {
         final var operand = directive.operand(index) instanceof OperandNameContext c ? c : null;
         check(operand != null, "Non-immediate operand");
-        return parseConstant(operand.getText());
+        return parseConstant(operand.getText(), type);
     }
 
     private Expression parseOptionalRegister(String text) {
         final String name = text.toUpperCase();
         check(name.matches("[ASTX][0-9]+|PC|ZERO|RA|[FGST]P"), "Invalid register");
-        return name.equals("x0") ? expressions.makeZero(i64) : function.getOrNewRegister(name, i64);
+        return name.equals("X0") ? expressions.makeZero(i64) : function.getOrNewRegister(name, i64);
     }
 
-    private IntLiteral parseConstant(String constant) {
-        return expressions.makeValue(new BigInteger(constant), i64);
+    private IntLiteral parseConstant(String constant, IntegerType type) {
+        return expressions.makeValue(new BigInteger(constant), type);
     }
 
     private void append(Event event) {
-        events.add(event);
+        if (event != null) {
+            events.add(event);
+        }
     }
 
     private void checkOperands(int minCount, int maxCount) {
