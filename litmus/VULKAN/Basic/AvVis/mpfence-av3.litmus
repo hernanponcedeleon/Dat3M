@@ -1,8 +1,8 @@
 VULKAN mpfence-av3
 {}
  P0@sg 0, wg 0, qf 0            | P1@sg 0, wg 1, qf 0             ;
- st.nonpriv.sc0 a, 1            | ld.atom.acq.qf.sc0.semsc0 r0, b ;
- membar.rel.wg.semsc0.semav     | ld.vis.qf.sc0 r1, a             ;
+ membar.rel.qf.semsc0.semav     | ld.atom.acq.qf.sc0.semsc0 r0, b ;
+ st.nonpriv.sc0 a, 1            | ld.vis.qf.sc0 r1, a             ;
  st.atom.rel.qf.sc0.semsc0 b, 1 |                                 ;
 
 filter P1:r0 == 1
