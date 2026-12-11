@@ -1,0 +1,7 @@
+VULKAN exec-not-inscope
+{}
+ P0@sg 0, wg 0, qf 0      | P1@sg 0, wg 1, qf 0      ;
+ st.av.dv.sc0 a, 1        | cbar.acq_rel.dv.semsc0 1 ;
+ cbar.acq_rel.dv.semsc0 1 | ld.vis.dv.sc0 r0, a      ;
+
+forall P1:r0 == 1
