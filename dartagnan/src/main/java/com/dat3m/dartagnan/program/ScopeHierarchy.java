@@ -1,8 +1,10 @@
 package com.dat3m.dartagnan.program;
 
+import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
+import com.dat3m.dartagnan.program.event.Event;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,6 +44,16 @@ public class ScopeHierarchy {
         scopeHierarchy.scopeIds.put(OpenCL.WORK_GROUP, wg);
         scopeHierarchy.scopeIds.put(OpenCL.SUB_GROUP, sg);
         return scopeHierarchy;
+    }
+
+    // The scope tag of the event in the given architecture, or "" if it has none.
+    public static String getScopeTag(Event e, Arch arch) {
+        return switch (arch) {
+            case PTX -> PTX.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
+            case VULKAN -> Vulkan.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
+            case OPENCL -> OpenCL.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
+            default -> throw new UnsupportedOperationException("Scope tags not implemented for architecture " + arch);
+        };
     }
 
     public List<String> getScopes() {

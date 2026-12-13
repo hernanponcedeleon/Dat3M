@@ -7,10 +7,10 @@ import com.dat3m.dartagnan.expression.type.BooleanType;
 import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 import com.dat3m.dartagnan.program.Register;
+import com.dat3m.dartagnan.program.ScopeHierarchy;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.MemoryEvent;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.frontend.llvm.event.*;
 
@@ -244,7 +244,7 @@ public class VisitorC11 extends Compiler.Visitor implements LLVMCompilationVisit
 
     private void tagEvent(Event originalEvent, Event e) {
         if (originalEvent != null) {
-            String scope = Tag.getScopeTag(originalEvent, Arch.OPENCL);
+            String scope = ScopeHierarchy.getScopeTag(originalEvent, Arch.OPENCL);
             List<String> spaces = OpenCL.getSpaceTags(originalEvent);
             if (e instanceof MemoryEvent || e instanceof GenericVisibleEvent) {
                 if (!scope.isEmpty()) {

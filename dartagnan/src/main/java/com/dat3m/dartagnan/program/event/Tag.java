@@ -1,10 +1,5 @@
 package com.dat3m.dartagnan.program.event;
 
-import com.dat3m.dartagnan.configuration.Arch;
-import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
-import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
-import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
-
 /*
     Tags can be attached to any event.
     There are two types of tags:
@@ -42,13 +37,4 @@ public final class Tag {
     // or because the event is internally generated and should not affect the program semantics.
     // TODO: Respect this tag when computing idd and its variants.
     public static final String NO_CARRY_DEPS    = "__NO_CARRY_DEPS";
-
-    public static String getScopeTag(Event e, Arch arch) {
-        return switch (arch) {
-            case PTX -> PTX.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
-            case VULKAN -> Vulkan.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
-            case OPENCL -> OpenCL.getScopeTags().stream().filter(e::hasTag).findFirst().orElse("");
-            default -> throw new UnsupportedOperationException("Scope tags not implemented for architecture " + arch);
-        };
-    }
 }

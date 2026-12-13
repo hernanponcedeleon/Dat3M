@@ -7,6 +7,7 @@ import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Program;
+import com.dat3m.dartagnan.program.ScopeHierarchy;
 import com.dat3m.dartagnan.program.analysis.ExecutionAnalysis;
 import com.dat3m.dartagnan.program.analysis.ReachingDefinitionsAnalysis;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
@@ -947,8 +948,8 @@ public class WmmEncoder {
             for (int i = 0; i < allFenceSC.size() - 1; i++) {
                 Event x = allFenceSC.get(i);
                 for (Event z : allFenceSC.subList(i + 1, allFenceSC.size())) {
-                    String scope1 = Tag.getScopeTag(x, program.getArch());
-                    String scope2 = Tag.getScopeTag(z, program.getArch());
+                    String scope1 = ScopeHierarchy.getScopeTag(x, program.getArch());
+                    String scope2 = ScopeHierarchy.getScopeTag(z, program.getArch());
                     if (scope1.isEmpty() || scope2.isEmpty()) {
                         continue;
                     }

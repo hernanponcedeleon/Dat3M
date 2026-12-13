@@ -11,7 +11,6 @@ import com.dat3m.dartagnan.program.analysis.ReachingDefinitionsAnalysis;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.task.Context;
 import com.dat3m.dartagnan.task.Task;
@@ -394,8 +393,8 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                             if (scope != null) {
                                 return e1Scope.canSyncAtScope(e2Scope, scope);
                             }
-                            String scope1 = Tag.getScopeTag(e1, arch);
-                            String scope2 = Tag.getScopeTag(e2, arch);
+                            String scope1 = ScopeHierarchy.getScopeTag(e1, arch);
+                            String scope2 = ScopeHierarchy.getScopeTag(e2, arch);
                             return !scope1.isEmpty() && !scope2.isEmpty()
                                     && e1Scope.canSyncAtScope(e2Scope, scope1)
                                     && e2Scope.canSyncAtScope(e1Scope, scope2);
