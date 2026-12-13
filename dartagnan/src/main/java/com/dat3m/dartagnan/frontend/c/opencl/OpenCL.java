@@ -6,7 +6,7 @@ import com.dat3m.dartagnan.program.event.core.ControlBarrier;
 
 import java.util.List;
 
-// The OpenCL dialect of C: its tags (scopes and address spaces) and a factory for its barrier.
+// The OpenCL dialect of C
 public final class OpenCL {
     private OpenCL() {}
 

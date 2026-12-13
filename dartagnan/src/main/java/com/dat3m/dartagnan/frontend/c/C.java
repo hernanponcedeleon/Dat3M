@@ -7,8 +7,7 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 
-// The C language (C11 atomics and plain accesses): its tags and a factory for its events.
-// LLVM shares the C11 memory orders; SV-COMP's atomic blocks and C-tagged core accesses use ATOMIC/NONATOMIC.
+// The C language (with C11 atomics).
 public final class C {
 
     private C() {

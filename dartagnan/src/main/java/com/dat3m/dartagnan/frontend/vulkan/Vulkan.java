@@ -18,7 +18,7 @@ import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkArgument;
 
-// The Vulkan language: its tags and a factory for its events.
+// The Vulkan language
 public final class Vulkan {
     private Vulkan() {}
 

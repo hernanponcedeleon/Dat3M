@@ -8,7 +8,8 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 
-// The LLVM language: a factory for its atomic events. LLVM has no tags of its own; it uses the C11 memory orders of C.
+// The LLVM language with C flavor: we reuse the C11 memory orders instead of the LLVM orders.
+// TODO: Use proper LLVM memory orders
 public final class LLVM {
 
     private LLVM() {

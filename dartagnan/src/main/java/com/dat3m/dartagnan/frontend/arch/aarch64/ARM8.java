@@ -13,10 +13,9 @@ import com.dat3m.dartagnan.program.event.core.*;
 import java.util.Optional;
 import java.util.Set;
 
-import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// The ARMv8 (AArch64) language: its tags and a factory for its events.
+// The ARMv8 (AArch64) language.
 public final class ARM8 {
     private ARM8() {
     }

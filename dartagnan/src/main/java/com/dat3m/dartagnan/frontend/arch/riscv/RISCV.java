@@ -12,7 +12,7 @@ import java.util.Set;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// The RISC-V language: its tags and a factory for its events.
+// The RISC-V language
 public final class RISCV {
     private RISCV() {
     }

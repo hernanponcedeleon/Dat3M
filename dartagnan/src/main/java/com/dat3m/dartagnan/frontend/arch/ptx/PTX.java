@@ -9,7 +9,7 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 
 import java.util.List;
 
-// The PTX language: its tags and a factory for its events.
+// The PTX language
 public final class PTX {
     private PTX() {}
 

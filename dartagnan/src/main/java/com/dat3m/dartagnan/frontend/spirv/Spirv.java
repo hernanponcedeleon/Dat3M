@@ -12,8 +12,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import java.util.List;
 import java.util.Set;
 
-// The SPIR-V language: its tags and a factory for its events.
-// Its tags are compiled into the OpenCL or Vulkan dialect (see toOpenCLTag and toVulkanTag).
+// The SPIR-V language with support for OpenCL and Vulkan dialects.
 public final class Spirv {
     private Spirv() {}
 

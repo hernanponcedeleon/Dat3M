@@ -9,7 +9,7 @@ import com.dat3m.dartagnan.program.memory.MemoryObject;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-// The x86 (TSO) language: its tags and a factory for its events.
+// The x86 (TSO) language
 public final class TSO {
     private TSO() {
     }

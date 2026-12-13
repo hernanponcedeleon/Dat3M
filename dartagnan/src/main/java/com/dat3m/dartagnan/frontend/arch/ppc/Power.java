@@ -11,7 +11,7 @@ import java.util.Set;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkArgument;
 
-// The Power language: a factory for its events (it has no language-specific tags).
+// The Power language.
 public final class Power {
     private Power() {
     }
