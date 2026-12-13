@@ -71,7 +71,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvXchg(SpirvXchg e) {
         String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
-        Event rmw = Vulkan.newRMW(e.getAddress(), e.getResultRegister(), e.getValue(), mo, scope);
+        Event rmw = Vulkan.newRMW(e.getResultRegister(), e.getAddress(), e.getValue(), mo, scope);
         rmw.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         addVulkanTags(e, rmw);
         return rmw.accept(this);
@@ -81,7 +81,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvRMW(SpirvRmw e) {
         String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
-        Event rmwOp = Vulkan.newRMWOp(e.getAddress(), e.getResultRegister(), e.getOperand(),
+        Event rmwOp = Vulkan.newRMWOp(e.getResultRegister(), e.getAddress(), e.getOperand(),
                 e.getOperator(), mo, scope);
         rmwOp.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         addVulkanTags(e, rmwOp);
@@ -103,7 +103,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
                     "Spir-V CmpXchg with unequal tag sets is not supported");
         }
         String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
-        Event cmpXchg = Vulkan.newVulkanCmpXchg(e.getAddress(), e.getResultRegister(),
+        Event cmpXchg = Vulkan.newCmpXchg(e.getResultRegister(), e.getAddress(),
                 e.getExpectedValue(), e.getStoreValue(), moToVulkanTag(spvMoEq), scope);
         addVulkanTags(e, cmpXchg);
         cmpXchg.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);

@@ -219,8 +219,8 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
         Expression value = (Expression) ctx.value().accept(this);
         String mo = getMemoryOrderOrDefault(ctx, Vulkan.ATOM);
         Event rmw = ctx.operation() != null
-                ? Vulkan.newRMWOp(location, register, value, ctx.operation().op, mo, ctx.scope().content)
-                : Vulkan.newRMW(location, register, value, mo, ctx.scope().content);
+                ? Vulkan.newRMWOp(register, location, value, ctx.operation().op, mo, ctx.scope().content)
+                : Vulkan.newRMW(register, location, value, mo, ctx.scope().content);
         rmw.addTags(
                 Vulkan.NON_PRIVATE,
                 Vulkan.AVAILABLE,

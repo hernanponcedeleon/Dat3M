@@ -214,7 +214,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
-        Event atom = PTX.newAtomOp(object, register_destination, value, op, mo, scope);
+        Event atom = PTX.newAtomOp(register_destination, object, value, op, mo, scope);
         atom.addTags(ctx.atom().atomProxy);
         return append(atom, ctx);
     }
@@ -230,7 +230,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
-        Event atom = PTX.newAtomCAS(object, register_destination, expected, value, mo, scope);
+        Event atom = PTX.newAtomCAS(register_destination, object, expected, value, mo, scope);
         atom.addTags(ctx.atom().atomProxy);
         return append(atom, ctx);
     }
@@ -245,7 +245,7 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
         if (!(mo.equals(PTX.ACQ) || mo.equals(PTX.REL) || mo.equals(PTX.ACQ_REL) || mo.equals(PTX.RLX))) {
             throw new ParsingException("Atom instruction doesn't support mo: " + mo);
         }
-        Event atom = PTX.newAtomExch(object, register_destination, value, mo, scope);
+        Event atom = PTX.newAtomExch(register_destination, object, value, mo, scope);
         atom.addTags(ctx.atom().atomProxy);
         return append(atom, ctx);
     }

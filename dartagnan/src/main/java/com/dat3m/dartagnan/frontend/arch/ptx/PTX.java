@@ -69,7 +69,7 @@ public final class PTX {
         return EventFactory.newStoreWithMo(address, value, mo);
     }
 
-    public static Event newAtomOp(Expression address, Register register, Expression value,
+    public static Event newAtomOp(Register register, Expression address, Expression value,
             IntBinaryOp op, String mo, String scope) {
         // PTX (currently) only generates memory orders ACQ_REL and RLX for atom.
         PTXAtomOp atom = new PTXAtomOp(register, address, op, value, mo);
@@ -77,14 +77,14 @@ public final class PTX {
         return atom;
     }
 
-    public static Event newAtomCAS(Expression address, Register register, Expression expected,
+    public static Event newAtomCAS(Register register, Expression address, Expression expected,
             Expression value, String mo, String scope) {
         PTXAtomCAS atom = new PTXAtomCAS(register, address, expected, value, mo);
         atom.addTags(scope);
         return atom;
     }
 
-    public static Event newAtomExch(Expression address, Register register,
+    public static Event newAtomExch(Register register, Expression address,
             Expression value, String mo, String scope) {
         PTXAtomExch atom = new PTXAtomExch(register, address, value, mo);
         atom.addTags(scope);

@@ -90,17 +90,17 @@ public final class Vulkan {
         return EventFactory.newStoreWithMo(address, value, mo);
     }
 
-    public static VulkanRMW newRMW(Expression address, Register register, Expression value,
+    public static VulkanRMW newRMW(Register register, Expression address, Expression value,
                                       String mo, String scope) {
         return new VulkanRMW(register, address, value, mo, scope);
     }
 
-    public static VulkanRMWOp newRMWOp(Expression address, Register register, Expression value,
+    public static VulkanRMWOp newRMWOp(Register register, Expression address, Expression value,
                                        IntBinaryOp op, String mo, String scope) {
         return new VulkanRMWOp(register, address, op, value, mo, scope);
     }
 
-    public static VulkanCmpXchg newVulkanCmpXchg(Expression address, Register register, Expression expected,
+    public static VulkanCmpXchg newCmpXchg(Register register, Expression address, Expression expected,
                                                  Expression value, String mo, String scope) {
         return new VulkanCmpXchg(register, address, expected, value, mo, scope);
     }
