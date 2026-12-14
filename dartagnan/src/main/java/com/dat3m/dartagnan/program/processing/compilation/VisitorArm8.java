@@ -665,22 +665,39 @@ class VisitorArm8 extends Compiler.Visitor implements ArchEventVisitor<List<Even
     // =========================================== Memory-order mappings ===========================================
 
     private static String extractStoreMoFromCMo(String cMo) {
-        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_RELEASE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_REL : "";
+        return switch (cMo) {
+            case C.MO_RELEASE           -> MO_REL;
+            case C.MO_ACQUIRE_RELEASE   -> MO_REL;
+            case C.MO_SC                -> MO_REL;
+            default                     -> "";
+        };
     }
 
     private static String extractLoadMoFromCMo(String cMo) {
         //TODO: What about MO_CONSUME loads?
-        return cMo.equals(C.MO_SC) || cMo.equals(C.MO_ACQUIRE) || cMo.equals(C.MO_ACQUIRE_RELEASE) ? MO_ACQ : "";
+        return switch (cMo) {
+            case C.MO_ACQUIRE           -> MO_ACQ;
+            case C.MO_ACQUIRE_RELEASE   -> MO_ACQ;
+            case C.MO_SC                -> MO_ACQ;
+            default                     -> "";
+        };
     }
 
     private static String extractStoreMoFromLKMo(String lkMo) {
-        return lkMo.equals(Linux.MO_RELEASE) || lkMo.equals(Linux.MO_MB) ? MO_REL : "";
+        return switch (lkMo) {
+            case Linux.MO_RELEASE       -> MO_REL;
+            case Linux.MO_MB            -> MO_REL;
+            default                     -> "";
+        };
     }
 
     private static String extractLoadMoFromLKMo(String lkMo) {
         // We return "" when lkMo.equals(Linux.MO_MB) because the caller of
         // this method will use a dmb.ish barrier for the acquire part, see e.g.,
         //      https://elixir.bootlin.com/linux/v6.1/source/arch/arm64/include/asm/cmpxchg.h#L16
-        return lkMo.equals(Linux.MO_ACQUIRE) ? MO_ACQ : "";
+        return switch (lkMo) {
+            case Linux.MO_ACQUIRE       -> MO_ACQ;
+            default                     -> "";
+        };
     }
 }
