@@ -87,7 +87,7 @@ public final class ARM8 {
         checkArgument(BARRIER_TYPE.contains(typeUpper), "Unknown barrier type '%s'.", type);
         checkArgument(BARRIER_OPT.contains(optionUpper), "Unknown barrier option '%s'.", option);
         final String name = "%s.%s".formatted(typeUpper, optionUpper);
-        return new GenericVisibleEvent(name, name, Tag.FENCE, typeUpper);
+        return EventFactory.newGenericEvent(name, name, Tag.FENCE, typeUpper);
     }
 
     private static final Set<String> BARRIER_TYPE = Set.of("DMB", "DSB", "ISB");

@@ -398,7 +398,7 @@ public class VisitorSpirvVulkanTest {
 
     private void doTestSpirvMemoryBarrier(Set<String> spvTags, Set<String> expected) {
         // given
-        GenericVisibleEvent e = new GenericVisibleEvent("membar", Tag.FENCE);
+        GenericVisibleEvent e = EventFactory.newGenericEvent("membar", Tag.FENCE);
         visitor.funcToBeCompiled = mock(Function.class);
         e.addTags(spvTags);
 

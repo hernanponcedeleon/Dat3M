@@ -439,7 +439,7 @@ public class VisitorSpirvOpenCLTest {
 
     private void doTestSpirvMemoryBarrier(Set<String> spvTags, Set<String> expected) {
         // given
-        GenericVisibleEvent e = new GenericVisibleEvent("membar", Tag.FENCE);
+        GenericVisibleEvent e = EventFactory.newGenericEvent("membar", Tag.FENCE);
         e.addTags(spvTags);
 
         // when

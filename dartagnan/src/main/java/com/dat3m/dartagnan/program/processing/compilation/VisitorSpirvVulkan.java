@@ -51,7 +51,7 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitGenericVisibleEvent(GenericVisibleEvent e) {
-        GenericVisibleEvent fence = new GenericVisibleEvent(e.getName(), Tag.FENCE);
+        GenericVisibleEvent fence = EventFactory.newGenericEvent(e.getName(), Tag.FENCE);
         addVulkanTags(e, fence);
         return super.visitGenericVisibleEvent(fence);
     }
