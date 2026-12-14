@@ -11,11 +11,13 @@ import com.dat3m.dartagnan.program.memory.MemoryObject;
 import java.util.List;
 
 /*
-    Creates target-level events for passes that run after compilation and need to introduce memory accesses
-    (e.g. ThreadCreation's thread state protocol, or Init events from MemoryAllocation).
-    The returned events are fresh: they are not inserted anywhere and carry no metadata.
-    Sequences may contain several events, e.g. fences or exclusive load/store pairs,
-    and may use helper registers allocated in the given context function.
+    A small/restricted interface to create source/target-dependent events after compilation has run.
+    We only use it for the few cases where we need to introduce memory accesses during processing,
+    e.g., ThreadCreation's thread state protocol, or Init events from MemoryAllocation.
+
+    NOTE: We should use this interface as rarely as possible. The interface is not expected to be stable
+    and will be reworked over time to better fit the exact needs we have.
+
  */
 public interface TargetLowering {
 
