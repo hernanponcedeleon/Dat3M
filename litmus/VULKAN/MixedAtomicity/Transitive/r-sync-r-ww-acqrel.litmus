@@ -1,0 +1,8 @@
+VULKAN r-sync-r-ww-acqrel
+{}
+ P0@sg 0, wg 0, qf 0            | P1@sg 1, wg 0, qf 0             | P2@sg 2, wg 0, qf 0            ;
+ ld.nonpriv.sc0 r0, a           | ld.atom.acq.wg.sc0.semsc0 r0, b | st.atom.rel.wg.sc0.semsc0 a, 1 ;
+ st.atom.rel.wg.sc0.semsc0 b, 1 | ld.atom.acq.wg.sc0.semsc0 r1, a | st.nonpriv.sc0 a, 2            ;
+
+filter P1:r0 == 1 /\ P1:r1 == 0
+exists P1:r0 == 1 /\ P1:r1 == 0 /\ P0:r0 != 0
