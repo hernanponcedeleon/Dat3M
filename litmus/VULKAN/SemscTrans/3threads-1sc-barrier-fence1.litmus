@@ -1,0 +1,9 @@
+VULKAN 3threads-1sc-barrier-fence1
+{}
+ P0@sg 0, wg 0, qf 0  | P1@sg 1, wg 0, qf 0  | P2@sg 2, wg 0, qf 0  ;
+ st.av.wg.sc0 a, 1    | cbar.wg 1            | cbar.wg 2            ;
+ membar.rel.wg.semsc0 | membar.acq.wg.semsc0 | membar.acq.wg.semsc0 ;
+ cbar.wg 1            | membar.rel.wg.semsc0 | ld.vis.wg.sc0 r1, a  ;
+                      | cbar.wg 2            |                      ;
+
+exists P2:r1 == 0
