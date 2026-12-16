@@ -703,6 +703,12 @@ litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-w-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-w-relaxed.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/ww-r-sync-r.litmus,0
 litmus/VULKAN/MixedAtomicity/Transitive/ww-r-sync-w.litmus,1
+litmus/VULKAN/MixedScope/r-rw.litmus,0
+litmus/VULKAN/MixedScope/r-wr.litmus,0
+litmus/VULKAN/MixedScope/r-wr-transformed.litmus,0
+litmus/VULKAN/MixedScope/rr-w.litmus,0
+litmus/VULKAN/MixedScope/rw-r.litmus,0
+litmus/VULKAN/MixedScope/rw-r-transformed.litmus,0
 litmus/VULKAN/MixedScope/w-rr.litmus,0
 litmus/VULKAN/MixedScope/w-rr-transformed1.litmus,0
 litmus/VULKAN/MixedScope/w-rr-transformed2.litmus,0
