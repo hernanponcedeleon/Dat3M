@@ -6,4 +6,4 @@ VULKAN w-wr
                                 | st.atom.rel.wg.sc0.semsc0 c, 1  |                                 ;
 
 filter P1:r0 == 1 /\ P2:r0 == 1
-exists P1:r0 == 1 /\ P2:r0 == 1 /\ P2:r1 != 2
+exists P1:r0 == 1 /\ P2:r0 == 1 /\ (P2:r1 != 2 \/ a != 2)
