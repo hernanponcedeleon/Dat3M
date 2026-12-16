@@ -711,6 +711,10 @@ litmus/VULKAN/MixedScope/w-wr.litmus,0
 litmus/VULKAN/MixedScope/w-wr-transformed1.litmus,0
 litmus/VULKAN/MixedScope/w-wr-transformed2.litmus,0
 litmus/VULKAN/MixedScope/w-wr-transformed3.litmus,0
+litmus/VULKAN/MixedScope/w-ww.litmus,1
+litmus/VULKAN/MixedScope/w-ww-transformed1.litmus,1
+litmus/VULKAN/MixedScope/w-ww-transformed2.litmus,1
+litmus/VULKAN/MixedScope/w-ww-transformed3.litmus,1
 litmus/VULKAN/MixedScope/wr-r.litmus,0
 litmus/VULKAN/MixedScope/wr-r-transformed1.litmus,0
 litmus/VULKAN/MixedScope/wr-r-transformed2.litmus,0
@@ -719,4 +723,7 @@ litmus/VULKAN/MixedScope/ww-r.litmus,1
 litmus/VULKAN/MixedScope/ww-r-transformed1.litmus,1
 litmus/VULKAN/MixedScope/ww-r-transformed2.litmus,0
 litmus/VULKAN/MixedScope/ww-r-transformed3.litmus,1
-litmus/VULKAN/MixedScope/x-asmo-trans-b.litmus,1
+litmus/VULKAN/MixedScope/ww-w.litmus,1
+litmus/VULKAN/MixedScope/ww-w-transformed1.litmus,1
+litmus/VULKAN/MixedScope/ww-w-transformed2.litmus,0
+litmus/VULKAN/MixedScope/ww-w-transformed3.litmus,1
