@@ -690,14 +690,19 @@ litmus/VULKAN/MixedAtomicity/Transitive/r-sync-r-ww-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/r-sync-r-ww-relaxed.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/r-sync-w-rw-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/r-sync-w-rw-relaxed.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/rr-w-sync-r.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/rr-w-sync-w.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/rw-r-sync-r.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/rw-r-sync-w.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/w-r-sync-r.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-rr-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-rr-relaxed.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-rw-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-rw-relaxed.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-w-acqrel.litmus,1
 litmus/VULKAN/MixedAtomicity/Transitive/w-sync-w-w-relaxed.litmus,1
-litmus/VULKAN/MixedAtomicity/Transitive/x-asmo-trans-b.litmus,1
-litmus/VULKAN/MixedAtomicity/Transitive/x-locord-rr-cycle.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/ww-r-sync-r.litmus,1
+litmus/VULKAN/MixedAtomicity/Transitive/ww-r-sync-w.litmus,1
 litmus/VULKAN/MixedScope/w-rr.litmus,1
 litmus/VULKAN/MixedScope/w-rr-transformed1.litmus,1
 litmus/VULKAN/MixedScope/w-rr-transformed2.litmus,1
@@ -714,3 +719,4 @@ litmus/VULKAN/MixedScope/ww-r.litmus,1
 litmus/VULKAN/MixedScope/ww-r-transformed1.litmus,1
 litmus/VULKAN/MixedScope/ww-r-transformed2.litmus,1
 litmus/VULKAN/MixedScope/ww-r-transformed3.litmus,1
+litmus/VULKAN/MixedScope/x-asmo-trans-b.litmus,1
