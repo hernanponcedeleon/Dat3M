@@ -56,7 +56,7 @@ build-vsync-for-arch() {
   arch="$1"
   dir_arch="$arch"
   cflags="--sysroot=. -I$dir_vsync/include -I$dir_vsync/test/include -I$dir_vsync/vatomic/include"
-  cflags="$cflags -DVSYNC_DISABLE_POLITE_AWAIT"
+  cflags="$cflags -DVSYNC_DISABLE_POLITE_AWAIT -DDISABLE_LAUCHER_AFFINITY"
   cflags="$cflags -DVSYNC_VERIFICATION_DAT3M -D_GNU_SOURCE"
   # Add declarations for __VERIFIER_assume etc. because they are missing in libvsync.
   cflags="$cflags -include $dir_dat3m/include/dat3m.h"

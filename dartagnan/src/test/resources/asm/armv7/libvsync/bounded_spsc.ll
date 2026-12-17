@@ -7,7 +7,6 @@ target triple = "armv7-unknown-linux-gnueabihf"
 %struct.vatomic32_s = type { i32 }
 %struct.point_s = type { i32, i32 }
 %struct.run_info_t = type { i32, i32, i8, ptr }
-%struct.cpu_set_t = type { [32 x i32] }
 
 @g_points = dso_local global [3 x ptr] zeroinitializer, align 4
 @g_queue = dso_local global %struct.bounded_spsc_t zeroinitializer, align 4
@@ -33,9 +32,6 @@ target triple = "armv7-unknown-linux-gnueabihf"
 @.str.12 = private unnamed_addr constant [19 x i8] c"buffer with 0 size\00", align 1
 @.str.13 = private unnamed_addr constant [31 x i8] c"s != 0 && \22buffer with 0 size\22\00", align 1
 @g_go = internal global %struct.vatomic32_s zeroinitializer, align 4
-@.str.14 = private unnamed_addr constant [30 x i8] c"0 && \22failed to set affinity\22\00", align 1
-@.str.15 = private unnamed_addr constant [50 x i8] c"/opt/libvsync/test/include/test/thread_launcher.h\00", align 1
-@__PRETTY_FUNCTION__.set_cpu_affinity = private unnamed_addr constant [31 x i8] c"void set_cpu_affinity(vsize_t)\00", align 1
 
 ; Function Attrs: noinline nounwind optnone
 define dso_local ptr @run(ptr noundef %0) #0 {
@@ -139,7 +135,7 @@ define dso_local ptr @run(ptr noundef %0) #0 {
   br label %58
 
 57:                                               ; preds = %48
-  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef 49, ptr noundef @__PRETTY_FUNCTION__.run) #6
+  call void @__assert_fail(ptr noundef @.str, ptr noundef @.str.1, i32 noundef 49, ptr noundef @__PRETTY_FUNCTION__.run) #5
   unreachable
 
 58:                                               ; preds = %56
@@ -153,16 +149,16 @@ define dso_local ptr @run(ptr noundef %0) #0 {
   br label %65
 
 64:                                               ; preds = %58
-  call void @__assert_fail(ptr noundef @.str.2, ptr noundef @.str.1, i32 noundef 50, ptr noundef @__PRETTY_FUNCTION__.run) #6
+  call void @__assert_fail(ptr noundef @.str.2, ptr noundef @.str.1, i32 noundef 50, ptr noundef @__PRETTY_FUNCTION__.run) #5
   unreachable
 
 65:                                               ; preds = %63
   %66 = load ptr, ptr %8, align 4
-  call void @free(ptr noundef %66) #7
+  call void @free(ptr noundef %66) #6
   br label %68
 
 67:                                               ; preds = %44
-  call void @__assert_fail(ptr noundef @.str.3, ptr noundef @.str.1, i32 noundef 53, ptr noundef @__PRETTY_FUNCTION__.run) #6
+  call void @__assert_fail(ptr noundef @.str.3, ptr noundef @.str.1, i32 noundef 53, ptr noundef @__PRETTY_FUNCTION__.run) #5
   unreachable
 
 68:                                               ; preds = %65
@@ -201,7 +197,7 @@ define internal i32 @bounded_spsc_enq(ptr noundef %0, ptr noundef %1) #0 {
   br label %13
 
 12:                                               ; preds = %10, %2
-  call void @__assert_fail(ptr noundef @.str.6, ptr noundef @.str.7, i32 noundef 66, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_enq) #6
+  call void @__assert_fail(ptr noundef @.str.6, ptr noundef @.str.7, i32 noundef 66, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_enq) #5
   unreachable
 
 13:                                               ; preds = %11
@@ -216,7 +212,7 @@ define internal i32 @bounded_spsc_enq(ptr noundef %0, ptr noundef %1) #0 {
   br label %19
 
 18:                                               ; preds = %16, %13
-  call void @__assert_fail(ptr noundef @.str.9, ptr noundef @.str.7, i32 noundef 67, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_enq) #6
+  call void @__assert_fail(ptr noundef @.str.9, ptr noundef @.str.7, i32 noundef 67, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_enq) #5
   unreachable
 
 19:                                               ; preds = %17
@@ -286,7 +282,7 @@ define internal i32 @bounded_spsc_deq(ptr noundef %0, ptr noundef %1) #0 {
   br label %13
 
 12:                                               ; preds = %10, %2
-  call void @__assert_fail(ptr noundef @.str.6, ptr noundef @.str.7, i32 noundef 94, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_deq) #6
+  call void @__assert_fail(ptr noundef @.str.6, ptr noundef @.str.7, i32 noundef 94, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_deq) #5
   unreachable
 
 13:                                               ; preds = %11
@@ -301,7 +297,7 @@ define internal i32 @bounded_spsc_deq(ptr noundef %0, ptr noundef %1) #0 {
   br label %19
 
 18:                                               ; preds = %16, %13
-  call void @__assert_fail(ptr noundef @.str.9, ptr noundef @.str.7, i32 noundef 95, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_deq) #6
+  call void @__assert_fail(ptr noundef @.str.9, ptr noundef @.str.7, i32 noundef 95, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_deq) #5
   unreachable
 
 19:                                               ; preds = %17
@@ -370,7 +366,7 @@ define dso_local i32 @main() #0 {
   br i1 %5, label %6, label %19
 
 6:                                                ; preds = %3
-  %7 = call noalias ptr @malloc(i32 noundef 8) #8
+  %7 = call noalias ptr @malloc(i32 noundef 8) #7
   %8 = load i32, ptr %2, align 4
   %9 = getelementptr inbounds [3 x ptr], ptr @g_points, i32 0, i32 %8
   store ptr %7, ptr %9, align 4
@@ -381,7 +377,7 @@ define dso_local i32 @main() #0 {
   br i1 %13, label %14, label %15
 
 14:                                               ; preds = %6
-  call void @__assert_fail(ptr noundef @.str.4, ptr noundef @.str.1, i32 noundef 67, ptr noundef @__PRETTY_FUNCTION__.main) #6
+  call void @__assert_fail(ptr noundef @.str.4, ptr noundef @.str.1, i32 noundef 67, ptr noundef @__PRETTY_FUNCTION__.main) #5
   unreachable
 
 15:                                               ; preds = %6
@@ -417,7 +413,7 @@ define internal void @bounded_spsc_init(ptr noundef %0, ptr noundef %1, i32 noun
   br label %12
 
 11:                                               ; preds = %9, %3
-  call void @__assert_fail(ptr noundef @.str.11, ptr noundef @.str.7, i32 noundef 45, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_init) #6
+  call void @__assert_fail(ptr noundef @.str.11, ptr noundef @.str.7, i32 noundef 45, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_init) #5
   unreachable
 
 12:                                               ; preds = %10
@@ -432,7 +428,7 @@ define internal void @bounded_spsc_init(ptr noundef %0, ptr noundef %1, i32 noun
   br label %18
 
 17:                                               ; preds = %15, %12
-  call void @__assert_fail(ptr noundef @.str.13, ptr noundef @.str.7, i32 noundef 46, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_init) #6
+  call void @__assert_fail(ptr noundef @.str.13, ptr noundef @.str.7, i32 noundef 46, ptr noundef @__PRETTY_FUNCTION__.bounded_spsc_init) #5
   unreachable
 
 18:                                               ; preds = %16
@@ -465,7 +461,7 @@ define internal void @launch_threads(i32 noundef %0, ptr noundef %1) #0 {
   store ptr %1, ptr %4, align 4
   %6 = load i32, ptr %3, align 4
   %7 = mul i32 16, %6
-  %8 = call noalias ptr @malloc(i32 noundef %7) #8
+  %8 = call noalias ptr @malloc(i32 noundef %7) #7
   store ptr %8, ptr %5, align 4
   %9 = load ptr, ptr %5, align 4
   %10 = load i32, ptr %3, align 4
@@ -475,7 +471,7 @@ define internal void @launch_threads(i32 noundef %0, ptr noundef %1) #0 {
   %13 = load i32, ptr %3, align 4
   call void @await_threads(ptr noundef %12, i32 noundef %13)
   %14 = load ptr, ptr %5, align 4
-  call void @free(ptr noundef %14) #7
+  call void @free(ptr noundef %14) #6
   ret void
 }
 
@@ -486,7 +482,7 @@ define internal i32 @vatomic32_read_rlx(ptr noundef %0) #0 {
   store ptr %0, ptr %2, align 4
   %4 = load ptr, ptr %2, align 4
   %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0
-  %6 = call i32 asm sideeffect "ldr $0, $1 \0A\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #7, !srcloc !12
+  %6 = call i32 asm sideeffect "ldr $0, $1 \0A\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #6, !srcloc !12
   store i32 %6, ptr %3, align 4
   %7 = load i32, ptr %3, align 4
   ret i32 %7
@@ -501,7 +497,7 @@ define internal void @vatomic32_write_rel(ptr noundef %0, i32 noundef %1) #0 {
   %5 = load i32, ptr %4, align 4
   %6 = load ptr, ptr %3, align 4
   %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0
-  call void asm sideeffect "dmb ish \0Astr $0, $1\0A \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #7, !srcloc !13
+  call void asm sideeffect "dmb ish \0Astr $0, $1\0A \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #6, !srcloc !13
   ret void
 }
 
@@ -512,7 +508,7 @@ define internal i32 @vatomic32_read_acq(ptr noundef %0) #0 {
   store ptr %0, ptr %2, align 4
   %4 = load ptr, ptr %2, align 4
   %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0
-  %6 = call i32 asm sideeffect "ldr $0, $1 \0Admb ish\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #7, !srcloc !14
+  %6 = call i32 asm sideeffect "ldr $0, $1 \0Admb ish\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #6, !srcloc !14
   store i32 %6, ptr %3, align 4
   %7 = load i32, ptr %3, align 4
   ret i32 %7
@@ -539,7 +535,7 @@ define internal void @vatomic32_write(ptr noundef %0, i32 noundef %1) #0 {
   %5 = load i32, ptr %4, align 4
   %6 = load ptr, ptr %3, align 4
   %7 = getelementptr inbounds %struct.vatomic32_s, ptr %6, i32 0, i32 0
-  call void asm sideeffect "dmb ish \0Astr $0, $1\0Admb ish \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #7, !srcloc !15
+  call void asm sideeffect "dmb ish \0Astr $0, $1\0Admb ish \0A", "r,*Q,~{memory}"(i32 %5, ptr elementtype(i32) %7) #6, !srcloc !15
   ret void
 }
 
@@ -593,7 +589,7 @@ define internal void @create_threads(ptr noundef %0, i32 noundef %1, ptr noundef
   %37 = load ptr, ptr %5, align 4
   %38 = load i32, ptr %9, align 4
   %39 = getelementptr inbounds %struct.run_info_t, ptr %37, i32 %38
-  %40 = call i32 @pthread_create(ptr noundef %36, ptr noundef null, ptr noundef @common_run, ptr noundef %39) #7
+  %40 = call i32 @pthread_create(ptr noundef %36, ptr noundef null, ptr noundef @common_run, ptr noundef %39) #6
   br label %41
 
 41:                                               ; preds = %15
@@ -692,62 +688,26 @@ define internal ptr @common_run(ptr noundef %0) #0 {
 ; Function Attrs: noinline nounwind optnone
 define internal void @set_cpu_affinity(i32 noundef %0) #0 {
   %2 = alloca i32, align 4
-  %3 = alloca i32, align 4
-  %4 = alloca %struct.cpu_set_t, align 4
-  %5 = alloca i32, align 4
-  %6 = alloca i32, align 4
-  %7 = alloca i32, align 4
   store i32 %0, ptr %2, align 4
-  %8 = call i32 @get_nprocs() #7
-  store i32 %8, ptr %3, align 4
+  br label %3
+
+3:                                                ; preds = %1
+  br label %4
+
+4:                                                ; preds = %3
+  %5 = load i32, ptr %2, align 4
+  br label %6
+
+6:                                                ; preds = %4
+  br label %7
+
+7:                                                ; preds = %6
+  br label %8
+
+8:                                                ; preds = %7
   br label %9
 
-9:                                                ; preds = %1
-  call void @llvm.memset.p0.i32(ptr align 4 %4, i8 0, i32 128, i1 false)
-  br label %10
-
-10:                                               ; preds = %9
-  %11 = load i32, ptr %2, align 4
-  %12 = load i32, ptr %3, align 4
-  %13 = urem i32 %11, %12
-  store i32 %13, ptr %5, align 4
-  %14 = load i32, ptr %5, align 4
-  store i32 %14, ptr %6, align 4
-  %15 = load i32, ptr %6, align 4
-  %16 = udiv i32 %15, 8
-  %17 = icmp ult i32 %16, 128
-  br i1 %17, label %18, label %29
-
-18:                                               ; preds = %10
-  %19 = load i32, ptr %6, align 4
-  %20 = urem i32 %19, 32
-  %21 = shl i32 1, %20
-  %22 = getelementptr inbounds %struct.cpu_set_t, ptr %4, i32 0, i32 0
-  %23 = getelementptr inbounds [32 x i32], ptr %22, i32 0, i32 0
-  %24 = load i32, ptr %6, align 4
-  %25 = udiv i32 %24, 32
-  %26 = getelementptr inbounds i32, ptr %23, i32 %25
-  %27 = load i32, ptr %26, align 4
-  %28 = or i32 %27, %21
-  store i32 %28, ptr %26, align 4
-  br label %30
-
-29:                                               ; preds = %10
-  br label %30
-
-30:                                               ; preds = %29, %18
-  %31 = phi i32 [ %28, %18 ], [ 0, %29 ]
-  store i32 %31, ptr %7, align 4
-  %32 = load i32, ptr %7, align 4
-  %33 = call i32 @sched_setaffinity(i32 noundef 0, i32 noundef 128, ptr noundef %4) #7
-  %34 = icmp slt i32 %33, 0
-  br i1 %34, label %35, label %36
-
-35:                                               ; preds = %30
-  call void @__assert_fail(ptr noundef @.str.14, ptr noundef @.str.15, i32 noundef 83, ptr noundef @__PRETTY_FUNCTION__.set_cpu_affinity) #6
-  unreachable
-
-36:                                               ; preds = %30
+9:                                                ; preds = %8
   ret void
 }
 
@@ -758,32 +718,22 @@ define internal i32 @vatomic32_read(ptr noundef %0) #0 {
   store ptr %0, ptr %2, align 4
   %4 = load ptr, ptr %2, align 4
   %5 = getelementptr inbounds %struct.vatomic32_s, ptr %4, i32 0, i32 0
-  %6 = call i32 asm sideeffect "ldr $0, $1 \0Admb ish\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #7, !srcloc !19
+  %6 = call i32 asm sideeffect "ldr $0, $1 \0Admb ish\0A", "=&r,*Q,~{memory}"(ptr elementtype(i32) %5) #6, !srcloc !19
   store i32 %6, ptr %3, align 4
   %7 = load i32, ptr %3, align 4
   ret i32 %7
 }
 
-; Function Attrs: nounwind
-declare i32 @get_nprocs() #2
-
-; Function Attrs: nocallback nofree nounwind willreturn memory(argmem: write)
-declare void @llvm.memset.p0.i32(ptr nocapture writeonly, i8, i32, i1 immarg) #4
-
-; Function Attrs: nounwind
-declare i32 @sched_setaffinity(i32 noundef, i32 noundef, ptr noundef) #2
-
-declare i32 @pthread_join(i32 noundef, ptr noundef) #5
+declare i32 @pthread_join(i32 noundef, ptr noundef) #4
 
 attributes #0 = { noinline nounwind optnone "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
 attributes #1 = { cold noreturn nounwind "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
 attributes #2 = { nounwind "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
 attributes #3 = { nounwind allocsize(0) "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
-attributes #4 = { nocallback nofree nounwind willreturn memory(argmem: write) }
-attributes #5 = { "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
-attributes #6 = { cold noreturn nounwind }
-attributes #7 = { nounwind }
-attributes #8 = { nounwind allocsize(0) }
+attributes #4 = { "frame-pointer"="all" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+armv7-a,+dsp,+fp64,+vfp2,+vfp2sp,+vfp3d16,+vfp3d16sp,-aes,-d32,-fp-armv8,-fp-armv8d16,-fp-armv8d16sp,-fp-armv8sp,-fp16,-fp16fml,-fullfp16,-neon,-sha2,-thumb-mode,-vfp3,-vfp3sp,-vfp4,-vfp4d16,-vfp4d16sp,-vfp4sp" }
+attributes #5 = { cold noreturn nounwind }
+attributes #6 = { nounwind }
+attributes #7 = { nounwind allocsize(0) }
 
 !llvm.module.flags = !{!0, !1, !2, !3, !4}
 !llvm.ident = !{!5}
@@ -800,11 +750,11 @@ attributes #8 = { nounwind allocsize(0) }
 !9 = distinct !{!9, !7}
 !10 = distinct !{!10, !7}
 !11 = distinct !{!11, !7}
-!12 = !{i64 761049, i64 761078}
-!13 = !{i64 764903, i64 764925, i64 764952}
-!14 = !{i64 760556, i64 760585}
-!15 = !{i64 764421, i64 764443, i64 764470}
+!12 = !{i64 761084, i64 761113}
+!13 = !{i64 764938, i64 764960, i64 764987}
+!14 = !{i64 760591, i64 760620}
+!15 = !{i64 764456, i64 764478, i64 764505}
 !16 = distinct !{!16, !7}
 !17 = distinct !{!17, !7}
 !18 = distinct !{!18, !7}
-!19 = !{i64 760063, i64 760092}
+!19 = !{i64 760098, i64 760127}
