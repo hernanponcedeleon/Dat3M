@@ -1,7 +1,7 @@
-; ModuleID = 'test/thread/cnd_test1.c'
-source_filename = "test/thread/cnd_test1.c"
+; ModuleID = 'test/thread/cnd_test2.c'
+source_filename = "test/thread/cnd_test2.c"
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "arm64-apple-macosx15.0.0"
+target triple = "armv7-pc-linux-gnu"
 
 %struct._opaque_pthread_mutex_t = type { i64, [56 x i8] }
 %struct.vcond_s = type { %struct.vatomic32_s }
@@ -9,72 +9,48 @@ target triple = "arm64-apple-macosx15.0.0"
 %struct.run_info_t = type { ptr, i64, i8, ptr }
 
 @g_mutex = global %struct._opaque_pthread_mutex_t zeroinitializer, align 8
-@g_cs_x = global i32 0, align 4
+@g_shared = global i32 0, align 4
 @g_cond = global %struct.vcond_s zeroinitializer, align 4
-@g_cs_y = global i32 0, align 4
 @__func__.main = private unnamed_addr constant [5 x i8] c"main\00", align 1
-@.str = private unnamed_addr constant [12 x i8] c"cnd_test1.c\00", align 1
-@.str.1 = private unnamed_addr constant [12 x i8] c"g_cs_x == 2\00", align 1
-@.str.2 = private unnamed_addr constant [13 x i8] c"g_cs_y == -1\00", align 1
+@.str = private unnamed_addr constant [12 x i8] c"cnd_test2.c\00", align 1
+@.str.1 = private unnamed_addr constant [15 x i8] c"g_shared == 2U\00", align 1
 @sig = internal global %struct.vatomic32_s zeroinitializer, align 4
 
 ; Function Attrs: noinline nounwind optnone ssp uwtable(sync)
 define ptr @run(ptr noundef %0) #0 {
   %2 = alloca ptr, align 8
+  %3 = alloca i64, align 8
   store ptr %0, ptr %2, align 8
+  %4 = load ptr, ptr %2, align 8
+  %5 = ptrtoint ptr %4 to i64
+  store i64 %5, ptr %3, align 8
   call void @vmutex_acquire(ptr noundef @g_mutex)
-  %3 = load i32, ptr @g_cs_x, align 4
-  %4 = add nsw i32 %3, 1
-  store i32 %4, ptr @g_cs_x, align 4
-  %5 = icmp slt i32 %3, 1
-  br i1 %5, label %6, label %14
+  %6 = load i32, ptr @g_shared, align 4
+  %7 = add i32 %6, 1
+  store i32 %7, ptr @g_shared, align 4
+  br label %8
 
-6:                                                ; preds = %1
-  br label %7
+8:                                                ; preds = %16, %1
+  %9 = load i64, ptr %3, align 8
+  %10 = icmp eq i64 %9, 0
+  br i1 %10, label %11, label %14
 
-7:                                                ; preds = %10, %6
-  %8 = load i32, ptr @g_cs_x, align 4
-  %9 = icmp ne i32 %8, 2
-  br i1 %9, label %10, label %11
+11:                                               ; preds = %8
+  %12 = load i32, ptr @g_shared, align 4
+  %13 = icmp ne i32 %12, 2
+  br label %14
 
-10:                                               ; preds = %7
+14:                                               ; preds = %11, %8
+  %15 = phi i1 [ false, %8 ], [ %13, %11 ]
+  br i1 %15, label %16, label %17
+
+16:                                               ; preds = %14
   call void @vcond_wait(ptr noundef @g_cond, ptr noundef @g_mutex)
-  br label %7, !llvm.loop !6
+  br label %8, !llvm.loop !6
 
-11:                                               ; preds = %7
-  %12 = load i32, ptr @g_cs_y, align 4
-  %13 = add nsw i32 %12, 1
-  store i32 %13, ptr @g_cs_y, align 4
-  br label %17
-
-14:                                               ; preds = %1
-  %15 = load i32, ptr @g_cs_y, align 4
-  %16 = sub nsw i32 %15, 2
-  store i32 %16, ptr @g_cs_y, align 4
-  br label %17
-
-17:                                               ; preds = %14, %11
+17:                                               ; preds = %14
   call void @vmutex_release(ptr noundef @g_mutex)
   call void @vcond_signal(ptr noundef @g_cond)
-  br label %18
-
-18:                                               ; preds = %17
-  br label %19
-
-19:                                               ; preds = %18
-  %20 = load ptr, ptr %2, align 8
-  br label %21
-
-21:                                               ; preds = %19
-  br label %22
-
-22:                                               ; preds = %21
-  br label %23
-
-23:                                               ; preds = %22
-  br label %24
-
-24:                                               ; preds = %23
   ret ptr null
 }
 
@@ -136,7 +112,7 @@ define i32 @main() #0 {
   %1 = alloca i32, align 4
   store i32 0, ptr %1, align 4
   call void @launch_threads(i64 noundef 2, ptr noundef @run)
-  %2 = load i32, ptr @g_cs_x, align 4
+  %2 = load i32, ptr @g_shared, align 4
   %3 = icmp eq i32 %2, 2
   %4 = xor i1 %3, true
   %5 = zext i1 %4 to i32
@@ -145,7 +121,7 @@ define i32 @main() #0 {
   br i1 %7, label %8, label %10
 
 8:                                                ; preds = %0
-  call void @__assert_rtn(ptr noundef @__func__.main, ptr noundef @.str, i32 noundef 31, ptr noundef @.str.1) #4
+  call void @__assert_rtn(ptr noundef @__func__.main, ptr noundef @.str, i32 noundef 27, ptr noundef @.str.1) #4
   unreachable
 
 9:                                                ; No predecessors!
@@ -155,25 +131,6 @@ define i32 @main() #0 {
   br label %11
 
 11:                                               ; preds = %10, %9
-  %12 = load i32, ptr @g_cs_y, align 4
-  %13 = icmp eq i32 %12, -1
-  %14 = xor i1 %13, true
-  %15 = zext i1 %14 to i32
-  %16 = sext i32 %15 to i64
-  %17 = icmp ne i64 %16, 0
-  br i1 %17, label %18, label %20
-
-18:                                               ; preds = %11
-  call void @__assert_rtn(ptr noundef @__func__.main, ptr noundef @.str, i32 noundef 32, ptr noundef @.str.2) #4
-  unreachable
-
-19:                                               ; No predecessors!
-  br label %21
-
-20:                                               ; preds = %11
-  br label %21
-
-21:                                               ; preds = %20, %19
   ret i32 0
 }
 
@@ -605,10 +562,10 @@ attributes #6 = { nounwind }
 !5 = !{!"Homebrew clang version 19.1.7"}
 !6 = distinct !{!6, !7}
 !7 = !{!"llvm.loop.mustprogress"}
-!8 = !{i64 1182519, i64 1182548}
-!9 = !{i64 1182026, i64 1182055}
+!8 = !{i64 1182437, i64 1182466}
+!9 = !{i64 1181944, i64 1181973}
 !10 = distinct !{!10, !7}
-!11 = !{i64 1222490, i64 1222505, i64 1222520, i64 1222552, i64 1222591, i64 1222631, i64 1222658, i64 1222677}
-!12 = !{i64 1218650, i64 1218672, i64 1218687, i64 1218719, i64 1218758, i64 1218798, i64 1218825, i64 1218844}
+!11 = !{i64 1222408, i64 1222423, i64 1222438, i64 1222470, i64 1222509, i64 1222549, i64 1222576, i64 1222595}
+!12 = !{i64 1218568, i64 1218590, i64 1218605, i64 1218637, i64 1218676, i64 1218716, i64 1218743, i64 1218762}
 !13 = distinct !{!13, !7}
 !14 = distinct !{!14, !7}
