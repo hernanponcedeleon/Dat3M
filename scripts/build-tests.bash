@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 
-dir_dat3m=${dir_dat3m:="$(realpath "$(dirname "$0")/..")"}
-dir_ck=${dir_ck:="$(realpath "$dir_dat3m/../ck")"}
-dir_vsync=${dir_vsync:="$(realpath "$dir_dat3m/../libvsync")"}
+build-all() {
+  require clang || error "No clang installed."
+  build-vsync
+  build-ck
+}
 
 build-ck() {
   for arch in armv7 aarch64 ppc64 riscv64
@@ -19,7 +21,7 @@ build-vsync() {
 # Cross-compiles benchmarks/ck.
 build-ck-for-arch() {
   arch="$1"
-  archdir="$arch"
+  dir_arch="$arch"
   cflags="--sysroot=. -Iinclude/libc -I$dir_ck/include -iquote$dir_ck/src"
   case "$arch" in
     armv7)
@@ -29,7 +31,7 @@ build-ck-for-arch() {
     aarch64)
     cflags="$cflags -target aarch64-linux-gnu -I/usr/aarch64-linux-gnu/include"
     names="anderson caslock clhlock declock ebr faslock mcslock spsc_queue stack_empty ticketlock"
-    archdir="armv8"
+    dir_arch="armv8"
     ;;
     ppc64)
     cflags="$cflags -target powerpc64le-linux-gnu -I/usr/powerpc64le-linux-gnu/include"
@@ -38,21 +40,21 @@ build-ck-for-arch() {
     riscv64)
     cflags="$cflags -target riscv64-linux-gnu -I/usr/riscv64-linux-gnu/include"
     names="spsc_queue"
-    archdir="riscv"
+    dir_arch="riscv"
     ;;
     *)
     echo "Unknown arch '$arch'." && exit 3
   esac
-  targetdir="dartagnan/src/test/resources/asm/$archdir/ck"
-  sourcedir="benchmarks/ck"
+  dir_target="dartagnan/src/test/resources/asm/$dir_arch/ck"
+  dir_source="benchmarks/ck"
   for name in $names
-  do ll-from-c "$targetdir/$name.ll" "$sourcedir/$name.c" "$cflags"
+  do ll-from-c "$dir_target/$name.ll" "$dir_source/$name.c" "$cflags"
   done
 }
 
 build-vsync-for-arch() {
   arch="$1"
-  archdir="$arch"
+  dir_arch="$arch"
   cflags="--sysroot=. -I$dir_vsync/include -I$dir_vsync/test/include -I$dir_vsync/vatomic/include"
   cflags="$cflags -DVSYNC_DISABLE_POLITE_AWAIT"
   cflags="$cflags -DVSYNC_VERIFICATION_DAT3M -D_GNU_SOURCE"
@@ -87,63 +89,117 @@ EOF
     ;;
     aarch64)
     cflags="$cflags -target aarch64-linux-gnu -I/usr/aarch64-linux-gnu/include -DVATOMIC_DISABLE_ARM64_LSE"
-    archdir="armv8"
+    dir_arch="armv8"
     ;;
     *)
     echo "Unknown arch '$arch'." && exit 3
   esac
-  sourcedir="$dir_vsync"
-  targetdir="dartagnan/src/test/resources/asm/$archdir/libvsync"
+  dir_source="$dir_vsync"
+  dir_target="dartagnan/src/test/resources/asm/$dir_arch/libvsync"
   for name in $names
-  do ll-from-c "$targetdir/$(basename "$name").ll" "$sourcedir/$name.c" "$cflags"
+  do ll-from-c "$dir_target/$(basename "$name").ll" "$dir_source/$name.c" "$cflags"
   done
 }
 
 ll-from-c() {
-  hash="$(sha512sum "$1")"
-  #echo clang -S -emit-llvm -g -gcolumn-info -Iinclude $CFLAGS $3 -o "$1" "$2"
-  if clang -S -emit-llvm -Iinclude $CFLAGS $3 -o "$1" "$2"
-  then
-    is-verbose && [ "$hash" != "$(sha512sum "$1")" ] && echo "Updated $1."
-    return 0
-  fi
-  exit 1
+  log=$(clang -S -emit-llvm -Iinclude $CFLAGS $3 -o "$ll_from_c_tmp" "$2" 2>&1) || error "$log"
+  cmp -s "$ll_from_c_tmp" "$1" && return 0
+  mv "$ll_from_c_tmp" "$1"
+  is-verbose && echo "Updated $1."
+}
+
+# ======== Git ========
+
+git-clone-all() {
+  require git || error "No git installed."
+  git-clone dir_ck https://github.com/concurrencykit/ck.git 0.7.2 "Concurrency kit"
+  git-clone dir_vsync https://github.com/open-s4c/libvsync.git v4.3.0 "Libvsync"
 }
 
 git-clone() {
-  if ! which git >/dev/null
-  then echo "No git installed. Skipping." && return
+  dir=${!1}
+  # Check whether the project is present.
+  url=$([ -d "$dir" ] && git -C "$dir" remote get-url origin)
+  if [ -d "$dir" ] && [ "$url" != "$2" ]
+  then echo "Repository: $dir"\n"origin: $url"\n"expected origin: $2"
+    consent "Continue anyway?" || exit
   fi
-  if ! [ -d "$1" ] && ! [ "$(git -C "$1" remote get-url origin)" = "$2" ]
+  # Clone project if not present.
+  if ! [ -d "$dir" ]
   then
-    echo "Install dependency $2 into '$1'."
-    git clone "$2" "$1" --depth 1 --single-branch --branch "$3"
+    echo "No $4 detected at $dir. You may change the directory with '$1=<...> $0 ...'."
+    consent "Download $2?" || exit
+    git clone "$2" "$dir" --depth 1 --single-branch --branch "$3"
+    [ -x "$dir/configure" ] && "$dir/configure"
   fi
+  # Print checked-out version.
   is-verbose && echo "$4 $( \
-    git -C "$1" describe --tags --exact-match HEAD 2>/dev/null \
-    || git -C "$1" rev-parse --short HEAD)"
+    git -C "$dir" describe --tags --exact-match HEAD 2>/dev/null \
+    || git -C "$dir" rev-parse --short HEAD)"
+}
+
+# ======== Docker ========
+
+docker-run() {
+  image=dat3m-build-tests
+  # Install an image with the capacity to cross-compile.
+  docker build -t "$image" "$dir_dat3m" -f "$dir_dat3m/scripts/build-tests.dockerfile"
+  # Run this script inside the container.
+  # Recursion should stop there, as docker is not installed there.
+  # The container mounts all dependencies.
+  docker run --rm \
+    --mount type=bind,source="$dir_dat3m",target=/opt/dat3m \
+    --mount type=bind,readonly,source="$dir_ck",target=/opt/ck \
+    --mount type=bind,readonly,source="$dir_vsync",target=/opt/libvsync \
+    "$image" /opt/dat3m/scripts/build-tests.bash
+}
+
+# ======== General utilities ========
+
+consent() {
+  while true
+  do
+    read -n 1 -p "$* [Y/n]: " yn
+    case $yn in
+      [Yy]*) echo && return 0 ;;
+      [Nn]*) echo && return 1 ;;
+    esac
+  done
+}
+
+locate-directories() {
+  cd "$(dirname "$0")/.."
+  dir_dat3m=${dir_dat3m:="$(pwd)"}
+  cd ..
+  dir_ck=${dir_ck:="$(pwd)/ck"}
+  dir_vsync=${dir_vsync:="$(pwd)/libvsync"}
+}
+
+require() {
+  command -v "$1" >/dev/null
+}
+
+error() {
+  printf "%s\n" "$*"
+  exit 1
 }
 
 is-verbose() {
   return 0
 }
 
-docker-run() {
-  docker build -t dat3m-build-tests "$dir_dat3m" -f "$dir_dat3m/scripts/build-tests.dockerfile"
-  docker run --rm -it \
-    --mount type=bind,source="$dir_dat3m",target=/opt/dat3m \
-    --mount type=bind,readonly,source="$dir_ck",target=/opt/ck \
-    --mount type=bind,readonly,source="$dir_vsync",target=/opt/libvsync \
-    dat3m-build-tests /opt/dat3m/scripts/build-tests.bash
+locate-directories
+# Temporary file to store compilation results.
+ll_from_c_tmp="$dir_dat3m/scripts/build-tests.bash.tmp"
+cleanup() {
+  [ -n "$ll_from_c_tmp" ] && rm -f "$ll_from_c_tmp"
 }
-
-git-clone "$dir_ck" https://github.com/concurrencykit/ck.git 0.7.2 "Concurrency kit"
-git-clone "$dir_vsync" https://github.com/open-s4c/libvsync.git v3.6.0 "Libvsync"
+trap cleanup EXIT
+trap "exit 130" INT
+trap "exit 143" TERM
+git-clone-all
 cd "$dir_dat3m"
-if which docker >/dev/null
-then
-  docker-run
-else
-  build-vsync
-  build-ck
+if require docker
+then docker-run
+else build-all
 fi
