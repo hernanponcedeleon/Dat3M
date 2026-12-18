@@ -4,11 +4,11 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.functions.FunctionCall;
 import com.dat3m.dartagnan.program.event.functions.ValueFunctionCall;
 import org.sosy_lab.common.configuration.Configuration;
@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import static com.dat3m.dartagnan.frontend.c.linux.Linux.*;
 
 @Options
 public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
@@ -92,7 +94,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final Type bytes = toLKMMAccessSize(p1);
                 final String mo = toLKMMMemoryOrder(p2);
                 final Register dummy = call.getFunction().newUniqueRegister("__lkmm_temp", bytes);
-                result.add(EventFactory.Linux.newLoad(dummy, p0, mo));
+                result.add(Linux.newLoad(dummy, p0, mo));
                 result.add(EventFactory.newLocal(reg, expressions.makeCast(dummy, reg.getType())));
             }
             case "__LKMM_store" -> {
@@ -100,7 +102,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final Type bytes = toLKMMAccessSize(p1);
                 final String mo = toLKMMMemoryOrder(p3);
                 final Expression value = expressions.makeCast(p2, bytes);
-                result.add(EventFactory.Linux.newStore(p0, value, mo));
+                result.add(Linux.newStore(p0, value, mo));
             }
             case "__LKMM_xchg" -> {
                 checkArguments(4, call);
@@ -108,7 +110,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final String mo = toLKMMMemoryOrder(p3);
                 final Register dummy = call.getFunction().newUniqueRegister("__lkmm_temp", bytes);
                 final Expression value = expressions.makeCast(p2, bytes);
-                result.add(EventFactory.Linux.newRMWExchange(p0, dummy, value, mo));
+                result.add(Linux.newRMWExchange(p0, dummy, value, mo));
                 result.add(EventFactory.newLocal(reg, expressions.makeCast(dummy, reg.getType())));
             }
             case "__LKMM_cmpxchg" -> {
@@ -118,7 +120,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final Register dummy = call.getFunction().newUniqueRegister("__lkmm_temp", bytes);
                 final Expression expectation = expressions.makeCast(p2, bytes);
                 final Expression value = expressions.makeCast(p3, bytes);
-                result.add(EventFactory.Linux.newRMWCompareExchange(p0, dummy, expectation, value, mo));
+                result.add(Linux.newRMWCompareExchange(p0, dummy, expectation, value, mo));
                 result.add(EventFactory.newLocal(reg, expressions.makeCast(dummy, reg.getType())));
             }
             case "__LKMM_atomic_fetch_op" -> {
@@ -128,7 +130,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final IntBinaryOp op = toLKMMOperation(p4);
                 final Register dummy = call.getFunction().newUniqueRegister("__lkmm_temp", bytes);
                 final Expression value = expressions.makeCast(p2, bytes);
-                result.add(EventFactory.Linux.newRMWFetchOp(p0, dummy, value, op, mo));
+                result.add(Linux.newRMWFetchOp(p0, dummy, value, op, mo));
                 result.add(EventFactory.newLocal(reg, expressions.makeCast(dummy, reg.getType())));
             }
             case "__LKMM_atomic_op_return" -> {
@@ -138,7 +140,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final IntBinaryOp op = toLKMMOperation(p4);
                 final Register dummy = call.getFunction().newUniqueRegister("__lkmm_temp", bytes);
                 final Expression value = expressions.makeCast(p2, bytes);
-                result.add(EventFactory.Linux.newRMWOpReturn(p0, dummy, value, op, mo));
+                result.add(Linux.newRMWOpReturn(p0, dummy, value, op, mo));
                 result.add(EventFactory.newLocal(reg, expressions.makeCast(dummy, reg.getType())));
             }
             case "__LKMM_atomic_op" -> {
@@ -146,20 +148,20 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
                 final Type bytes = toLKMMAccessSize(p1);
                 final IntBinaryOp op = toLKMMOperation(p3);
                 final Expression value = expressions.makeCast(p2, bytes);
-                result.add(EventFactory.Linux.newRMWOp(p0, value, op));
+                result.add(Linux.newRMWOp(p0, value, op));
             }
             case "__LKMM_fence" -> {
                 checkArguments(1, call);
                 final String mo = toLKMMMemoryOrder(p0);
-                result.add(EventFactory.Linux.newBarrier(mo));
+                result.add(Linux.newBarrier(mo));
             }
             case "__LKMM_SPIN_LOCK" -> {
                 checkArguments(1, call);
-                result.add(EventFactory.Linux.newLock(p0));
+                result.add(Linux.newLock(p0));
             }
             case "__LKMM_SPIN_UNLOCK" -> {
                 checkArguments(1, call);
-                result.add(EventFactory.Linux.newUnlock(p0));
+                result.add(Linux.newUnlock(p0));
             }
             default -> {
                 assert false;
@@ -179,7 +181,7 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
         if (!(argument instanceof IntLiteral literal)) {
             throw new UnsupportedOperationException("Variable LKMM memory order \"" + argument + "\"");
         }
-        return Tag.Linux.intToMo(literal.getValueAsInt());
+        return intToMo(literal.getValueAsInt());
     }
 
     private IntBinaryOp toLKMMOperation(Expression argument) {
@@ -187,6 +189,27 @@ public class LKMMLibrary extends AbstractLibrary<LKMMLibrary> {
             throw new UnsupportedOperationException("Variable LKMM operation \"" + argument + "\"");
         }
         return IntBinaryOp.intToOp(literal.getValueAsInt());
+    }
+
+    // NOTE: The order below needs to be in sync with /include/lkmm.h
+    public static String intToMo(int i) {
+        return switch (i) {
+            case 0 -> MO_ONCE;
+            case 1 -> MO_ACQUIRE;
+            case 2 -> MO_RELEASE;
+            case 3 -> MO_MB;
+            case 4 -> MO_WMB;
+            case 5 -> MO_RMB;
+            case 6 -> RCU_LOCK;
+            case 7 -> RCU_UNLOCK;
+            case 8 -> RCU_SYNC;
+            case 9 -> BEFORE_ATOMIC;
+            case 10 -> AFTER_ATOMIC;
+            case 11 -> AFTER_SPINLOCK;
+            case 12 -> BARRIER;
+            case 13 -> AFTER_UNLOCK_LOCK;
+            default -> throw new UnsupportedOperationException("The memory order is not recognized");
+        };
     }
 
 

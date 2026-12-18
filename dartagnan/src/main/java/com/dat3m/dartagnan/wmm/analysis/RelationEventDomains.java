@@ -1,5 +1,6 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.analysis.EventDomainRepository;
 import com.dat3m.dartagnan.program.analysis.EventDomainRepository.DomainBound;
 import com.dat3m.dartagnan.program.event.Event;

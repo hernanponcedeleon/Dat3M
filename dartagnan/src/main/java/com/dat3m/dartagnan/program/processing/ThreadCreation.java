@@ -513,7 +513,7 @@ public class ThreadCreation implements ProgramProcessor {
             // Initialize allocated object with regular stores.
             final List<Event> initialization = new ArrayList<>();
             for (Integer initOffset : memoryObject.getInitializedFields()) {
-                initialization.add(newPlainStore(thread,
+                initialization.addAll(newPlainStore(thread,
                         expressions.makeAdd(reg, expressions.makeValue(initOffset, archType)),
                         memoryObject.getInitialValue(initOffset)
                 ));
@@ -574,7 +574,7 @@ public class ThreadCreation implements ProgramProcessor {
             // the proper size (without any initialized field, they would be empty objects).
             data.setInitialValue(0, nil);
             storage.add(new Storage(id, data, destructor));
-            create.replaceBy(List.of(
+            create.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_create"),
                     newPlainStore(create.getThread(), destructor, create.getDestructor()),
                     newLocal(create.getResultRegister(), expressions.makeValue(id, t)),
@@ -594,7 +594,7 @@ public class ThreadCreation implements ProgramProcessor {
             // Set the destructor to null.
             final Register destructor = delete.getThread().newUniqueRegister("__thread_local_delete_destructor", type);
             final Label end = newLabel("__thread_local_delete_end");
-            delete.replaceBy(List.of(
+            delete.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_delete"),
                     newLocal(destructor, match.compute(Storage::destructor, delete.getKey())),
                     newIfJump(expressions.makeEQ(destructor, nil), end, end),
@@ -606,7 +606,7 @@ public class ThreadCreation implements ProgramProcessor {
         for (DynamicThreadLocalGet get : program.getThreadEvents(DynamicThreadLocalGet.class)) {
             final Register data = get.getThread().newUniqueRegister("__thread_local_get_key", type);
             final Label end = newLabel("__thread_local_get_end");
-            get.replaceBy(List.of(
+            get.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_get"),
                     newLocal(data, match.compute(Storage::data, get.getKey())),
                     // pthread_getspecific returns NULL for invalid keys.
@@ -620,7 +620,7 @@ public class ThreadCreation implements ProgramProcessor {
         for (DynamicThreadLocalSet set : program.getThreadEvents(DynamicThreadLocalSet.class)) {
             final Register data = set.getThread().newUniqueRegister("__thread_local_set_key", type);
             final Label end = newLabel("__thread_local_set_end");
-            set.replaceBy(List.of(
+            set.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_set"),
                     newLocal(data, match.compute(Storage::data, set.getKey())),
                     // Signals success, unless the key is invalid.
@@ -641,7 +641,7 @@ public class ThreadCreation implements ProgramProcessor {
             int index = 0;
             for (Storage s : storage) {
                 final Label end = newLabel("__thread_exit_destructor_%d".formatted(++index));
-                exit.addAll(List.of(
+                exit.addAll(eventSequence(
                         newPlainLoad(destructor, s.destructor),
                         newIfJump(expressions.makeEQ(destructor, nil), end, end),
                         newPlainLoad(value, s.data),
@@ -666,13 +666,13 @@ public class ThreadCreation implements ProgramProcessor {
         return context.getProgram().getTargetLowering();
     }
 
-    private Event newPlainLoad(Register resultRegister, Expression address) {
+    private List<Event> newPlainLoad(Register resultRegister, Expression address) {
         final Function context = resultRegister.getFunction();
-        return lowering(context).newPlainLoad(context, resultRegister, address);
+        return lowering(context).newLoad(context, resultRegister, address, Order.PLAIN);
     }
 
-    private Event newPlainStore(Function context, Expression address, Expression value) {
-        return lowering(context).newPlainStore(context, address, value);
+    private List<Event> newPlainStore(Function context, Expression address, Expression value) {
+        return lowering(context).newStore(context, address, value, Order.PLAIN);
     }
 
     private List<Event> newReleaseStore(Function context, Expression address, Expression storeValue) {

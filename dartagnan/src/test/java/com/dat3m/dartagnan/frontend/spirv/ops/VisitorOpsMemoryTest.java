@@ -7,6 +7,7 @@ import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.aggregates.ConstructExpr;
 import com.dat3m.dartagnan.expression.misc.GEPExpr;
 import com.dat3m.dartagnan.expression.type.*;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockProgramBuilder;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockSpirvParser;
 import com.dat3m.dartagnan.parsers.SpirvParser;
@@ -48,7 +49,7 @@ public class VisitorOpsMemoryTest {
         assertNotNull(load);
         assertEquals(pointer, load.getAddress());
         assertEquals(iType, load.getAccessType());
-        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.Spirv.SC_UNIFORM), load.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Spirv.SC_UNIFORM), load.getTags());
 
         Register register = load.getResultRegister();
         assertEquals("%result", register.getName());
@@ -72,9 +73,9 @@ public class VisitorOpsMemoryTest {
         assertNotNull(load);
         assertEquals(pointer, load.getAddress());
         assertEquals(iType, load.getAccessType());
-        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Tag.Spirv.WORKGROUP,
-                Tag.Spirv.MEM_VISIBLE, Tag.Spirv.MEM_NON_PRIVATE,
-                Tag.Spirv.SC_WORKGROUP), load.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.READ, Spirv.WORKGROUP,
+                Spirv.MEM_VISIBLE, Spirv.MEM_NON_PRIVATE,
+                Spirv.SC_WORKGROUP), load.getTags());
 
         Register register = load.getResultRegister();
         assertEquals("%result", register.getName());
@@ -97,7 +98,7 @@ public class VisitorOpsMemoryTest {
         } catch (ParsingException e) {
             // then
             assertEquals(String.format("OpLoad cannot contain tag '%s'",
-                    Tag.Spirv.MEM_AVAILABLE), e.getMessage());
+                    Spirv.MEM_AVAILABLE), e.getMessage());
         }
     }
 
@@ -140,7 +141,7 @@ public class VisitorOpsMemoryTest {
         assertEquals(pointer, store.getAddress());
         assertEquals(iType, store.getAccessType());
         assertEquals(value, store.getMemValue());
-        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.Spirv.SC_UNIFORM), store.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Spirv.SC_UNIFORM), store.getTags());
     }
 
     @Test
@@ -162,9 +163,9 @@ public class VisitorOpsMemoryTest {
         assertEquals(pointer, store.getAddress());
         assertEquals(iType, store.getAccessType());
         assertEquals(value, store.getMemValue());
-        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Tag.Spirv.WORKGROUP,
-                Tag.Spirv.MEM_AVAILABLE, Tag.Spirv.MEM_NON_PRIVATE,
-                Tag.Spirv.SC_WORKGROUP), store.getTags());
+        assertEquals(Set.of(Tag.VISIBLE, Tag.MEMORY, Tag.WRITE, Spirv.WORKGROUP,
+                Spirv.MEM_AVAILABLE, Spirv.MEM_NON_PRIVATE,
+                Spirv.SC_WORKGROUP), store.getTags());
     }
 
     @Test
@@ -184,7 +185,7 @@ public class VisitorOpsMemoryTest {
         } catch (ParsingException e) {
             // then
             assertEquals(String.format("OpStore cannot contain tag '%s'",
-                    Tag.Spirv.MEM_VISIBLE), e.getMessage());
+                    Spirv.MEM_VISIBLE), e.getMessage());
         }
     }
 

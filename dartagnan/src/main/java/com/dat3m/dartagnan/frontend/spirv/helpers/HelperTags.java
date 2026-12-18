@@ -3,12 +3,12 @@ package com.dat3m.dartagnan.frontend.spirv.helpers;
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
-import com.dat3m.dartagnan.program.event.Tag;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.google.common.collect.Sets;
 
 import java.util.*;
 
-import static com.dat3m.dartagnan.program.event.Tag.Spirv.*;
+import static com.dat3m.dartagnan.frontend.spirv.Spirv.*;
 
 public class HelperTags {
     private static final List<String> scopes = mkScopesList();
@@ -46,7 +46,7 @@ public class HelperTags {
             throwDuplicatesException(operands);
         }
         int i = 0;
-        for (String tag : List.of(Tag.Spirv.MEM_AVAILABLE, Tag.Spirv.MEM_VISIBLE)) {
+        for (String tag : List.of(Spirv.MEM_AVAILABLE, Spirv.MEM_VISIBLE)) {
             if (tagSet.contains(tag)) {
                 if (paramIds.size() <= i) {
                     throwIllegalParametersException(operands);
@@ -59,7 +59,7 @@ public class HelperTags {
         if (i != paramsValues.size()) {
             throwIllegalParametersException(operands);
         }
-        if (!tagSet.contains(MEM_NON_PRIVATE) && (tagSet.contains(Tag.Spirv.MEM_AVAILABLE) || tagSet.contains(MEM_VISIBLE))) {
+        if (!tagSet.contains(MEM_NON_PRIVATE) && (tagSet.contains(Spirv.MEM_AVAILABLE) || tagSet.contains(MEM_VISIBLE))) {
             throw new ParsingException("Missing NonPrivatePointer bit in memory operands '%s'",
                     String.join("|", operands));
         }
@@ -89,11 +89,11 @@ public class HelperTags {
                     }
                     isAligned = true;
                 }
-                case "Volatile" -> tagList.add(Tag.Spirv.MEM_VOLATILE);
-                case "Nontemporal" -> tagList.add(Tag.Spirv.MEM_NONTEMPORAL);
-                case "MakePointerAvailable", "MakePointerAvailableKHR" -> tagList.add(Tag.Spirv.MEM_AVAILABLE);
-                case "MakePointerVisible", "MakePointerVisibleKHR" -> tagList.add(Tag.Spirv.MEM_VISIBLE);
-                case "NonPrivatePointer", "NonPrivatePointerKHR" -> tagList.add(Tag.Spirv.MEM_NON_PRIVATE);
+                case "Volatile" -> tagList.add(Spirv.MEM_VOLATILE);
+                case "Nontemporal" -> tagList.add(Spirv.MEM_NONTEMPORAL);
+                case "MakePointerAvailable", "MakePointerAvailableKHR" -> tagList.add(Spirv.MEM_AVAILABLE);
+                case "MakePointerVisible", "MakePointerVisibleKHR" -> tagList.add(Spirv.MEM_VISIBLE);
+                case "NonPrivatePointer", "NonPrivatePointerKHR" -> tagList.add(Spirv.MEM_NON_PRIVATE);
                 case "AliasScopeINTELMask", "NoAliasINTELMask" ->
                         throw new ParsingException("Unsupported memory operand '%s'", tag);
                 default -> throw new ParsingException("Unexpected memory operand '%s'", tag);

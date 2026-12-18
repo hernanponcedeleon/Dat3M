@@ -1,6 +1,8 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.Register.UsageType;
@@ -1094,8 +1096,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                             must.add(e1, e2);
                         }
                     } else {
-                        String scope1 = Tag.getScopeTag(e1, program.getArch());
-                        String scope2 = Tag.getScopeTag(e2, program.getArch());
+                        String scope1 = ScopeHierarchy.getScopeTag(e1, program.getArch());
+                        String scope2 = ScopeHierarchy.getScopeTag(e2, program.getArch());
                         if (!scope1.isEmpty() && !scope2.isEmpty() && thread1.getScopeHierarchy().canSyncAtScope(thread2.getScopeHierarchy(), scope1)
                                 && thread2.getScopeHierarchy().canSyncAtScope(thread1.getScopeHierarchy(), scope2)) {
                             must.add(e1, e2);
@@ -1155,7 +1157,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         public MutableKnowledge visitSyncFence(SyncFence syncFence) {
             final IndexedEventGraph may = newGraphForDefinition(syncFence);
             final IndexedEventGraph must = newGraphWithDomain(may);
-            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             for (Event e1 : fenceEventsSC) {
                 final Set<Event> e1Mutex = execExcluding(e1);
                 for (Event e2 : fenceEventsSC) {

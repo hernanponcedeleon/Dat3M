@@ -4,13 +4,13 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockProgramBuilder;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockSpirvParser;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.lang.spirv.*;
+import com.dat3m.dartagnan.frontend.spirv.event.*;
 import org.junit.Test;
 
 import java.util.Set;
 
 import static com.dat3m.dartagnan.program.event.Tag.*;
-import static com.dat3m.dartagnan.program.event.Tag.Spirv.*;
+import static com.dat3m.dartagnan.frontend.spirv.Spirv.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 

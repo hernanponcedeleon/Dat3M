@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.configuration.Arch;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.ScopeHierarchy;
@@ -10,7 +11,6 @@ import com.dat3m.dartagnan.program.analysis.ReachingDefinitionsAnalysis;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.task.Context;
 import com.dat3m.dartagnan.task.Task;
@@ -393,8 +393,8 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                             if (scope != null) {
                                 return e1Scope.canSyncAtScope(e2Scope, scope);
                             }
-                            String scope1 = Tag.getScopeTag(e1, arch);
-                            String scope2 = Tag.getScopeTag(e2, arch);
+                            String scope1 = ScopeHierarchy.getScopeTag(e1, arch);
+                            String scope2 = ScopeHierarchy.getScopeTag(e2, arch);
                             return !scope1.isEmpty() && !scope2.isEmpty()
                                     && e1Scope.canSyncAtScope(e2Scope, scope1)
                                     && e2Scope.canSyncAtScope(e1Scope, scope2);
@@ -422,7 +422,7 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
         public RelationAnalysis.Knowledge visitSyncFence(SyncFence definition) {
             long start = System.currentTimeMillis();
             Map<Event, Set<Event>> data = new HashMap<>();
-            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             events.forEach(e1 -> data.put(e1, events.stream()
                     .filter(e2 -> !exec.areMutuallyExclusive(e1, e2))
                     .collect(ImmutableSet.toImmutableSet())));
