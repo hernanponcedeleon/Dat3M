@@ -2,10 +2,10 @@ package com.dat3m.dartagnan.litmus.compilation;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.configuration.Method;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.litmus.AbstractLitmusTest;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.test.ResourceHelper;
 import com.dat3m.dartagnan.task.verification.VerificationStatus;
 import com.dat3m.dartagnan.task.Task;
@@ -90,9 +90,9 @@ public abstract class AbstractCompilationTest extends AbstractLitmusTest {
 
     private static boolean isRcuOrSrcu(Event e) {
         // The following have features (RCU and SRCU) that hardware models do not support
-        return Stream.of(Tag.Linux.RCU_LOCK, Tag.Linux.RCU_UNLOCK, Tag.Linux.RCU_SYNC,
-                        Tag.Linux.SRCU_LOCK, Tag.Linux.SRCU_UNLOCK, Tag.Linux.SRCU_SYNC,
-                        Tag.Linux.AFTER_SRCU_READ_UNLOCK
+        return Stream.of(Linux.RCU_LOCK, Linux.RCU_UNLOCK, Linux.RCU_SYNC,
+                        Linux.SRCU_LOCK, Linux.SRCU_UNLOCK, Linux.SRCU_SYNC,
+                        Linux.AFTER_SRCU_READ_UNLOCK
                 ).anyMatch(e::hasTag);
     }
 }

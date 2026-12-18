@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.frontend.spirv.ops;
 
 import com.dat3m.dartagnan.exception.ParsingException;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.parsers.SpirvParser;
 import com.dat3m.dartagnan.frontend.spirv.helpers.HelperTags;
 import com.dat3m.dartagnan.frontend.spirv.builders.ProgramBuilder;
@@ -22,14 +23,14 @@ public class VisitorOpsBarrier extends VisitorOps<Event> {
     @Override
     public Event visitOpControlBarrier(SpirvParser.OpControlBarrierContext ctx) {
         String execScope = getScopeTag(ctx.execution().getText());
-        if (!Tag.Spirv.WORKGROUP.equals(execScope) && !Tag.Spirv.SUBGROUP.equals(execScope)) {
+        if (!Spirv.WORKGROUP.equals(execScope) && !Spirv.SUBGROUP.equals(execScope)) {
             throw new ParsingException("Unsupported execution scope '%s'", execScope);
         }
         Event barrier = EventFactory.newControlBarrier("cbar", Integer.toString(nextBarrierId++), execScope);
-        barrier.addTags(Tag.Spirv.CONTROL);
+        barrier.addTags(Spirv.CONTROL);
         barrier.addTags(getScopeTag(ctx.memory().getText()));
         Set<String> tags = getMemorySemanticsTags(ctx.semantics().getText());
-        if (Set.of(Tag.Spirv.RELAXED).equals(tags)) {
+        if (Set.of(Spirv.RELAXED).equals(tags)) {
             barrier.removeTags(Tag.FENCE);
         } else {
             barrier.addTags(tags);
@@ -40,7 +41,7 @@ public class VisitorOpsBarrier extends VisitorOps<Event> {
     @Override
     public Event visitOpMemoryBarrier(SpirvParser.OpMemoryBarrierContext ctx) {
         Set<String> tags = getMemorySemanticsTags(ctx.semantics().getText());
-        if (!Set.of(Tag.Spirv.RELAXED).equals(tags)) {
+        if (!Set.of(Spirv.RELAXED).equals(tags)) {
             Event fence = EventFactory.newFence(Tag.FENCE);
             fence.addTags(getScopeTag(ctx.memory().getText()));
             fence.addTags(tags);

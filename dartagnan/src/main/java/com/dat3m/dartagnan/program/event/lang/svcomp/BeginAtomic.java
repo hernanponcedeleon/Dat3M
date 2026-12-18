@@ -1,5 +1,6 @@
 package com.dat3m.dartagnan.program.event.lang.svcomp;
 
+import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.program.event.AbstractEvent;
 import com.dat3m.dartagnan.program.event.EventVisitor;
 import com.dat3m.dartagnan.program.event.Tag;
@@ -7,7 +8,7 @@ import com.dat3m.dartagnan.program.event.Tag;
 public class BeginAtomic extends AbstractEvent {
 
     public BeginAtomic() {
-        addTags(Tag.RMW, Tag.C11.ATOMIC);
+        addTags(Tag.RMW, C.ATOMIC);
     }
 
     protected BeginAtomic(BeginAtomic other) {

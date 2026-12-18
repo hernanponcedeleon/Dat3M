@@ -1,17 +1,17 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomCAS;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomExch;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXAtomOp;
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXRedOp;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomCAS;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomExch;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXAtomOp;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXRedOp;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.RMWStore;
 
-import com.dat3m.dartagnan.program.event.arch.ptx.PTXEventVisitor;
+import com.dat3m.dartagnan.frontend.arch.ptx.event.PTXEventVisitor;
 
 import java.util.List;
 
@@ -26,8 +26,8 @@ public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List
         Expression address = e.getAddress();
         Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
         Expression value = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
-        Load load = newRMWLoadWithMo(dummy, address, Tag.PTX.loadMO(mo));
-        RMWStore store = newRMWStoreWithMo(load, address, value, Tag.PTX.storeMO(mo));
+        Load load = newRMWLoadWithMo(dummy, address, PTX.loadMO(mo));
+        RMWStore store = newRMWStoreWithMo(load, address, value, PTX.storeMO(mo));
         propagateTags(e, load);
         propagateTags(e, store);
         return eventSequence(
@@ -52,8 +52,8 @@ public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List
         Expression newValue = e.getStoreValue();
         Expression storeValue = expressions.makeITE(expressions.makeEQ(resultRegister, expected),
                 newValue, resultRegister);
-        Load load = newRMWLoadWithMo(resultRegister, address, Tag.PTX.loadMO(mo));
-        RMWStore store = newRMWStoreWithMo(load, address, storeValue, Tag.PTX.storeMO(mo));
+        Load load = newRMWLoadWithMo(resultRegister, address, PTX.loadMO(mo));
+        RMWStore store = newRMWStoreWithMo(load, address, storeValue, PTX.storeMO(mo));
         propagateTags(e, load);
         propagateTags(e, store);
         return eventSequence(
@@ -69,8 +69,8 @@ public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List
         String mo = e.getMo();
         Expression address = e.getAddress();
         Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
-        Load load = newRMWLoadWithMo(dummy, address, Tag.PTX.loadMO(mo));
-        RMWStore store = newRMWStoreWithMo(load, address, e.getValue(), Tag.PTX.storeMO(mo));
+        Load load = newRMWLoadWithMo(dummy, address, PTX.loadMO(mo));
+        RMWStore store = newRMWStoreWithMo(load, address, e.getValue(), PTX.storeMO(mo));
         propagateTags(e, load);
         propagateTags(e, store);
         return eventSequence(
@@ -85,8 +85,8 @@ public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List
         Expression address = e.getAddress();
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
         Expression value = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
-        Load load = newRMWLoadWithMo(dummy, address, Tag.PTX.loadMO(e.getMo()));
-        RMWStore store = newRMWStoreWithMo(load, address, value, Tag.PTX.storeMO(e.getMo()));
+        Load load = newRMWLoadWithMo(dummy, address, PTX.loadMO(e.getMo()));
+        RMWStore store = newRMWStoreWithMo(load, address, value, PTX.storeMO(e.getMo()));
         propagateTags(e, load);
         propagateTags(e, store);
         return eventSequence(
@@ -96,7 +96,7 @@ public class VisitorPTX extends Compiler.Visitor implements PTXEventVisitor<List
     }
 
     private void propagateTags(Event source, Event target) {
-        for (String tag : List.of(Tag.PTX.CTA, Tag.PTX.GPU, Tag.PTX.SYS, Tag.PTX.GEN, Tag.PTX.TEX, Tag.PTX.SUR, Tag.PTX.CON)) {
+        for (String tag : List.of(PTX.CTA, PTX.GPU, PTX.SYS, PTX.GEN, PTX.TEX, PTX.SUR, PTX.CON)) {
             if (source.hasTag(tag)) {
                 target.addTags(tag);
             }

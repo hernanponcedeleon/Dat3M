@@ -7,12 +7,12 @@ import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.ArrayType;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.ScopedPointerType;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.parsers.SpirvParser;
 import com.dat3m.dartagnan.frontend.spirv.builders.ProgramBuilder;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 
 import java.util.Set;
 
@@ -100,7 +100,7 @@ public class VisitorOpsConversion extends VisitorOps<Event> {
             throw new ParsingException("Illegal OpPointerCastToGeneric for '%s', " +
                     "result and original pointers point to different types", id);
         }
-        if (!newType.getScopeId().equals(Tag.Spirv.SC_GENERIC)) {
+        if (!newType.getScopeId().equals(Spirv.SC_GENERIC)) {
             throw new ParsingException("Illegal OpPointerCastToGeneric for '%s', " +
                     "attempt to cast into a non-generic pointer", id);
         }

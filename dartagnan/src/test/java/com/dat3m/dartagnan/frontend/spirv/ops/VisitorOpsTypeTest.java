@@ -6,11 +6,11 @@ import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.type.ArrayType;
 import com.dat3m.dartagnan.expression.type.ScopedPointerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.frontend.spirv.decorations.Decoration;
 import com.dat3m.dartagnan.frontend.spirv.decorations.DecorationType;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockProgramBuilder;
 import com.dat3m.dartagnan.frontend.spirv.mocks.MockSpirvParser;
-import com.dat3m.dartagnan.program.event.Tag;
 import org.junit.Test;
 
 import java.util.List;
@@ -54,7 +54,7 @@ public class VisitorOpsTypeTest {
         Type typeInteger = types.getIntegerType(16);
         Type typeVector = types.getArrayType(typeInteger, 10);
         Type typeArray = types.getArrayType(typeInteger, 20);
-        Type typePointer = types.getScopedPointerType(Tag.Spirv.SC_INPUT, typeInteger, null);
+        Type typePointer = types.getScopedPointerType(Spirv.SC_INPUT, typeInteger, null);
         Type typeFunction = types.getFunctionType(typeVoid, List.of(typePointer, typeInteger));
         Type typeStruct = types.getAggregateType(List.of(typeInteger, typePointer, typeArray), List.of(0, 2, 10));
 
@@ -217,15 +217,15 @@ public class VisitorOpsTypeTest {
 
         // then
         ScopedPointerType boolPtr = (ScopedPointerType) data.get("%ptr_input_bool");
-        assertEquals(Tag.Spirv.SC_INPUT, boolPtr.getScopeId());
+        assertEquals(Spirv.SC_INPUT, boolPtr.getScopeId());
         assertEquals(builder.getType("%bool"), boolPtr.getPointedType());
 
         ScopedPointerType inputIntPtr = (ScopedPointerType) data.get("%ptr_input_int");
-        assertEquals(Tag.Spirv.SC_INPUT, inputIntPtr.getScopeId());
+        assertEquals(Spirv.SC_INPUT, inputIntPtr.getScopeId());
         assertEquals(builder.getType("%int"), inputIntPtr.getPointedType());
 
         ScopedPointerType workgroupIntPtr = (ScopedPointerType) data.get("%ptr_workgroup_int");
-        assertEquals(Tag.Spirv.SC_WORKGROUP, workgroupIntPtr.getScopeId());
+        assertEquals(Spirv.SC_WORKGROUP, workgroupIntPtr.getScopeId());
         assertEquals(builder.getType("%int"), workgroupIntPtr.getPointedType());
     }
 
@@ -263,7 +263,7 @@ public class VisitorOpsTypeTest {
         Type typeBoolean = types.getBooleanType();
         Type typeInteger = types.getIntegerType(16);
         Type typeArray = types.getArrayType(typeInteger, 5);
-        Type typePointer = types.getScopedPointerType(Tag.Spirv.SC_INPUT, typeInteger, null);
+        Type typePointer = types.getScopedPointerType(Spirv.SC_INPUT, typeInteger, null);
 
         assertEquals(data.get("%f1"), types.getFunctionType(typeVoid, List.of()));
         assertEquals(data.get("%f2"), types.getFunctionType(typeBoolean, List.of(typeInteger, typeArray)));
@@ -323,7 +323,7 @@ public class VisitorOpsTypeTest {
         Type typeInteger = types.getIntegerType(32);
         Type typeArray = types.getArrayType(typeInteger, 10);
         Type typeStructFirst = types.getAggregateType(List.of(typeInteger, typeArray), List.of(0, 4));
-        Type typePointer = types.getScopedPointerType(Tag.Spirv.SC_INPUT, typeStructFirst, null);
+        Type typePointer = types.getScopedPointerType(Spirv.SC_INPUT, typeStructFirst, null);
         Type typeStructSecond = types.getAggregateType(List.of(typeBoolean, typePointer), List.of(0, 1));
         Type typeStructThird = types.getAggregateType(List.of(typeBoolean, typePointer), List.of(0, 2));
 

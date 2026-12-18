@@ -1,6 +1,8 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.exception.ParsingException;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.Tag;
@@ -8,7 +10,7 @@ import com.dat3m.dartagnan.program.event.core.ControlBarrier;
 import com.dat3m.dartagnan.program.event.core.GenericVisibleEvent;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.Store;
-import com.dat3m.dartagnan.program.event.lang.spirv.*;
+import com.dat3m.dartagnan.frontend.spirv.event.*;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -33,30 +35,30 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvLoad(SpirvLoad e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         Load load = newLoadWithMo(e.getResultRegister(), e.getAddress(), mo);
-        load.addTags(Tag.Vulkan.ATOM, Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.VISIBLE);
+        load.addTags(Vulkan.ATOM, Vulkan.NON_PRIVATE, Vulkan.VISIBLE);
         return eventSequence(addVulkanTags(e, load));
     }
 
     @Override
     public List<Event> visitSpirvStore(SpirvStore e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
         Store store = newStoreWithMo(e.getAddress(), e.getMemValue(), mo);
-        store.addTags(Tag.Vulkan.ATOM, Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE);
+        store.addTags(Vulkan.ATOM, Vulkan.NON_PRIVATE, Vulkan.AVAILABLE);
         return eventSequence(addVulkanTags(e, store));
     }
 
     @Override
     public List<Event> visitGenericVisibleEvent(GenericVisibleEvent e) {
-        GenericVisibleEvent fence = new GenericVisibleEvent(e.getName(), Tag.FENCE);
+        GenericVisibleEvent fence = EventFactory.newGenericEvent(e.getName(), Tag.FENCE);
         addVulkanTags(e, fence);
         return super.visitGenericVisibleEvent(fence);
     }
 
     @Override
     public List<Event> visitControlBarrier(ControlBarrier e) {
-        String execScope = Tag.Spirv.toVulkanTag(e.getExecScope());
+        String execScope = Spirv.toVulkanTag(e.getExecScope());
         ControlBarrier barrier = EventFactory.newControlBarrier(e.getName(), e.getInstanceId(), execScope);
         addVulkanTags(e, barrier);
         if (!e.hasTag(Tag.FENCE)) {
@@ -67,21 +69,21 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     @Override
     public List<Event> visitSpirvXchg(SpirvXchg e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event rmw = EventFactory.Vulkan.newRMW(e.getAddress(), e.getResultRegister(), e.getValue(), mo, scope);
-        rmw.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
+        Event rmw = Vulkan.newRMW(e.getResultRegister(), e.getAddress(), e.getValue(), mo, scope);
+        rmw.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         addVulkanTags(e, rmw);
         return rmw.accept(this);
     }
 
     @Override
     public List<Event> visitSpirvRMW(SpirvRmw e) {
-        String mo = moToVulkanTag(Tag.Spirv.getMoTag(e.getTags()));
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event rmwOp = EventFactory.Vulkan.newRMWOp(e.getAddress(), e.getResultRegister(), e.getOperand(),
+        String mo = moToVulkanTag(Spirv.getMoTag(e.getTags()));
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
+        Event rmwOp = Vulkan.newRMWOp(e.getResultRegister(), e.getAddress(), e.getOperand(),
                 e.getOperator(), mo, scope);
-        rmwOp.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);
+        rmwOp.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         addVulkanTags(e, rmwOp);
         return rmwOp.accept(this);
     }
@@ -90,28 +92,28 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
     public List<Event> visitSpirvCmpXchg(SpirvCmpXchg e) {
         Set<String> eqTags = new HashSet<>(e.getEqTags());
         Set<String> neqTags = new HashSet<>(e.getTags());
-        String spvMoEq = Tag.Spirv.getMoTag(eqTags);
-        String spvMoNeq = Tag.Spirv.getMoTag(neqTags);
+        String spvMoEq = Spirv.getMoTag(eqTags);
+        String spvMoNeq = Spirv.getMoTag(neqTags);
         eqTags.remove(spvMoEq);
         neqTags.remove(spvMoNeq);
         if (!eqTags.equals(neqTags) ||
-                spvMoNeq.equals(Tag.Spirv.RELAXED) && Set.of(Tag.Spirv.ACQUIRE, Tag.Spirv.ACQ_REL).contains(spvMoEq) ||
-                spvMoNeq.equals(Tag.Spirv.ACQUIRE) && spvMoEq.equals(Tag.Spirv.RELEASE)) {
+                spvMoNeq.equals(Spirv.RELAXED) && Set.of(Spirv.ACQUIRE, Spirv.ACQ_REL).contains(spvMoEq) ||
+                spvMoNeq.equals(Spirv.ACQUIRE) && spvMoEq.equals(Spirv.RELEASE)) {
             throw new UnsupportedOperationException(
                     "Spir-V CmpXchg with unequal tag sets is not supported");
         }
-        String scope = Tag.Spirv.toVulkanTag(Tag.Spirv.getScopeTag(e.getTags()));
-        Event cmpXchg = EventFactory.Vulkan.newVulkanCmpXchg(e.getAddress(), e.getResultRegister(),
+        String scope = Spirv.toVulkanTag(Spirv.getScopeTag(e.getTags()));
+        Event cmpXchg = Vulkan.newCmpXchg(e.getResultRegister(), e.getAddress(),
                 e.getExpectedValue(), e.getStoreValue(), moToVulkanTag(spvMoEq), scope);
         addVulkanTags(e, cmpXchg);
-        cmpXchg.addTags(Tag.Vulkan.NON_PRIVATE, Tag.Vulkan.AVAILABLE, Tag.Vulkan.VISIBLE);
+        cmpXchg.addTags(Vulkan.NON_PRIVATE, Vulkan.AVAILABLE, Vulkan.VISIBLE);
         return cmpXchg.accept(this);
     }
 
     private Event addVulkanTags(Event source, Event target) {
         source.getTags().forEach(tag -> {
-            if (Tag.Spirv.isSpirvTag(tag)) {
-                String vTag = Tag.Spirv.toVulkanTag(tag);
+            if (Spirv.isSpirvTag(tag)) {
+                String vTag = Spirv.toVulkanTag(tag);
                 if (vTag != null) {
                     target.addTags(vTag);
                 }
@@ -125,27 +127,27 @@ public class VisitorSpirvVulkan extends VisitorVulkan implements SpirvEventVisit
 
     private void validateSemanticsTags(Set<String> tags) {
         boolean hasMoTags = !Collections.disjoint(tags,
-                Set.of(Tag.Vulkan.ACQUIRE, Tag.Vulkan.RELEASE, Tag.Vulkan.ACQ_REL));
+                Set.of(Vulkan.ACQUIRE, Vulkan.RELEASE, Vulkan.ACQ_REL));
         boolean hasSemScTags = !Collections.disjoint(tags,
-                Set.of(Tag.Vulkan.SEMSC0, Tag.Vulkan.SEMSC1, Tag.Vulkan.SEMSC2, Tag.Vulkan.SEMSC3));
+                Set.of(Vulkan.SEMSC0, Vulkan.SEMSC1, Vulkan.SEMSC2, Vulkan.SEMSC3));
         if (hasMoTags && !hasSemScTags) {
             throw new ParsingException("Non-relaxed semantics must have storage class semantics tags");
         }
         if (hasSemScTags && !hasMoTags) {
             throw new ParsingException("Storage class semantics requires memory order tags");
         }
-        if (tags.contains(Tag.Vulkan.SEM_AVAILABLE) && !tags.contains(Tag.Vulkan.RELEASE) && !tags.contains(Tag.Vulkan.ACQ_REL)) {
+        if (tags.contains(Vulkan.SEM_AVAILABLE) && !tags.contains(Vulkan.RELEASE) && !tags.contains(Vulkan.ACQ_REL)) {
             throw new ParsingException("Available semantics must have release tag");
         }
-        if (tags.contains(Tag.Vulkan.SEM_VISIBLE) && !tags.contains(Tag.Vulkan.ACQUIRE) && !tags.contains(Tag.Vulkan.ACQ_REL)) {
+        if (tags.contains(Vulkan.SEM_VISIBLE) && !tags.contains(Vulkan.ACQUIRE) && !tags.contains(Vulkan.ACQ_REL)) {
             throw new ParsingException("Visible semantics must have acquire tag");
         }
     }
 
     private static String moToVulkanTag(String moSpv) {
-        if (Tag.Spirv.RELAXED.equals(moSpv)) {
-            return Tag.Vulkan.ATOM;
+        if (Spirv.RELAXED.equals(moSpv)) {
+            return Vulkan.ATOM;
         }
-        return Tag.Spirv.toVulkanTag(moSpv);
+        return Spirv.toVulkanTag(moSpv);
     }
 }

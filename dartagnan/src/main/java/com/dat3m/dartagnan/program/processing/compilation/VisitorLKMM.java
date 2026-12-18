@@ -3,6 +3,7 @@ package com.dat3m.dartagnan.program.processing.compilation;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.type.IntegerType;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
@@ -12,17 +13,17 @@ import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.RMWStore;
 import com.dat3m.dartagnan.program.event.core.Store;
-import com.dat3m.dartagnan.program.event.lang.linux.*;
+import com.dat3m.dartagnan.frontend.c.linux.event.*;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.Program.SourceLanguage.LITMUS;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<List<Event>> {
+public class VisitorLKMM extends Compiler.Visitor implements LinuxEventVisitor<List<Event>> {
 
     @Override
-    public List<Event> visitLKMMAddUnless(LKMMAddUnless e) {
+    public List<Event> visitLinuxAddUnless(LinuxAddUnless e) {
         Register resultRegister = e.getResultRegister();
         Expression operand = e.getOperand();
         Register dummy = funcToBeCompiled.newRegister(operand.getType());
@@ -37,20 +38,20 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
         return eventSequence(
                 EventFactory.newNonDetChoice(havocRegister),
                 newJump(havocRegister, success),
-                newCoreLoad(dummy, address, Tag.Linux.MO_ONCE),
+                newCoreLoad(dummy, address, Linux.MO_ONCE),
                 newAssume(expressions.makeEQ(dummy, cmp)),
                 newGoto(end),
                 success, // RMW success branch
-                rmwLoad = newRMWLoadWithMo(dummy, address, Tag.Linux.MO_MB),
+                rmwLoad = newRMWLoadWithMo(dummy, address, Linux.MO_MB),
                 newAssume(unexpected),
-                newRMWStoreWithMo(rmwLoad, address, expressions.makeAdd(dummy, operand), Tag.Linux.MO_MB),
+                newRMWStoreWithMo(rmwLoad, address, expressions.makeAdd(dummy, operand), Linux.MO_MB),
                 end,
                 newLocal(resultRegister, expressions.makeCast(unexpected, resultRegister.getType()))
         );
     }
 
     @Override
-    public List<Event> visitLKMMCmpXchg(LKMMCmpXchg e) {
+    public List<Event> visitLinuxCmpXchg(LinuxCmpXchg e) {
         Register resultRegister = e.getResultRegister();
         Expression cmp = e.getExpectedValue();
         Expression address = e.getAddress();
@@ -60,7 +61,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
         Label success = newLabel("CAS_success");
         Label end = newLabel("CAS_end");
         Register dummy = funcToBeCompiled.newRegister(resultRegister.getType());
-        Load loadFail = newCoreLoad(dummy, address, Tag.Linux.MO_ONCE);
+        Load loadFail = newCoreLoad(dummy, address, Linux.MO_ONCE);
         loadFail.addTags(Tag.RMW);
         Load loadSuccess;
         return eventSequence(
@@ -81,7 +82,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         Register resultRegister = e.getResultRegister();
         String mo = e.getMo();
         Expression address = e.getAddress();
@@ -98,39 +99,39 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMOpNoReturn(LKMMOpNoReturn e) {
+    public List<Event> visitLinuxOpNoReturn(LinuxOpNoReturn e) {
         Expression address = e.getAddress();
 
         Register dummy = funcToBeCompiled.newRegister(e.getAccessType());
         Expression storeValue = expressions.makeIntBinary(dummy, e.getOperator(), e.getOperand());
-        Load load = newRMWLoadWithMo(dummy, address, Tag.Linux.MO_ONCE);
-        load.addTags(Tag.Linux.NORETURN);
+        Load load = newRMWLoadWithMo(dummy, address, Linux.MO_ONCE);
+        load.addTags(Linux.NORETURN);
 
         return eventSequence(
                 load,
-                newRMWStoreWithMo(load, address, storeValue, Tag.Linux.MO_ONCE)
+                newRMWStoreWithMo(load, address, storeValue, Linux.MO_ONCE)
         );
     }
 
     @Override
-    public List<Event> visitLKMMOpAndTest(LKMMOpAndTest e) {
+    public List<Event> visitLinuxOpAndTest(LinuxOpAndTest e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         Expression operand = e.getOperand();
         Register dummy = funcToBeCompiled.newRegister(operand.getType());
-        Load load = newRMWLoadWithMo(dummy, address, Tag.Linux.MO_MB);
+        Load load = newRMWLoadWithMo(dummy, address, Linux.MO_MB);
         Expression testResult = expressions.makeNot(expressions.makeBooleanCast(dummy));
 
         return eventSequence(
                 load,
                 newLocal(dummy, expressions.makeIntBinary(dummy, e.getOperator(), operand)),
-                newRMWStoreWithMo(load, address, dummy, Tag.Linux.MO_MB),
+                newRMWStoreWithMo(load, address, dummy, Linux.MO_MB),
                 newLocal(resultRegister, expressions.makeCast(testResult, resultRegister.getType()))
         );
     }
 
     @Override
-    public List<Event> visitLKMMOpReturn(LKMMOpReturn e) {
+    public List<Event> visitLinuxOpReturn(LinuxOpReturn e) {
         Register resultRegister = e.getResultRegister();
         Expression address = e.getAddress();
         String mo = e.getMo();
@@ -147,28 +148,28 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMFence(LKMMFence e) {
+    public List<Event> visitLinuxFence(LinuxFence e) {
         return eventSequence(
                 newFence(e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMLoad(LKMMLoad e) {
+    public List<Event> visitLinuxLoad(LinuxLoad e) {
         return eventSequence(
                 newCoreLoad(e.getResultRegister(), e.getAddress(), e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMStore(LKMMStore e) {
+    public List<Event> visitLinuxStore(LinuxStore e) {
         return eventSequence(
                 newCoreStore(e.getAddress(), e.getMemValue(), e.getMo())
         );
     }
 
     @Override
-    public List<Event> visitLKMMXchg(LKMMXchg e) {
+    public List<Event> visitLinuxXchg(LinuxXchg e) {
         Register resultRegister = e.getResultRegister();
         String mo = e.getMo();
         Expression address = e.getAddress();
@@ -184,7 +185,7 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMLock(LKMMLock e) {
+    public List<Event> visitLinuxLock(LinuxLock e) {
         boolean litmusFormat = funcToBeCompiled.getProgram().getFormat().equals(LITMUS);
         IntegerType type = (IntegerType) e.getAccessType(); // TODO: Boolean should be sufficient
         Register dummy = funcToBeCompiled.newRegister(type);
@@ -208,9 +209,9 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     @Override
-    public List<Event> visitLKMMUnlock(LKMMUnlock e) {
+    public List<Event> visitLinuxUnlock(LinuxUnlock e) {
         Store lockRelease = newStoreWithMo(e.getAddress(), e.getMemValue(), e.getMo());
-        lockRelease.addTags(Tag.Linux.UNLOCK);
+        lockRelease.addTags(Linux.UNLOCK);
         return eventSequence(
                 lockRelease
         );
@@ -231,15 +232,15 @@ public class VisitorLKMM extends Compiler.Visitor implements LKMMEventVisitor<Li
     }
 
     private static Load newLockRead(Register dummy, Expression lockAddr) {
-        Load lockRead = newRMWLoadWithMo(dummy, lockAddr, Tag.Linux.MO_ACQUIRE);
-        lockRead.addTags(Tag.Linux.LOCK_READ);
+        Load lockRead = newRMWLoadWithMo(dummy, lockAddr, Linux.MO_ACQUIRE);
+        lockRead.addTags(Linux.LOCK_READ);
         return lockRead;
     }
 
     private static RMWStore newLockWrite(Load lockRead, Expression lockAddr) {
         Expression one = ExpressionFactory.getInstance().makeOne((IntegerType) lockRead.getAccessType());
-        RMWStore lockWrite = newRMWStoreWithMo(lockRead, lockAddr, one, Tag.Linux.MO_ONCE);
-        lockWrite.addTags(Tag.Linux.LOCK_WRITE);
+        RMWStore lockWrite = newRMWStoreWithMo(lockRead, lockAddr, one, Linux.MO_ONCE);
+        lockWrite.addTags(Linux.LOCK_WRITE);
         return lockWrite;
     }
 

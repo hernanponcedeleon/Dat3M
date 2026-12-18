@@ -6,6 +6,7 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.*;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
 import com.dat3m.dartagnan.parsers.SpirvParser;
 import com.dat3m.dartagnan.frontend.spirv.builders.ProgramBuilder;
 import com.dat3m.dartagnan.frontend.spirv.decorations.BuiltIn;
@@ -15,7 +16,6 @@ import com.dat3m.dartagnan.frontend.spirv.helpers.HelperTypes;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.memory.ScopedPointer;
 import com.dat3m.dartagnan.program.memory.ScopedPointerVariable;
@@ -54,7 +54,7 @@ public class VisitorOpsMemory extends VisitorOps<Event> {
             EventFactory.newStore(exp, value) :
             EventFactory.newStore(exp, expressions.makeExtract(value, i)));
         Set<String> tags = parseMemoryAccessTags(ctx.memoryAccess());
-        checkAndPropagateTags(events, tags, Tag.Spirv.MEM_VISIBLE, ctx.pointer().getText(), "OpStore");
+        checkAndPropagateTags(events, tags, Spirv.MEM_VISIBLE, ctx.pointer().getText(), "OpStore");
         return null;
     }
 
@@ -84,7 +84,7 @@ public class VisitorOpsMemory extends VisitorOps<Event> {
             default -> { }
         }
         Set<String> tags = parseMemoryAccessTags(ctx.memoryAccess());
-        checkAndPropagateTags(events, tags, Tag.Spirv.MEM_AVAILABLE, ctx.pointer().getText(), "OpLoad");
+        checkAndPropagateTags(events, tags, Spirv.MEM_AVAILABLE, ctx.pointer().getText(), "OpLoad");
         return null;
     }
 
@@ -198,7 +198,7 @@ public class VisitorOpsMemory extends VisitorOps<Event> {
             throw new ParsingException("Storage class of variable '%s' " +
                     "does not match the pointer storage class", pointer.getId());
         }
-        if (Tag.Spirv.SC_GENERIC.equals(ptrStorageClass)) {
+        if (Spirv.SC_GENERIC.equals(ptrStorageClass)) {
             throw new ParsingException("Variable '%s' has illegal storage class '%s'",
                     pointer.getId(), classToken);
         }

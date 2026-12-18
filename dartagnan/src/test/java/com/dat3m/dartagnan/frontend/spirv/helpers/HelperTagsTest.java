@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 
-import static com.dat3m.dartagnan.program.event.Tag.Spirv.*;
+import static com.dat3m.dartagnan.frontend.spirv.Spirv.*;
 import static org.junit.Assert.*;
 
 public class HelperTagsTest {
