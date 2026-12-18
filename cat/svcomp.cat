@@ -1,7 +1,7 @@
 SVCOMP
 
-let atomic-block = ([BEGIN_ATOMIC];po) \ (po;[END_ATOMIC];po?)
-let atomic-block = (atomic-block^-1 ; atomic-block)
+let atomic-block = ([BEGIN_ATOMIC]; po) \ (po; [END_ATOMIC]; po?)
+let atomic-block = (atomic-block^-1; atomic-block)
 let A = A | range(atomic-block)
 
 let atomic-unit = (atomic-block | rmw | rmw^-1 | [A])
@@ -17,7 +17,7 @@ let hb-consistency = po | (com & int) | (atomic-unit?; (com & ext))
 acyclic hb-consistency
 
 (* Data Races *)
-let sw = [A]; atomic-unit? ; (com & ext); [A]
+let sw = [A]; atomic-unit?; (com & ext); [A]
 let hb-race = (po | sw)+
 let conflict = (ext & ((W * _) | (_ * W)) & loc) \ ((IW * _) | (_ * IW) | (A * A))
 let dr = conflict \ (hb-race | hb-race^-1)
