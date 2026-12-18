@@ -90,7 +90,7 @@ class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Even
         return newArmBarrier("DMB", "ISH");
     }
 
-    // Core AArch64 barrier, e.g. DMB.ISH: a fence named "<type>.<option>" that also carries the barrier type as tag.
+    // Arm barriers carry <type> and <type>.<option> as tags.
     private static Event newArmBarrier(String type, String option) {
         final GenericVisibleEvent barrier = newFence(type + "." + option);
         barrier.addTags(type);
