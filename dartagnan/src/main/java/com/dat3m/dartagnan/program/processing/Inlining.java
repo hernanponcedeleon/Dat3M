@@ -12,8 +12,6 @@ import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.functions.FunctionCall;
 import com.dat3m.dartagnan.program.event.functions.Return;
 import com.dat3m.dartagnan.program.event.functions.ValueFunctionCall;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Option;
@@ -120,14 +118,6 @@ public class Inlining implements ProgramProcessor {
         returnMarker.copyAllMetadataFrom(call);
         call.insertBefore(callMarker);
         call.insertAfter(returnMarker);
-        //  --- SVCOMP-specific code ---
-        final boolean isSvcompAtomic = callTarget.name.startsWith("__VERIFIER_atomic");
-        if (isSvcompAtomic) {
-            final BeginAtomic beginAtomic = EventFactory.Svcomp.newBeginAtomic();
-            final EndAtomic endAtomic = EventFactory.Svcomp.newEndAtomic(beginAtomic);
-            call.insertBefore(beginAtomic);
-            call.insertAfter(endAtomic);
-        }
         // =================================================================================
 
         // ================================ Main logic =====================================

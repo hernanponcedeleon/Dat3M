@@ -3,9 +3,8 @@ package com.dat3m.dartagnan.witness.svcomp;
 import com.dat3m.dartagnan.model.Execution;
 import com.dat3m.dartagnan.model.ThreadExecution;
 import com.dat3m.dartagnan.program.event.Event;
+import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.threading.ThreadStart;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
 import com.google.common.base.Verify;
 
@@ -46,13 +45,13 @@ final class ExecutionLinearizer {
         for (ThreadExecution thread : execution.getThreads()) {
             Event atomicBegin = null;
             for (Event event : thread.getTrace()) {
-                if (event instanceof BeginAtomic) {
+                if (event.hasTag(Tag.Svcomp.BEGIN_ATOMIC)) {
                     atomicBegin = event;
                 }
                 final Event group = atomicBegin != null ? atomicBegin : event;
                 groupForEvent.put(event, group);
                 groups.computeIfAbsent(group, _ -> new ArrayList<>()).add(event);
-                if (event instanceof EndAtomic) {
+                if (event.hasTag(Tag.Svcomp.END_ATOMIC)) {
                     atomicBegin = null;
                 }
             }

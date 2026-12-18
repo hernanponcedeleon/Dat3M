@@ -37,4 +37,17 @@ public final class Tag {
     // or because the event is internally generated and should not affect the program semantics.
     // TODO: Respect this tag when computing idd and its variants.
     public static final String NO_CARRY_DEPS    = "__NO_CARRY_DEPS";
+
+    // =============================================================================================
+    // =========================================== SVCOMP ==========================================
+    // =============================================================================================
+
+    public static final class Svcomp {
+        private Svcomp() { }
+
+        // Markers of atomic blocks (__VERIFIER_atomic_begin/end and __VERIFIER_atomic_* functions).
+        // Their semantics is defined by the memory model.
+        public static final String BEGIN_ATOMIC     = "BEGIN_ATOMIC";
+        public static final String END_ATOMIC       = "END_ATOMIC";
+    }
 }

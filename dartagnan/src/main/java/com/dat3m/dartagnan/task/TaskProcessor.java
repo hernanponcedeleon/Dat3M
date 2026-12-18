@@ -4,11 +4,9 @@ import com.dat3m.dartagnan.configuration.Property;
 import com.dat3m.dartagnan.encoding.ActiveSetAnalysis;
 import com.dat3m.dartagnan.encoding.EdgeEquivalenceAnalysis;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.analysis.*;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.analysis.interval.IntervalAnalysis;
-import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.processing.ProcessingManager;
 import com.dat3m.dartagnan.task.verification.VerificationTask;
 import com.dat3m.dartagnan.wmm.Wmm;
@@ -84,14 +82,6 @@ public class TaskProcessor {
         final AliasAnalysis alias = AliasAnalysis.fromConfig(program, analysisContext, config, logger.isWarnEnabled());
         analysisContext.register(AliasAnalysis.class, alias);
         analysisContext.register(ThreadSymmetry.class, ThreadSymmetry.fromConfig(program, config));
-
-        for(Thread thread : program.getThreads()) {
-            for(Event e : thread.getEvents()) {
-                // Some events perform static analyses by themselves (e.g. Svcomp's EndAtomic)
-                // which may rely on previous "global" analyses
-                e.runLocalAnalysis(program, analysisContext);
-            }
-        }
     }
 
     private static void performStaticWmmAnalyses(Task task, Context analysisContext, Configuration config) throws InvalidConfigurationException {
