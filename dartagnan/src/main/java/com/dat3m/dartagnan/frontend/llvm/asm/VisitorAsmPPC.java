@@ -7,7 +7,10 @@ import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.arch.ppc.Power;
 import com.dat3m.dartagnan.parsers.AsmPPCBaseVisitor;
+import com.dat3m.dartagnan.parsers.AsmPPCLexer;
+import com.dat3m.dartagnan.parsers.AsmPPCParser;
 import com.dat3m.dartagnan.parsers.AsmPPCParser.*;
+import org.antlr.v4.runtime.CharStream;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -20,9 +23,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.google.common.base.Preconditions.checkState;
 
-public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
+class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
 
     private record CmpInstruction(Expression left, Expression right) {}
 
@@ -44,7 +48,14 @@ public class VisitorAsmPPC extends AsmPPCBaseVisitor<Object> {
     // map from RegisterID to the corresponding asm register
     private final HashMap<Integer, Register> asmRegisters = new HashMap<>();
 
-    public VisitorAsmPPC(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
+    @SuppressWarnings("unchecked")
+    static List<Event> parse(CharStream asmCode, Function llvmFunction, Register returnRegister,
+                             List<Expression> llvmArguments) {
+        return (List<Event>) newParser(asmCode, AsmPPCLexer::new, AsmPPCParser::new).asm()
+                .accept(new VisitorAsmPPC(llvmFunction, returnRegister, llvmArguments));
+    }
+
+    private VisitorAsmPPC(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
         this.llvmFunction = llvmFunction;
         this.returnRegister = returnRegister;
         this.argsRegisters = llvmArguments;

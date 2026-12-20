@@ -9,12 +9,9 @@ import com.dat3m.dartagnan.frontend.arch.riscv.VisitorLitmusRISCV;
 import com.dat3m.dartagnan.frontend.arch.x86.VisitorLitmusX86;
 import com.dat3m.dartagnan.frontend.c.VisitorLitmusC;
 import com.dat3m.dartagnan.frontend.vulkan.VisitorLitmusVulkan;
-import com.dat3m.dartagnan.parsers.*;
 import com.dat3m.dartagnan.program.Program;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.IntStream;
-
-import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class ParserLitmus implements ParserInterface<Program> {
 
@@ -36,20 +33,13 @@ public class ParserLitmus implements ParserInterface<Program> {
 
     private static ParserInterface<Program> getParser(String type) {
         return switch (type.toUpperCase()) {
-            case TYPE_AARCH64 -> cs -> (Program) newParser(cs, LitmusAArch64Lexer::new, LitmusAArch64Parser::new)
-                    .main().accept(new VisitorLitmusAArch64());
-            case TYPE_PPC -> cs -> (Program) newParser(cs, LitmusPPCLexer::new, LitmusPPCParser::new)
-                    .main().accept(new VisitorLitmusPPC());
-            case TYPE_X86 -> cs -> (Program) newParser(cs, LitmusX86Lexer::new, LitmusX86Parser::new)
-                    .main().accept(new VisitorLitmusX86());
-            case TYPE_RISCV -> cs -> (Program) newParser(cs, LitmusRISCVLexer::new, LitmusRISCVParser::new)
-                    .main().accept(new VisitorLitmusRISCV());
-            case TYPE_PTX -> cs -> (Program) newParser(cs, LitmusPTXLexer::new, LitmusPTXParser::new)
-                    .main().accept(new VisitorLitmusPTX());
-            case TYPE_VULKAN -> cs -> (Program) newParser(cs, LitmusVulkanLexer::new, LitmusVulkanParser::new)
-                    .main().accept(new VisitorLitmusVulkan());
-            case TYPE_C, TYPE_OPENCL -> cs -> (Program) newParser(cs, LitmusCLexer::new, LitmusCParser::new)
-                    .main().accept(new VisitorLitmusC());
+            case TYPE_AARCH64 -> VisitorLitmusAArch64::parse;
+            case TYPE_PPC -> VisitorLitmusPPC::parse;
+            case TYPE_X86 -> VisitorLitmusX86::parse;
+            case TYPE_RISCV -> VisitorLitmusRISCV::parse;
+            case TYPE_PTX -> VisitorLitmusPTX::parse;
+            case TYPE_VULKAN -> VisitorLitmusVulkan::parse;
+            case TYPE_C, TYPE_OPENCL -> VisitorLitmusC::parse;
             default -> throw new ParsingException(("Could not recognize litmus format from header '%s'.\n" +
                     "Expected one of: %s").formatted(type, SUPPORTED_TYPES));
         };

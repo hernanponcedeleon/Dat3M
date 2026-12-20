@@ -263,7 +263,7 @@ public class ParserLlvmTest {
     }
 
     private static Program parse(String layout, String globals, String body) {
-        return new ParserLlvm().parse(CharStreams.fromString("target datalayout = \"" + layout + "\"\n"
+        return VisitorLlvm.parse(CharStreams.fromString("target datalayout = \"" + layout + "\"\n"
                 + globals + "\ndefine i32 @main() {\nentry:\n" + body + "\n}\n"));
     }
 }

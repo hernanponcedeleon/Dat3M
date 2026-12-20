@@ -3,12 +3,14 @@ package com.dat3m.dartagnan.frontend.spirv;
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.spirv.ops.*;
 import com.dat3m.dartagnan.parsers.SpirvBaseVisitor;
+import com.dat3m.dartagnan.parsers.SpirvLexer;
 import com.dat3m.dartagnan.parsers.SpirvParser;
 import com.dat3m.dartagnan.frontend.spirv.builders.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.ThreadGrid;
 
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,12 +21,21 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
+
 public class VisitorSpirv extends SpirvBaseVisitor<Program> {
 
     private static final Logger logger = LoggerFactory.getLogger(VisitorSpirv.class);
     private final Map<String, SpirvBaseVisitor<?>> visitors = new HashMap<>();
     private VisitorOpsConstant specConstantVisitor;
     private ProgramBuilder builder;
+
+    // Package-private for testing.
+    VisitorSpirv() {}
+
+    public static Program parse(CharStream charStream) {
+        return newParser(charStream, SpirvLexer::new, SpirvParser::new).spv().accept(new VisitorSpirv());
+    }
 
     @Override
     public Program visitSpv(SpirvParser.SpvContext ctx) {

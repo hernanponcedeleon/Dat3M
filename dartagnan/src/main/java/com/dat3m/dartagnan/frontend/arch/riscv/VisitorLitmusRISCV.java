@@ -7,6 +7,8 @@ import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusRISCVBaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusRISCVLexer;
+import com.dat3m.dartagnan.parsers.LitmusRISCVParser;
 import com.dat3m.dartagnan.parsers.LitmusRISCVParser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -14,10 +16,12 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.Label;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.List;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.dat3m.dartagnan.frontend.utils.ProgramBuilder.replaceZeroRegisters;
 import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MemoryOrder.*;
 
@@ -29,7 +33,11 @@ public class VisitorLitmusRISCV extends LitmusRISCVBaseVisitor<Object> {
     private int mainThread;
     private int threadCount = 0;
 
-    public VisitorLitmusRISCV(){
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusRISCVLexer::new, LitmusRISCVParser::new).main().accept(new VisitorLitmusRISCV());
+    }
+
+    private VisitorLitmusRISCV() {
     }
 
     // ----------------------------------------------------------------------------------------------------------------

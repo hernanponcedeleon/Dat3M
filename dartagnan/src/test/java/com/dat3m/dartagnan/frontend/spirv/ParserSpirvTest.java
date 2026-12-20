@@ -48,8 +48,7 @@ public class ParserSpirvTest {
         Path path = getTestResourcePath("frontend/spirv/valid/" + file);
         try (var stream = Files.newInputStream(path)) {
             CharStream charStream = CharStreams.fromStream(stream);
-            ParserSpirv parser = new ParserSpirv();
-            Program program = parser.parse(charStream);
+            Program program = VisitorSpirv.parse(charStream);
             assertNotNull(program);
         }
     }
@@ -58,9 +57,8 @@ public class ParserSpirvTest {
         Path path = getTestResourcePath("frontend/spirv/invalid/" + file);
         try (var stream = Files.newInputStream(path)) {
             CharStream charStream = CharStreams.fromStream(stream);
-            ParserSpirv parser = new ParserSpirv();
             try {
-                parser.parse(charStream);
+                VisitorSpirv.parse(charStream);
                 fail("Should throw exception");
             } catch (ParsingException e) {
                 if (error != null) {

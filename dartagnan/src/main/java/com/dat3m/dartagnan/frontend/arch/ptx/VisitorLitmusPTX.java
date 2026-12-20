@@ -9,6 +9,8 @@ import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusPTXBaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusPTXLexer;
+import com.dat3m.dartagnan.parsers.LitmusPTXParser;
 import com.dat3m.dartagnan.parsers.LitmusPTXParser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -17,7 +19,10 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
+
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
     private final ProgramBuilder programBuilder = ProgramBuilder.forArch(Program.SourceLanguage.LITMUS, Arch.PTX);
@@ -26,7 +31,11 @@ public class VisitorLitmusPTX extends LitmusPTXBaseVisitor<Object> {
     private int mainThread;
     private int threadCount = 0;
 
-    public VisitorLitmusPTX() {
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusPTXLexer::new, LitmusPTXParser::new).main().accept(new VisitorLitmusPTX());
+    }
+
+    private VisitorLitmusPTX() {
     }
 
     // ----------------------------------------------------------------------------------------------------------------

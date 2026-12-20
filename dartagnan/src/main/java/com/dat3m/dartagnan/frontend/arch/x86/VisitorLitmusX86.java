@@ -6,6 +6,8 @@ import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusX86BaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusX86Lexer;
+import com.dat3m.dartagnan.parsers.LitmusX86Parser;
 import com.dat3m.dartagnan.parsers.LitmusX86Parser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -13,7 +15,10 @@ import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
+
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class VisitorLitmusX86 extends LitmusX86BaseVisitor<Object> {
 
@@ -23,7 +28,11 @@ public class VisitorLitmusX86 extends LitmusX86BaseVisitor<Object> {
     private int mainThread;
     private int threadCount = 0;
 
-    public VisitorLitmusX86(){
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusX86Lexer::new, LitmusX86Parser::new).main().accept(new VisitorLitmusX86());
+    }
+
+    private VisitorLitmusX86() {
     }
 
     // ----------------------------------------------------------------------------------------------------------------

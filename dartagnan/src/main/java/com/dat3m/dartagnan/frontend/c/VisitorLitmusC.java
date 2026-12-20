@@ -11,6 +11,8 @@ import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusCBaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusCLexer;
+import com.dat3m.dartagnan.parsers.LitmusCParser;
 import com.dat3m.dartagnan.parsers.LitmusCParser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -19,11 +21,14 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.ArrayList;
 import java.util.List;
 
+
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
 
@@ -39,7 +44,11 @@ public class VisitorLitmusC extends LitmusCBaseVisitor<Object> {
     private boolean isOpenCL = false;
     private final List<Integer> threadIds = new ArrayList<>();
 
-    public VisitorLitmusC() {
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusCLexer::new, LitmusCParser::new).main().accept(new VisitorLitmusC());
+    }
+
+    private VisitorLitmusC() {
     }
 
     // ----------------------------------------------------------------------------------------------------------------

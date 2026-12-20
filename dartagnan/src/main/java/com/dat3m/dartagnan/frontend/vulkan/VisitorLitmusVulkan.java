@@ -8,6 +8,8 @@ import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusVulkanBaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusVulkanLexer;
+import com.dat3m.dartagnan.parsers.LitmusVulkanParser;
 import com.dat3m.dartagnan.parsers.LitmusVulkanParser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -18,9 +20,12 @@ import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Load;
 import com.dat3m.dartagnan.program.event.core.Store;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.util.List;
+
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     private final ProgramBuilder programBuilder = ProgramBuilder.forArch(Program.SourceLanguage.LITMUS, Arch.VULKAN);
@@ -28,6 +33,13 @@ public class VisitorLitmusVulkan extends LitmusVulkanBaseVisitor<Object> {
     private final IntegerType archType = programBuilder.getArchType();
     private int mainThread;
     private int threadCount = 0;
+
+    private VisitorLitmusVulkan() {
+    }
+
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusVulkanLexer::new, LitmusVulkanParser::new).main().accept(new VisitorLitmusVulkan());
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // Entry point

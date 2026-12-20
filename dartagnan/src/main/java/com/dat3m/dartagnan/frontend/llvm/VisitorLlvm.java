@@ -5,9 +5,11 @@ import com.dat3m.dartagnan.expression.*;
 import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.type.*;
 import com.dat3m.dartagnan.frontend.c.C;
-import com.dat3m.dartagnan.frontend.llvm.asm.*;
+import com.dat3m.dartagnan.frontend.llvm.asm.ParserAsm;
 import com.dat3m.dartagnan.metadata.Metadata;
 import com.dat3m.dartagnan.metadata.SourceLocation;
+import com.dat3m.dartagnan.parsers.LLVMIRLexer;
+import com.dat3m.dartagnan.parsers.LLVMIRParser;
 import com.dat3m.dartagnan.parsers.LLVMIRParser.*;
 import com.dat3m.dartagnan.parsers.LLVMIRBaseVisitor;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
@@ -42,6 +44,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.dat3m.dartagnan.expression.utils.ExpressionHelper.isAggregateLike;
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.base.Verify.verify;
@@ -76,12 +79,22 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
     // Nonnull, if a type has been parsed.
     private ParsedType parsedType;
 
-    public VisitorLlvm(CompilationUnitContext ctx) {
+    private VisitorLlvm(CompilationUnitContext ctx) {
         dataLayout = parseDataLayout(ctx);
         program = new Program(new Memory(dataLayout.bigEndian, dataLayout.pointerSize),
                 Program.SourceLanguage.LLVM);
         pointerType = program.getPointerType();
         integerType = program.getArchType();
+    }
+
+    public static Program parse(CharStream charStream) {
+        final CompilationUnitContext compilationUnit =
+                newParser(charStream, LLVMIRLexer::new, LLVMIRParser::new).compilationUnit();
+        final VisitorLlvm visitor = new VisitorLlvm(compilationUnit);
+        visitor.visitCompilationUnit(compilationUnit);
+        // LLVM programs can be compiled to different targets,
+        // thus we don't set the architectures.
+        return visitor.buildProgram();
     }
 
     private static DataLayout parseDataLayout(CompilationUnitContext ctx) {
@@ -96,7 +109,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         return new DataLayout(targetDataLayout);
     }
 
-    public Program buildProgram() {
+    private Program buildProgram() {
         ProgramBuilder.processAfterParsing(program);
         return program;
     }
@@ -330,8 +343,8 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         final boolean isExternal = ctx.externalLinkage() != null;
         final boolean hasInitializer = ctx.constant() != null;
 
-        check (!(isExternal && hasInitializer), "External global cannot have initializer: %s", ctx);
-        check (isExternal || hasInitializer, "Global without initializer; %s", ctx);
+        check(!(isExternal && hasInitializer), "External global cannot have initializer: %s", ctx);
+        check(isExternal || hasInitializer, "Global without initializer; %s", ctx);
 
         final Expression value;
         value = hasInitializer ? checkExpression(type, ctx.constant()) : program.newConstant(type);
@@ -356,7 +369,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         final List<Metadata> metadata = new ArrayList<>();
         //FIXME: This code only looks for DILocation metadata,
         // and it only extracts the information needed to construct SourceLocation metadata
-        for (MetadataAttachmentContext metadataCtx:  metadataAttachmentContexts) {
+        for (MetadataAttachmentContext metadataCtx : metadataAttachmentContexts) {
             MdNode mdNode = (MdNode) metadataCtx.accept(this);
             assert mdNode instanceof MdReference;
             mdNode = metadataSymbolTable.get(((MdReference) mdNode).mdName());
@@ -439,26 +452,19 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
             final String asmCode = ctx.inlineAsm().inlineAsmBody().getText();
             // see https://llvm.org/docs/LangRef.html#inline-assembler-expressions
             //FIXME ignore side effects of inline assembly
-            final List<ParserAsm> parsers = List.of(
-                    new ParserAsmArm(function, resultRegister, arguments),
-                    new ParserAsmRISCV(function, resultRegister, arguments),
-                    new ParserAsmPPC(function, resultRegister, arguments),
-                    new ParserAsmX86(function, resultRegister, arguments)
-            );
             Optional<List<Event>> events = Optional.empty();
             boolean unsupportedEncountered = false;
-            for(ParserAsm parser : parsers){
-                // we have to generate the stream each time as the parser consumes it
-                CharStream charStream = CharStreams.fromString(asmCode);
+            for (ParserAsm parser : ParserAsm.values()) {
                 try {
-                    events = tryParse(parser,charStream);
-                    if(events.isPresent()){
+                    // we have to generate the stream each time as the parser consumes it
+                    events = parser.tryParse(CharStreams.fromString(asmCode), function, resultRegister, arguments);
+                    if (events.isPresent()) {
                         block.events.addAll(events.get());
                         break;
                     }
                 } catch (UnsupportedOperationException e) {
-                    logger.warn("Support for inline assembly instruction '{}' is not available for parser '{}'. Setting non deterministic value ", e.getMessage(), parser.getClass().getSimpleName());
-                    if(resultRegister != null){
+                    logger.warn("Support for inline assembly instruction '{}' is not available for {} parser. Setting non deterministic value ", e.getMessage(), parser);
+                    if (resultRegister != null) {
                         Event nonDeterministicValue = EventFactory.newNonDetChoice(resultRegister);
                         events = Optional.of(List.of(nonDeterministicValue));
                     }
@@ -466,9 +472,9 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
                     break;
                 }
             }
-            if(!unsupportedEncountered && events.isEmpty()){
+            if (!unsupportedEncountered && events.isEmpty()) {
                 String msg = "Ignoring call.";
-                if(resultRegister != null){
+                if (resultRegister != null) {
                     block.events.add(EventFactory.newNonDetChoice(resultRegister));
                     msg = "Setting non deterministic value.";
                 }
@@ -930,7 +936,8 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
                 case "umax" -> IntBinaryOp.UMAX;
                 case "umin" -> IntBinaryOp.UMIN;
                 //TODO nand, uinc_wrap, udec_wrap, fadd, fsub, fmax, fmin
-                default -> throw new UnsupportedOperationException(String.format("Unknown atomic operand %s.", ctx.getText()));
+                default ->
+                        throw new UnsupportedOperationException(String.format("Unknown atomic operand %s.", ctx.getText()));
             };
             event = LLVM.newRMW(register, address, operand, op, mo);
         }
@@ -1517,12 +1524,12 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
 
     @Override
     public Expression visitScopeField(ScopeFieldContext ctx) {
-        return new NamedMdNode("scope", (MdNode)visitMdField(ctx.mdField()));
+        return new NamedMdNode("scope", (MdNode) visitMdField(ctx.mdField()));
     }
 
     @Override
     public Expression visitFileField(FileFieldContext ctx) {
-        return new NamedMdNode("file", (MdNode)visitMdField(ctx.mdField()));
+        return new NamedMdNode("file", (MdNode) visitMdField(ctx.mdField()));
     }
 
     @Override
@@ -1581,12 +1588,12 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         // Prefix "u" is used to force interpreting them as hexa ints
         // https://stackoverflow.com/questions/16310509/is-it-possible-to-specify-a-hexadecimal-number-in-llvm-ir-code
         if (nodeString.startsWith("u0x")) {
-           radix = 16;
-           // Get rid of u0x prefix
-           valueString = nodeString.substring(3);
+            radix = 16;
+            // Get rid of u0x prefix
+            valueString = nodeString.substring(3);
         } else {
-           radix = 10;
-           valueString = nodeString;
+            radix = 10;
+            valueString = nodeString;
         }
         return new BigInteger(valueString, radix);
     }
@@ -1659,7 +1666,8 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         return "r" + original;
     }
 
-    private record Block(String name, Label label, List<Event> events) {}
+    private record Block(String name, Label label, List<Event> events) {
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // Metadata nodes that reflect LLVM's notion of metadata
@@ -1667,42 +1675,73 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
     private interface MdNode extends Expression {
 
         Type TYPE = new Type() {
-            @Override public int hashCode() { return -1; }
+            @Override
+            public int hashCode() {
+                return -1;
+            }
         };
         ExpressionKind MdKind = new ExpressionKind() {
             @Override
-            public String getSymbol() { return "Md"; }
+            public String getSymbol() {
+                return "Md";
+            }
+
             @Override
-            public String getName() { return "Metadata"; }
+            public String getName() {
+                return "Metadata";
+            }
+
             @Override
-            public String toString() { return getName(); }
+            public String toString() {
+                return getName();
+            }
         };
 
         @Override
-        default Type getType() { return TYPE; }
+        default Type getType() {
+            return TYPE;
+        }
+
         @Override
-        default ImmutableSet<Register> getRegs() { throw new UnsupportedOperationException(); }
+        default ImmutableSet<Register> getRegs() {
+            throw new UnsupportedOperationException();
+        }
+
         @Override
-        default <T> T accept(ExpressionVisitor<T> visitor) { throw new UnsupportedOperationException(); }
+        default <T> T accept(ExpressionVisitor<T> visitor) {
+            throw new UnsupportedOperationException();
+        }
+
         @Override
-        default ImmutableList<Expression> getOperands() { return ImmutableList.of(); }
+        default ImmutableList<Expression> getOperands() {
+            return ImmutableList.of();
+        }
+
         @Override
-        default ExpressionKind getKind() { return MdKind; }
+        default ExpressionKind getKind() {
+            return MdKind;
+        }
     }
 
     private static final MdNode MD_NULL = new MdNode() {
         @Override
-        public String toString() { return "NULL"; }
+        public String toString() {
+            return "NULL";
+        }
     };
 
     private static final MdNode MD_NOT_PARSED = new MdNode() {
         @Override
-        public String toString() { return "NOT PARSED"; }
+        public String toString() {
+            return "NOT PARSED";
+        }
     };
 
     private record MdReference(String mdName) implements MdNode {
         @Override
-        public String toString() { return mdName; }
+        public String toString() {
+            return mdName;
+        }
     }
 
     private record MdGenericValue<T>(T value) implements MdNode {
@@ -1710,19 +1749,26 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
             // This node should only hold values external to the MdNode hierarchy.
             Preconditions.checkArgument(!(value instanceof MdNode));
         }
+
         @Override
-        public String toString() { return value.toString(); }
+        public String toString() {
+            return value.toString();
+        }
     }
 
     private record MdTuple(List<MdNode> mdFields) implements MdNode {
         @Override
-        public String toString() { return mdFields.stream().map(Object::toString)
-                .collect(Collectors.joining(", ", "!{", "}")); }
+        public String toString() {
+            return mdFields.stream().map(Object::toString)
+                    .collect(Collectors.joining(", ", "!{", "}"));
+        }
     }
 
     private record NamedMdNode(String name, MdNode node) implements MdNode {
         @Override
-        public String toString() { return String.format("%s: %s", name, node); }
+        public String toString() {
+            return String.format("%s: %s", name, node);
+        }
     }
 
     private record SpecialMdTupleNode(Type nodeType, List<NamedMdNode> namedMDFields) implements MdNode {
@@ -1743,7 +1789,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
         public <T extends MdNode> Optional<T> getField(String fieldName) {
             for (NamedMdNode field : namedMDFields) {
                 if (field.name().equals(fieldName)) {
-                    return Optional.of((T)field.node());
+                    return Optional.of((T) field.node());
                 }
             }
             return Optional.empty();
@@ -1751,15 +1797,6 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Helper to parse inline asm code
-    private Optional<List<Event>> tryParse(ParserAsm parser, CharStream asmCode) {
-        try{
-            List<Event> events = parser.parse(asmCode);
-            return (events != null) ? Optional.of(events) : Optional.empty();
-        } catch (ParsingException _) {
-            return Optional.empty();
-        }
-    }
 
     private ParsedType pointerTypeLayout(AddrSpaceContext ctx) {
         checkPointerAddressSpace(ctx);
@@ -1968,6 +2005,7 @@ public class VisitorLlvm extends LLVMIRBaseVisitor<Expression> {
     }
 
     // Both alignment values are in bytes.
-    private record Alignment(int abi, int preferred) { }
+    private record Alignment(int abi, int preferred) {
+    }
 
 }
