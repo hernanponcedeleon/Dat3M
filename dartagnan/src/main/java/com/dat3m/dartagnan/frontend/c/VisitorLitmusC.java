@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.c.litmus;
+package com.dat3m.dartagnan.frontend.c;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.exception.ParsingException;
@@ -7,7 +7,6 @@ import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.frontend.c.C;
 import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.frontend.c.opencl.OpenCL;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
