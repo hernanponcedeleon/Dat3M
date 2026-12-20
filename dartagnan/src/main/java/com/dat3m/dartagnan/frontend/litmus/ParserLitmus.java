@@ -2,13 +2,13 @@ package com.dat3m.dartagnan.frontend.litmus;
 
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.ParserInterface;
-import com.dat3m.dartagnan.frontend.arch.aarch64.litmus.ParserLitmusAArch64;
-import com.dat3m.dartagnan.frontend.c.litmus.ParserLitmusC;
-import com.dat3m.dartagnan.frontend.arch.ppc.litmus.ParserLitmusPPC;
-import com.dat3m.dartagnan.frontend.arch.ptx.litmus.ParserLitmusPTX;
-import com.dat3m.dartagnan.frontend.arch.riscv.litmus.ParserLitmusRISCV;
-import com.dat3m.dartagnan.frontend.vulkan.litmus.ParserLitmusVulkan;
-import com.dat3m.dartagnan.frontend.arch.x86.litmus.ParserLitmusX86;
+import com.dat3m.dartagnan.frontend.arch.aarch64.VisitorLitmusAArch64;
+import com.dat3m.dartagnan.frontend.arch.ppc.VisitorLitmusPPC;
+import com.dat3m.dartagnan.frontend.arch.ptx.VisitorLitmusPTX;
+import com.dat3m.dartagnan.frontend.arch.riscv.VisitorLitmusRISCV;
+import com.dat3m.dartagnan.frontend.arch.x86.VisitorLitmusX86;
+import com.dat3m.dartagnan.frontend.c.VisitorLitmusC;
+import com.dat3m.dartagnan.frontend.vulkan.VisitorLitmusVulkan;
 import com.dat3m.dartagnan.program.Program;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.IntStream;
@@ -33,13 +33,13 @@ public class ParserLitmus implements ParserInterface<Program> {
 
     private static ParserInterface<Program> getParser(String type) {
         return switch (type.toUpperCase()) {
-            case TYPE_AARCH64 -> new ParserLitmusAArch64();
-            case TYPE_PPC -> new ParserLitmusPPC();
-            case TYPE_X86 -> new ParserLitmusX86();
-            case TYPE_RISCV -> new ParserLitmusRISCV();
-            case TYPE_PTX -> new ParserLitmusPTX();
-            case TYPE_VULKAN -> new ParserLitmusVulkan();
-            case TYPE_C, TYPE_OPENCL -> new ParserLitmusC();
+            case TYPE_AARCH64 -> VisitorLitmusAArch64::parse;
+            case TYPE_PPC -> VisitorLitmusPPC::parse;
+            case TYPE_X86 -> VisitorLitmusX86::parse;
+            case TYPE_RISCV -> VisitorLitmusRISCV::parse;
+            case TYPE_PTX -> VisitorLitmusPTX::parse;
+            case TYPE_VULKAN -> VisitorLitmusVulkan::parse;
+            case TYPE_C, TYPE_OPENCL -> VisitorLitmusC::parse;
             default -> throw new ParsingException(("Could not recognize litmus format from header '%s'.\n" +
                     "Expected one of: %s").formatted(type, SUPPORTED_TYPES));
         };

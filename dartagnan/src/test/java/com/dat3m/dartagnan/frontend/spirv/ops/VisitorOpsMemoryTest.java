@@ -784,7 +784,7 @@ public class VisitorOpsMemoryTest {
         // when
         builder.mockFunctionStart(true);
         builder.addExpression("%register", builder.addRegister("%register", "%int"));
-        new MockSpirvParser(input).spv().accept(new VisitorOpsMemory(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsMemory(builder));
 
         // then
         ScopedPointer pointer = (ScopedPointer) builder.getExpression("%element");
@@ -818,7 +818,7 @@ public class VisitorOpsMemoryTest {
         builder.mockFunctionStart(true);
         builder.addExpression("%register", builder.addRegister("%register", "%int32"));
         VisitorOpsMemory visitor = new VisitorOpsMemory(builder);
-        SpirvParser.SpvContext ctx = new MockSpirvParser(input).spv();
+        SpirvParser.SpvContext ctx = MockSpirvParser.create(input).spv();
 
         try {
             // when
@@ -987,6 +987,6 @@ public class VisitorOpsMemoryTest {
 
     private void parse(String input) {
         builder.mockFunctionStart(true);
-        new MockSpirvParser(input).spv().accept(new VisitorOpsMemory(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsMemory(builder));
     }
 }

@@ -432,6 +432,6 @@ public class VisitorOpsConversionTest {
     }
 
     private void visit(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsConversion(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsConversion(builder));
     }
 }

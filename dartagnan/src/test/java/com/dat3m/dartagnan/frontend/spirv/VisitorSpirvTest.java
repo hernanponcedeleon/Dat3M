@@ -25,7 +25,7 @@ public class VisitorSpirvTest {
 
     private void doTestParseInstruction(String input, String expected) {
         // given
-        SpirvParser.OpContext ctx = new MockSpirvParser(input).op();
+        SpirvParser.OpContext ctx = MockSpirvParser.create(input).op();
 
         // when
         String result = new VisitorSpirv().parseOpName(ctx);
@@ -38,7 +38,7 @@ public class VisitorSpirvTest {
     public void testIsSpecConstantOp() {
         // given
         String input = "OpStore %ptr %value";
-        SpirvParser.OpContext ctx = new MockSpirvParser(input).op();
+        SpirvParser.OpContext ctx = MockSpirvParser.create(input).op();
 
         // when
         boolean result = new VisitorSpirv().isSpecConstantOp(ctx);
@@ -51,7 +51,7 @@ public class VisitorSpirvTest {
     public void testIsSpecConstantOpRet() {
         // given
         String input = "%res = OpLoad %int %ptr";
-        SpirvParser.OpContext ctx = new MockSpirvParser(input).op();
+        SpirvParser.OpContext ctx = MockSpirvParser.create(input).op();
 
         // when
         boolean result = new VisitorSpirv().isSpecConstantOp(ctx);
@@ -64,7 +64,7 @@ public class VisitorSpirvTest {
     public void testIsSpecConstantOpOpSpecConstantOp() {
         // given
         String input = "%res = Op SpecConstantOp %int IMul %value_1 %value_2";
-        SpirvParser.OpContext ctx = new MockSpirvParser(input).op();
+        SpirvParser.OpContext ctx = MockSpirvParser.create(input).op();
 
         // when
         boolean result = new VisitorSpirv().isSpecConstantOp(ctx);

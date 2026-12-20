@@ -120,6 +120,6 @@ public class VisitorOpsSettingTest {
     }
 
     private void visit(String text) {
-        new MockSpirvParser(text).spv().accept(new VisitorOpsSetting(builder));
+        MockSpirvParser.create(text).spv().accept(new VisitorOpsSetting(builder));
     }
 }

@@ -94,13 +94,13 @@ public class VisitorOpsDebugTest {
     }
 
     private void doTestLegalLiteralString(String input) {
-        Void result = new MockSpirvParser(input).spv().accept(new VisitorOpsDebug(builder));
+        Void result = MockSpirvParser.create(input).spv().accept(new VisitorOpsDebug(builder));
         assertNull(result);
     }
 
     private void doTestIllegalLiteralString(String input) {
         try {
-            new MockSpirvParser(input).spv().accept(new VisitorOpsDebug(builder));
+            MockSpirvParser.create(input).spv().accept(new VisitorOpsDebug(builder));
             fail("Should throw exception");
         } catch (Exception e) {
             assertNotNull(e.getMessage());

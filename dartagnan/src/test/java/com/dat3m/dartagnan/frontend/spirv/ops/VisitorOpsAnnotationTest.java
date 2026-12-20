@@ -43,6 +43,6 @@ public class VisitorOpsAnnotationTest {
 
     private void visit(String text) {
         builder.mockFunctionStart(true);
-        new MockSpirvParser(text).spv().spvInstructions().accept(new VisitorOpsAnnotation(builder));
+        MockSpirvParser.create(text).spv().spvInstructions().accept(new VisitorOpsAnnotation(builder));
     }
 }

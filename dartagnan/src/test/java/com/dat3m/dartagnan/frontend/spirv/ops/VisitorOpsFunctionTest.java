@@ -613,6 +613,6 @@ public class VisitorOpsFunctionTest {
         builder.getControlFlowBuilder().getOrCreateLabel("%mock_label");
         builder.getControlFlowBuilder().startBlock("%mock_label");
         builder.setArch(Arch.VULKAN);
-        new MockSpirvParser(text).spv().accept(visitor);
+        MockSpirvParser.create(text).spv().accept(visitor);
     }
 }

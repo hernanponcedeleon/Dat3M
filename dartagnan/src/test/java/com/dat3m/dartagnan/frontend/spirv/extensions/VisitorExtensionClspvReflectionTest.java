@@ -409,7 +409,7 @@ public class VisitorExtensionClspvReflectionTest {
     }
 
     private void visit(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsExtension(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsExtension(builder));
     }
 
     private void verifyPushConstant(ScopedPointerVariable pointer, int offset, List<Integer> expected) {

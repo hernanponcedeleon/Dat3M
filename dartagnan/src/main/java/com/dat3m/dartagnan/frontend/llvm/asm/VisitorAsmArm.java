@@ -7,7 +7,10 @@ import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.arch.aarch64.ARM8;
 import com.dat3m.dartagnan.parsers.AsmArmBaseVisitor;
+import com.dat3m.dartagnan.parsers.AsmArmLexer;
+import com.dat3m.dartagnan.parsers.AsmArmParser;
 import com.dat3m.dartagnan.parsers.AsmArmParser.*;
+import org.antlr.v4.runtime.CharStream;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -20,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MemoryOrder.*;
 import static com.google.common.base.Preconditions.checkState;
 
@@ -88,7 +92,7 @@ import static com.google.common.base.Preconditions.checkState;
 //       - r11[3] <- asm_3
 //    2. map function parameter to next asm register, i.e. asm_4 <- r10
 //    3. the third asm register is related both to the return register (already above in r11[3] <- asm_3) and to an args register, i.e. asm_3 <- r8
-public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
+class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
 
     private record CmpInstruction(Expression left, Expression right) {}
 
@@ -110,7 +114,14 @@ public class VisitorAsmArm extends AsmArmBaseVisitor<Object> {
     // map from RegisterID to the corresponding asm register
     private final HashMap<Integer, Register> asmRegisters = new HashMap<>();
 
-    public VisitorAsmArm(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
+    @SuppressWarnings("unchecked")
+    static List<Event> parse(CharStream asmCode, Function llvmFunction, Register returnRegister,
+                             List<Expression> llvmArguments) {
+        return (List<Event>) newParser(asmCode, AsmArmLexer::new, AsmArmParser::new).asm()
+                .accept(new VisitorAsmArm(llvmFunction, returnRegister, llvmArguments));
+    }
+
+    private VisitorAsmArm(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
         this.llvmFunction = llvmFunction;
         this.returnRegister = returnRegister;
         this.argsRegisters = llvmArguments;

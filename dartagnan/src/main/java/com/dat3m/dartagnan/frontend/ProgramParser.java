@@ -2,9 +2,9 @@ package com.dat3m.dartagnan.frontend;
 
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.litmus.ParserLitmus;
-import com.dat3m.dartagnan.frontend.llvm.ParserLlvm;
+import com.dat3m.dartagnan.frontend.llvm.VisitorLlvm;
 import com.dat3m.dartagnan.metadata.SourceLocation.SourcePath;
-import com.dat3m.dartagnan.frontend.spirv.ParserSpirv;
+import com.dat3m.dartagnan.frontend.spirv.VisitorSpirv;
 import com.dat3m.dartagnan.frontend.utils.Pipelines;
 import com.dat3m.dartagnan.frontend.utils.Pipelines.Pipeline;
 import com.dat3m.dartagnan.program.Program;
@@ -106,12 +106,12 @@ public class ProgramParser {
 
     private ParserInterface<Program> getParser(String extension) {
         return switch (extension) {
-            case EXTENSION_LL -> new ParserLlvm();
+            case EXTENSION_LL -> VisitorLlvm::parse;
             case EXTENSION_SPV_DIS -> {
                 logger.warn("Extension {} is deprecated. Please rename your file to {} instead.", EXTENSION_SPV_DIS, EXTENSION_SPVASM);
-                yield new ParserSpirv();
+                yield VisitorSpirv::parse;
             }
-            case EXTENSION_SPVASM -> new ParserSpirv();
+            case EXTENSION_SPVASM -> VisitorSpirv::parse;
             case EXTENSION_LITMUS -> new ParserLitmus();
             default -> throw new ParsingException("Unknown input file type");
         };

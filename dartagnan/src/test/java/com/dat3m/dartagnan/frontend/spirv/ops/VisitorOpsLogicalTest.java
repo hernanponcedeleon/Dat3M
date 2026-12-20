@@ -277,6 +277,6 @@ public class VisitorOpsLogicalTest {
 
     private Local visit(MockProgramBuilder builder, String input) {
         builder.mockFunctionStart(true);
-        return (Local) new MockSpirvParser(input).op().accept(new VisitorOpsLogical(builder));
+        return (Local) MockSpirvParser.create(input).op().accept(new VisitorOpsLogical(builder));
     }
 }

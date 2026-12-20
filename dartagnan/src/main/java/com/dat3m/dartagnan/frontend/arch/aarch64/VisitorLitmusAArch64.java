@@ -1,4 +1,4 @@
-package com.dat3m.dartagnan.frontend.arch.aarch64.litmus;
+package com.dat3m.dartagnan.frontend.arch.aarch64;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.exception.ParsingException;
@@ -8,9 +8,10 @@ import com.dat3m.dartagnan.expression.integers.IntBinaryOp;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.frontend.arch.aarch64.ARM8;
 import com.dat3m.dartagnan.frontend.litmus.VisitorLitmusAssertions;
 import com.dat3m.dartagnan.parsers.LitmusAArch64BaseVisitor;
+import com.dat3m.dartagnan.parsers.LitmusAArch64Lexer;
+import com.dat3m.dartagnan.parsers.LitmusAArch64Parser;
 import com.dat3m.dartagnan.parsers.LitmusAArch64Parser.*;
 import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
@@ -21,12 +22,14 @@ import com.dat3m.dartagnan.program.event.MemoryEvent;
 import com.dat3m.dartagnan.program.event.RegWriter;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.google.common.base.Preconditions;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.math.BigInteger;
 import java.util.*;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.dat3m.dartagnan.frontend.utils.ProgramBuilder.replaceZeroRegisters;
 import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MemoryOrder.*;
 import static com.dat3m.dartagnan.frontend.arch.aarch64.ARM8.MO_ACQ;
@@ -49,7 +52,11 @@ public class VisitorLitmusAArch64 extends LitmusAArch64BaseVisitor<Object> {
     private int threadCount = 0;
     private final Map<Integer, CmpInstruction> lastCmpInstructionPerThread = new HashMap<>();
 
-    public VisitorLitmusAArch64() {
+    public static Program parse(CharStream charStream) {
+        return (Program) newParser(charStream, LitmusAArch64Lexer::new, LitmusAArch64Parser::new).main().accept(new VisitorLitmusAArch64());
+    }
+
+    private VisitorLitmusAArch64() {
     }
 
 

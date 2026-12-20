@@ -1028,7 +1028,7 @@ public class VisitorOpsCompositeTest {
     }
 
     private void visit(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsComposite(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsComposite(builder));
     }
 
     private Local getLastLocal() {

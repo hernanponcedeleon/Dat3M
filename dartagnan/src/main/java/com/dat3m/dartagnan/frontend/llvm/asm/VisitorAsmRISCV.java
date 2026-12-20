@@ -13,7 +13,10 @@ import com.dat3m.dartagnan.expression.integers.IntCmpOp;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.frontend.arch.riscv.RISCV;
 import com.dat3m.dartagnan.parsers.AsmRISCVBaseVisitor;
+import com.dat3m.dartagnan.parsers.AsmRISCVLexer;
+import com.dat3m.dartagnan.parsers.AsmRISCVParser;
 import com.dat3m.dartagnan.parsers.AsmRISCVParser.*;
+import org.antlr.v4.runtime.CharStream;
 import com.dat3m.dartagnan.program.Function;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.Event;
@@ -21,10 +24,11 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.core.Local;
 
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 import static com.dat3m.dartagnan.frontend.arch.riscv.RISCV.MemoryOrder.*;
 import static com.google.common.base.Preconditions.checkState;
 
-public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
+class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
 
     private final List<Local> inputAssignments = new ArrayList<>();
     private final List<Event> asmInstructions = new ArrayList<>();
@@ -43,7 +47,14 @@ public class VisitorAsmRISCV extends AsmRISCVBaseVisitor<Object> {
     // map from RegisterID to the corresponding asm register
     private final HashMap<Integer, Register> asmRegisters = new HashMap<>();
 
-    public VisitorAsmRISCV(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
+    @SuppressWarnings("unchecked")
+    static List<Event> parse(CharStream asmCode, Function llvmFunction, Register returnRegister,
+                             List<Expression> llvmArguments) {
+        return (List<Event>) newParser(asmCode, AsmRISCVLexer::new, AsmRISCVParser::new).asm()
+                .accept(new VisitorAsmRISCV(llvmFunction, returnRegister, llvmArguments));
+    }
+
+    private VisitorAsmRISCV(Function llvmFunction, Register returnRegister, List<Expression> llvmArguments) {
         this.llvmFunction = llvmFunction;
         this.returnRegister = returnRegister;
         this.argsRegisters = llvmArguments;

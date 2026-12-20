@@ -494,7 +494,7 @@ public class VisitorOpsTypeTest {
     }
 
     private Map<String, Type> parseTypes(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsType(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsType(builder));
         return builder.getTypes();
     }
 
