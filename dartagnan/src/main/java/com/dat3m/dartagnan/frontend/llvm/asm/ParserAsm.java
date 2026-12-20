@@ -31,7 +31,7 @@ public enum ParserAsm {
             case ARM -> VisitorAsmArm.parse(asmCode, llvmFunction, returnRegister, llvmArguments);
             case RISCV -> VisitorAsmRISCV.parse(asmCode, llvmFunction, returnRegister, llvmArguments);
             case PPC -> VisitorAsmPPC.parse(asmCode, llvmFunction, returnRegister, llvmArguments);
-            case X86 -> VisitorAsmX86.parse(asmCode, llvmFunction, returnRegister, llvmArguments);
+            case X86 -> VisitorAsmX86.parse(asmCode);
         };
     }
 }
