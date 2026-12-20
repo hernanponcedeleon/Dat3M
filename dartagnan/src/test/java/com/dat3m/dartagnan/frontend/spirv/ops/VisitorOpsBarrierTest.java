@@ -87,6 +87,6 @@ public class VisitorOpsBarrierTest {
 
     private Event visit(String text) {
         builder.mockFunctionStart(true);
-        return new MockSpirvParser(text).spv().spvInstructions().accept(new VisitorOpsBarrier(builder));
+        return MockSpirvParser.create(text).spv().spvInstructions().accept(new VisitorOpsBarrier(builder));
     }
 }

@@ -52,7 +52,7 @@ public class GrammarSpirvTest {
     public void testParsingFile() throws IOException {
         Path path = Paths.get(filename);
         String input = Files.readString(path, StandardCharsets.UTF_8);
-        SpirvParser parser = new MockSpirvParser(input);
+        SpirvParser parser = MockSpirvParser.create(input);
         ParserRuleContext parserEntryPoint = parser.spv();
         SpirvBaseVisitor<?> visitor = new SpirvBaseVisitor<>();
         assertNull(parserEntryPoint.accept(visitor));

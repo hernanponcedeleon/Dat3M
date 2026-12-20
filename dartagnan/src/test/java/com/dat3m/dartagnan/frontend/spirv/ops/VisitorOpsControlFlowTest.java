@@ -701,6 +701,6 @@ public class VisitorOpsControlFlowTest {
     }
 
     private void visit(String text) {
-        new MockSpirvParser(text).spv().accept(new VisitorOpsControlFlow(builder));
+        MockSpirvParser.create(text).spv().accept(new VisitorOpsControlFlow(builder));
     }
 }

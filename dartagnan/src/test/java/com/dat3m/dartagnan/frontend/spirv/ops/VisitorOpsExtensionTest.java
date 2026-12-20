@@ -95,6 +95,6 @@ public class VisitorOpsExtensionTest {
     }
 
     private void visit(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsExtension(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsExtension(builder));
     }
 }

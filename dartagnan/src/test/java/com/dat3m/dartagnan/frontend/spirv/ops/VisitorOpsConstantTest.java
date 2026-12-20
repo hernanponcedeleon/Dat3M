@@ -606,7 +606,7 @@ public class VisitorOpsConstantTest {
     }
 
     private Map<String, Expression> parseConstants(String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsConstant(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsConstant(builder));
         return builder.getExpressions();
     }
 }

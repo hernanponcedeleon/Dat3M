@@ -47,6 +47,6 @@ public class VisitorExtensionDebugInfoTest {
     }
 
     private void visit(String input) {
-        new MockSpirvParser(input).spv().accept(visitor);
+        MockSpirvParser.create(input).spv().accept(visitor);
     }
 }

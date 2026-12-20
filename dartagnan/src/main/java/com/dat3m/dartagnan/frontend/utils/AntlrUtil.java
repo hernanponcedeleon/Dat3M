@@ -1,13 +1,13 @@
 package com.dat3m.dartagnan.frontend.utils;
 
-import com.dat3m.dartagnan.exception.AbortErrorListener;
+import com.dat3m.dartagnan.exception.ParsingException;
 import org.antlr.v4.runtime.*;
 
 import java.util.function.Function;
 
 /**
  * Shared setup of ANTLR lexer/parser pairs: any syntax error aborts parsing with a
- * {@link com.dat3m.dartagnan.exception.ParsingException}.
+ * {@link ParsingException}.
  */
 public final class AntlrUtil {
 
@@ -24,5 +24,14 @@ public final class AntlrUtil {
         parser.removeErrorListeners();
         parser.addErrorListener(new AbortErrorListener());
         return parser;
+    }
+
+    private static final class AbortErrorListener extends BaseErrorListener {
+
+        @Override
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
+                                int charPositionInLine, String msg, RecognitionException e) {
+            throw new ParsingException(e, "Line " + line + ":" + charPositionInLine + " " + msg);
+        }
     }
 }

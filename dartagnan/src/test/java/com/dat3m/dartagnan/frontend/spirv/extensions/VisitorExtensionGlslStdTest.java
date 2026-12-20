@@ -131,6 +131,6 @@ public class VisitorExtensionGlslStdTest {
     }
 
     private void visit(MockProgramBuilder builder, String input) {
-        new MockSpirvParser(input).spv().accept(new VisitorOpsExtension(builder));
+        MockSpirvParser.create(input).spv().accept(new VisitorOpsExtension(builder));
     }
 }
