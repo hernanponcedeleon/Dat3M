@@ -2,16 +2,19 @@ package com.dat3m.dartagnan.frontend.litmus;
 
 import com.dat3m.dartagnan.exception.ParsingException;
 import com.dat3m.dartagnan.frontend.ParserInterface;
-import com.dat3m.dartagnan.frontend.arch.aarch64.litmus.ParserLitmusAArch64;
-import com.dat3m.dartagnan.frontend.c.litmus.ParserLitmusC;
-import com.dat3m.dartagnan.frontend.arch.ppc.litmus.ParserLitmusPPC;
-import com.dat3m.dartagnan.frontend.arch.ptx.litmus.ParserLitmusPTX;
-import com.dat3m.dartagnan.frontend.arch.riscv.litmus.ParserLitmusRISCV;
-import com.dat3m.dartagnan.frontend.vulkan.litmus.ParserLitmusVulkan;
-import com.dat3m.dartagnan.frontend.arch.x86.litmus.ParserLitmusX86;
+import com.dat3m.dartagnan.frontend.arch.aarch64.litmus.VisitorLitmusAArch64;
+import com.dat3m.dartagnan.frontend.arch.ppc.litmus.VisitorLitmusPPC;
+import com.dat3m.dartagnan.frontend.arch.ptx.litmus.VisitorLitmusPTX;
+import com.dat3m.dartagnan.frontend.arch.riscv.litmus.VisitorLitmusRISCV;
+import com.dat3m.dartagnan.frontend.arch.x86.litmus.VisitorLitmusX86;
+import com.dat3m.dartagnan.frontend.c.litmus.VisitorLitmusC;
+import com.dat3m.dartagnan.frontend.vulkan.litmus.VisitorLitmusVulkan;
+import com.dat3m.dartagnan.parsers.*;
 import com.dat3m.dartagnan.program.Program;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.IntStream;
+
+import static com.dat3m.dartagnan.frontend.utils.AntlrUtil.newParser;
 
 public class ParserLitmus implements ParserInterface<Program> {
 
@@ -33,13 +36,20 @@ public class ParserLitmus implements ParserInterface<Program> {
 
     private static ParserInterface<Program> getParser(String type) {
         return switch (type.toUpperCase()) {
-            case TYPE_AARCH64 -> new ParserLitmusAArch64();
-            case TYPE_PPC -> new ParserLitmusPPC();
-            case TYPE_X86 -> new ParserLitmusX86();
-            case TYPE_RISCV -> new ParserLitmusRISCV();
-            case TYPE_PTX -> new ParserLitmusPTX();
-            case TYPE_VULKAN -> new ParserLitmusVulkan();
-            case TYPE_C, TYPE_OPENCL -> new ParserLitmusC();
+            case TYPE_AARCH64 -> cs -> (Program) newParser(cs, LitmusAArch64Lexer::new, LitmusAArch64Parser::new)
+                    .main().accept(new VisitorLitmusAArch64());
+            case TYPE_PPC -> cs -> (Program) newParser(cs, LitmusPPCLexer::new, LitmusPPCParser::new)
+                    .main().accept(new VisitorLitmusPPC());
+            case TYPE_X86 -> cs -> (Program) newParser(cs, LitmusX86Lexer::new, LitmusX86Parser::new)
+                    .main().accept(new VisitorLitmusX86());
+            case TYPE_RISCV -> cs -> (Program) newParser(cs, LitmusRISCVLexer::new, LitmusRISCVParser::new)
+                    .main().accept(new VisitorLitmusRISCV());
+            case TYPE_PTX -> cs -> (Program) newParser(cs, LitmusPTXLexer::new, LitmusPTXParser::new)
+                    .main().accept(new VisitorLitmusPTX());
+            case TYPE_VULKAN -> cs -> (Program) newParser(cs, LitmusVulkanLexer::new, LitmusVulkanParser::new)
+                    .main().accept(new VisitorLitmusVulkan());
+            case TYPE_C, TYPE_OPENCL -> cs -> (Program) newParser(cs, LitmusCLexer::new, LitmusCParser::new)
+                    .main().accept(new VisitorLitmusC());
             default -> throw new ParsingException(("Could not recognize litmus format from header '%s'.\n" +
                     "Expected one of: %s").formatted(type, SUPPORTED_TYPES));
         };

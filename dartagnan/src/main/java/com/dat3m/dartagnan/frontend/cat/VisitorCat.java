@@ -1,9 +1,9 @@
 package com.dat3m.dartagnan.frontend.cat;
 
 import com.dat3m.dartagnan.GlobalSettings;
-import com.dat3m.dartagnan.exception.AbortErrorListener;
 import com.dat3m.dartagnan.exception.MalformedMemoryModelException;
 import com.dat3m.dartagnan.exception.ParsingException;
+import com.dat3m.dartagnan.frontend.utils.AntlrUtil;
 import com.dat3m.dartagnan.parsers.CatBaseVisitor;
 import com.dat3m.dartagnan.parsers.CatLexer;
 import com.dat3m.dartagnan.parsers.CatParser;
@@ -442,15 +442,7 @@ class VisitorCat extends CatBaseVisitor<Object> {
     }
 
     private static CatParser getParser(CharStream input) {
-        final Lexer lexer = new CatLexer(input);
-        lexer.addErrorListener(new AbortErrorListener());
-        lexer.addErrorListener(new DiagnosticErrorListener(true));
-        final CommonTokenStream tokenStream = new CommonTokenStream(lexer);
-
-        final CatParser parser = new CatParser(tokenStream);
-        parser.addErrorListener(new AbortErrorListener());
-        parser.addErrorListener(new DiagnosticErrorListener(true));
-        return parser;
+        return AntlrUtil.newParser(input, CatLexer::new, CatParser::new);
     }
 
     private final class ArityInspector extends CatBaseVisitor<Relation.Arity> {
