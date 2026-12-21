@@ -28,19 +28,19 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download Linux report
+      - name: Download Z3 report
         uses: actions/download-artifact@v4
         with:
-          name: performance-comparison-linux-x64
-          path: ${{ runner.temp }}/performance/linux-x64
+          name: performance-comparison-z3
+          path: ${{ runner.temp }}/performance/z3
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download macOS report
+      - name: Download Yices2 report
         uses: actions/download-artifact@v4
         with:
-          name: performance-comparison-macos-arm64
-          path: ${{ runner.temp }}/performance/macos-arm64
+          name: performance-comparison-yices2
+          path: ${{ runner.temp }}/performance/yices2
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -79,18 +79,18 @@ jobs:
             }
 
             const reports = [
-              ['Linux x64', path.join(root, 'linux-x64', 'report.md')],
-              ['macOS ARM64', path.join(root, 'macos-arm64', 'report.md')],
+              ['Z3', path.join(root, 'z3', 'report.md')],
+              ['Yices2', path.join(root, 'yices2', 'report.md')],
             ];
-            const sections = reports.map(([platform, reportPath]) => {
+            const sections = reports.map(([solver, reportPath]) => {
               const size = fs.statSync(reportPath).size;
               if (size > 25000) {
-                throw new Error(`${platform} report is unexpectedly large: ${size} bytes`);
+                throw new Error(`${solver} report is unexpectedly large: ${size} bytes`);
               }
               const report = fs.readFileSync(reportPath, 'utf8')
                 .replace(/^<!-- dat3m-performance-report -->\n## Performance comparison\n?/, '')
                 .replaceAll('@', '@\u200b');
-              return `\n## ${platform}\n${report}`;
+              return `\n## ${solver}\n${report}`;
             });
             const body = marker + '\n# Performance comparison\n' + sections.join('');
             if (Buffer.byteLength(body, 'utf8') > 60000) {

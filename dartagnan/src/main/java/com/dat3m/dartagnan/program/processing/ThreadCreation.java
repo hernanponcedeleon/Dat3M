@@ -26,7 +26,8 @@ import com.dat3m.dartagnan.program.event.functions.ValueFunctionCall;
 import com.dat3m.dartagnan.program.event.lang.dat3m.*;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
-import com.dat3m.dartagnan.program.processing.compilation.Compilation;
+import com.dat3m.dartagnan.program.processing.compilation.TargetLowering;
+import com.dat3m.dartagnan.program.processing.compilation.TargetLowering.Order;
 import com.dat3m.dartagnan.program.processing.transformers.MemoryTransformer;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Verify;
@@ -34,11 +35,15 @@ import com.google.common.collect.Lists;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sosy_lab.common.configuration.Configuration;
+import org.sosy_lab.common.configuration.IntegerOption;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
+import org.sosy_lab.common.configuration.Option;
 import org.sosy_lab.common.configuration.Options;
 
+import java.math.BigInteger;
 import java.util.*;
 
+import static com.dat3m.dartagnan.configuration.OptionNames.ARGC_MAX;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.program.event.lang.dat3m.DynamicThreadJoin.Status.*;
 
@@ -68,17 +73,19 @@ public class ThreadCreation implements ProgramProcessor {
 
     private static final Logger logger = LoggerFactory.getLogger(ThreadCreation.class);
 
-    private final Compilation compiler;
+    @Option(name = ARGC_MAX,
+            description = "Upper bound on the number of arguments 'argc' passed to 'main'. Defaults to 10.",
+            secure = true)
+    @IntegerOption(min = 0)
+    private int argcMax = 10;
 
     private final TypeFactory types = TypeFactory.getInstance();
     private final ExpressionFactory expressions = ExpressionFactory.getInstance();
-    private final IntegerType archType = types.getArchType();
     // The thread state consists of two flags: ALIVE and JOINABLE.
     private final IntegerType threadStateType = types.getIntegerType(2);
 
     private ThreadCreation(Configuration config) throws InvalidConfigurationException {
         config.inject(this);
-        compiler = Compilation.fromConfig(config);
     }
 
     public static final String THREAD_SELF_REGISTER_NAME = "__dat3m_thread_self";
@@ -89,20 +96,19 @@ public class ThreadCreation implements ProgramProcessor {
 
     @Override
     public void run(Program program) {
-        if (program.getEntrypoint() instanceof Entrypoint.None) {
-            throw new MalformedProgramException("Program has no entry point.");
-        }
-
-        if (program.getEntrypoint() instanceof Entrypoint.Simple ep) {
-            final List<ThreadData> threads = createThreads(ep);
-            resolvePthreadSelf(program);
-            resolveDynamicThreadLocals(program, threads);
-            resolveDynamicThreadJoin(program, threads);
-            resolveDynamicThreadDetach(program, threads);
-            IdReassignment.newInstance().run(program);
-            resolveTidExpressions(program);
-        } else if (program.getEntrypoint() instanceof Entrypoint.Grid ep) {
-            createSPVThreads(program, ep);
+        switch (program.getEntrypoint()) {
+            case Entrypoint.None _ -> throw new MalformedProgramException("Program has no entry point.");
+            case Entrypoint.Simple ep -> {
+                final List<ThreadData> threads = createThreads(ep);
+                resolvePthreadSelf(program);
+                resolveDynamicThreadLocals(program, threads);
+                resolveDynamicThreadJoin(program, threads);
+                resolveDynamicThreadDetach(program, threads);
+                IdReassignment.newInstance().run(program);
+                resolveTidExpressions(program);
+            }
+            case Entrypoint.Grid ep -> createSPVThreads(program, ep);
+            case Entrypoint.Resolved _ -> { }
         }
 
         logger.info("Number of threads (including main): {}", program.getThreads().size());
@@ -130,6 +136,7 @@ public class ThreadCreation implements ProgramProcessor {
     // =============================================================================================
 
     private List<ThreadData> createThreads(Entrypoint.Simple entrypoint) {
+        final IntegerType archType = entrypoint.function().getProgram().getArchType();
 
         // NOTE: We start from id = 0 which overlaps with existing function ids.
         // However, we reassign ids after thread creation so that functions get higher ids.
@@ -139,6 +146,7 @@ public class ThreadCreation implements ProgramProcessor {
         final List<ThreadData> allThreads = new ArrayList<>();
         final ThreadData entryPoint = createLLVMThreadFromFunction(entrypoint.function(), nextTid++, null);
         allThreads.add(entryPoint);
+        initializeMainArguments(entryPoint.thread());
 
         final Queue<ThreadData> workingQueue = new ArrayDeque<>(allThreads);
         while (!workingQueue.isEmpty()) {
@@ -155,10 +163,14 @@ public class ThreadCreation implements ProgramProcessor {
                 workingQueue.add(spawnedThread);
                 allThreads.add(spawnedThread);
 
+                // NOTE: The tid is stored before the release store that the spawned thread synchronizes with,
+                //  so the spawned thread (and threads synchronizing with it) observe the stored tid.
+                final Expression tid = new TIdExpr(archType, spawnedThread.thread());
                 final List<Event> replacement = eventSequence(
-                        newReleaseStore(spawnedThread.comAddress(), threadState(ALIVE | JOINABLE)),
+                        create.hasTidAddress() ? newPlainStore(thread, create.getTidAddress(), tid) : null,
+                        newReleaseStore(thread, spawnedThread.comAddress(), threadState(ALIVE | JOINABLE)),
                         createEvent,
-                        newLocal(tidRegister, new TIdExpr(archType, spawnedThread.thread()))
+                        newLocal(tidRegister, tid)
                 );
                 IRHelper.replaceWithMetadata(create, replacement);
 
@@ -166,6 +178,55 @@ public class ThreadCreation implements ProgramProcessor {
             }
         }
         return allThreads;
+    }
+
+    /*
+        If the entry point has the signature "int main(int argc, char *argv[], ...)", this method makes "argv" point to
+        an array of "argc + 1" pointers whose last entry is NULL, as guaranteed by the C standard (5.1.2.2.1).
+        The strings themselves are not modeled, i.e., the entries "argv[0..argc-1]" remain unconstrained.
+        Nothing is done if "main" uses neither "argc" nor "argv".
+        TODO: Consider moving this instrumentation into LLVMVisitor in the future once it accepts options
+     */
+    private void initializeMainArguments(Thread main) {
+        final Program program = main.getProgram();
+        final Type pointerType = program.getPointerType();
+        final List<Register> parameters = main.getParameterRegisters();
+        if (!main.getName().equals("main") || parameters.size() < 2
+                || !(parameters.get(0).getType() instanceof IntegerType argcType)
+                || !parameters.get(1).getType().equals(pointerType)) {
+            return;
+        }
+        final Register argc = parameters.get(0);
+        final Register argv = parameters.get(1);
+        final boolean argumentsUsed = main.getEvents(RegReader.class).stream()
+                .flatMap(reader -> reader.getRegisterReads().stream())
+                .anyMatch(read -> read.register() == argc || read.register() == argv);
+        if (!argumentsUsed) {
+            return;
+        }
+        final IntegerType archType = program.getArchType();
+        final int pointerBytes = types.getMemorySizeInBytes(pointerType);
+
+        // 0 <= argc <= argcMax (argc may be 0, in which case argv[0] is NULL).
+        // Besides keeping the argv array small, the upper bound also matters because the memory layout
+        // does not prevent objects from wrapping around the address space: a huge argv array could, e.g.,
+        // make &argv[argc] appear as a null pointer on 32-bit architectures.
+        final BigInteger maxArgc = argcType.getMaximumValue(true).min(BigInteger.valueOf(argcMax));
+        final Expression argcInRange = expressions.makeAnd(
+                expressions.makeGTE(argc, expressions.makeZero(argcType), true),
+                expressions.makeLTE(argc, expressions.makeValue(maxArgc, argcType), true));
+
+        final Expression argcArch = expressions.makeCast(argc, archType, true);
+        final Expression arraySize = expressions.makeAdd(argcArch, expressions.makeOne(archType));
+        final Expression lastEntry = expressions.makeAdd(argv,
+                expressions.makeMul(argcArch, expressions.makeValue(pointerBytes, archType)));
+
+        main.getEntry().insertAfter(eventSequence(
+                newLocal(argc, program.newConstant(argcType)),
+                newAssume(argcInRange),
+                newAlloc(argv, pointerType, arraySize, false, false),
+                newPlainStore(main, lastEntry, expressions.makeGeneralZero(pointerType))
+        ));
     }
 
     /*
@@ -243,7 +304,7 @@ public class ThreadCreation implements ProgramProcessor {
             final List<Event> switchJumpTable = new ArrayList<>();
             for (Expression tid : tid2joinCases.keySet()) {
                 switchJumpTable.add(EventFactory.newJump(
-                        expressions.makeEQ(tidExpr, tid), (Label)tid2joinCases.get(tid).get(0))
+                        expressions.makeEQ(tidExpr, tid), (Label)tid2joinCases.get(tid).getFirst())
                 );
             }
             // In the case where no tid matches, we return an error status.
@@ -307,7 +368,7 @@ public class ThreadCreation implements ProgramProcessor {
             final List<Event> switchJumpTable = new ArrayList<>();
             for (Expression tid : tid2detachCases.keySet()) {
                 final Expression eqTid = expressions.makeEQ(tidExpr, tid);
-                final var label = (Label) tid2detachCases.get(tid).get(0);
+                final var label = (Label) tid2detachCases.get(tid).getFirst();
                 switchJumpTable.add(EventFactory.newJump(eqTid, label));
             }
             // In the case where no tid matches, we return an error status.
@@ -342,6 +403,7 @@ public class ThreadCreation implements ProgramProcessor {
     }
 
     private ThreadData createLLVMThreadFromFunction(Function function, int tid, ThreadCreate creator) {
+        final IntegerType archType = function.getProgram().getArchType();
         // ------------------- Create new thread -------------------
         final ThreadStart start = EventFactory.newThreadStart(creator);
         final Thread thread = new Thread(function.getName(), function.getFunctionType(),
@@ -356,7 +418,7 @@ public class ThreadCreation implements ProgramProcessor {
         thread.getEntry().insertAfter(body);
 
         // ------------------- Define runtime thread id -------------------
-        final var tidExpr = new TIdExpr(types.getArchType(), thread);
+        final var tidExpr = new TIdExpr(archType, thread);
         thread.getEntry().insertAfter(newLocal(thread.getOrNewRegister(THREAD_SELF_REGISTER_NAME, tidExpr.getType()), tidExpr));
 
         // ------------------- Create thread-local variables -------------------
@@ -421,6 +483,8 @@ public class ThreadCreation implements ProgramProcessor {
 
 
     private void replaceThreadLocalsWithStackalloc(Memory memory, Thread thread) {
+        final Type pointerType = memory.getPointerType();
+        final IntegerType archType = memory.getArchType();
         // Translate thread-local memory object to local stack allocation
         Map<MemoryObject, Register> toLocalRegister = new HashMap<>();
         for (MemoryObject memoryObject : memory.getObjects()) {
@@ -436,20 +500,21 @@ public class ThreadCreation implements ProgramProcessor {
                 contentTypes.add(memoryObject.getInitialValue(initOffset).getType());
                 offsets.add(initOffset);
             }
-            final Type memoryType = types.getAggregateType(contentTypes, offsets);
+            // Keep the original size: the natural size of the initialized fields may differ from it.
+            final Type memoryType = types.getAggregateType(contentTypes, offsets, memoryObject.getKnownSize().intValueExact());
 
             // Allocate single object of memory type
-            final Register reg = thread.newUniqueRegister("__threadLocal_" + memoryObject, types.getPointerType());
-            final Event localAlloc = EventFactory.newAlloc(
-                    reg, memoryType, expressions.makeOne(types.getArchType()),
-                    false, true
+            final Register reg = thread.newUniqueRegister("__threadLocal_" + memoryObject, pointerType);
+            final Event localAlloc = EventFactory.newAlignedAlloc(
+                    reg, memoryType, expressions.makeOne(archType),
+                    memoryObject.alignment(), false, true
             );
 
             // Initialize allocated object with regular stores.
             final List<Event> initialization = new ArrayList<>();
             for (Integer initOffset : memoryObject.getInitializedFields()) {
-                initialization.add(EventFactory.newStore(
-                        expressions.makeAdd(reg, expressions.makeValue(initOffset, types.getArchType())),
+                initialization.addAll(newPlainStore(thread,
+                        expressions.makeAdd(reg, expressions.makeValue(initOffset, archType)),
                         memoryObject.getInitialValue(initOffset)
                 ));
             }
@@ -495,7 +560,7 @@ public class ThreadCreation implements ProgramProcessor {
         interface StorageField { MemoryObject get(Storage s); }
         interface Match { Expression compute(StorageField f, Expression k); }
         final List<Storage> storage = new ArrayList<>();
-        final Type type = types.getPointerType();
+        final Type type = program.getPointerType();
         final int size = types.getMemorySizeInBytes(type);
         final Expression nil = expressions.makeGeneralZero(type);
         for (DynamicThreadLocalCreate create : program.getThreadEvents(DynamicThreadLocalCreate.class)) {
@@ -504,10 +569,14 @@ public class ThreadCreation implements ProgramProcessor {
             final MemoryObject destructor = program.getMemory().allocate(size);
             final var t = (IntegerType) create.getResultRegister().getType();
             data.setIsThreadLocal(true);
+            // Initially, pthread_getspecific returns NULL in every thread.
+            // NOTE: The thread-local copies derive their type from the initialized fields, so this also gives them
+            // the proper size (without any initialized field, they would be empty objects).
+            data.setInitialValue(0, nil);
             storage.add(new Storage(id, data, destructor));
-            create.replaceBy(List.of(
+            create.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_create"),
-                    newStore(destructor, create.getDestructor()),
+                    newPlainStore(create.getThread(), destructor, create.getDestructor()),
                     newLocal(create.getResultRegister(), expressions.makeValue(id, t)),
                     newFunctionReturnMarker("__dat3m_dynamic_thread_create")
             ));
@@ -525,11 +594,11 @@ public class ThreadCreation implements ProgramProcessor {
             // Set the destructor to null.
             final Register destructor = delete.getThread().newUniqueRegister("__thread_local_delete_destructor", type);
             final Label end = newLabel("__thread_local_delete_end");
-            delete.replaceBy(List.of(
+            delete.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_delete"),
                     newLocal(destructor, match.compute(Storage::destructor, delete.getKey())),
                     newIfJump(expressions.makeEQ(destructor, nil), end, end),
-                    newStore(destructor, nil),
+                    newPlainStore(delete.getThread(), destructor, nil),
                     end,
                     newFunctionReturnMarker("__dat3m_dynamic_thread_delete")
             ));
@@ -537,11 +606,13 @@ public class ThreadCreation implements ProgramProcessor {
         for (DynamicThreadLocalGet get : program.getThreadEvents(DynamicThreadLocalGet.class)) {
             final Register data = get.getThread().newUniqueRegister("__thread_local_get_key", type);
             final Label end = newLabel("__thread_local_get_end");
-            get.replaceBy(List.of(
+            get.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_get"),
                     newLocal(data, match.compute(Storage::data, get.getKey())),
+                    // pthread_getspecific returns NULL for invalid keys.
+                    newLocal(get.getResultRegister(), expressions.makeGeneralZero(get.getResultRegister().getType())),
                     newIfJump(expressions.makeEQ(data, nil), end, end),
-                    newLoad(get.getResultRegister(), data),
+                    newPlainLoad(get.getResultRegister(), data),
                     end,
                     newFunctionReturnMarker("__dat3m_dynamic_thread_get")
             ));
@@ -549,11 +620,13 @@ public class ThreadCreation implements ProgramProcessor {
         for (DynamicThreadLocalSet set : program.getThreadEvents(DynamicThreadLocalSet.class)) {
             final Register data = set.getThread().newUniqueRegister("__thread_local_set_key", type);
             final Label end = newLabel("__thread_local_set_end");
-            set.replaceBy(List.of(
+            set.replaceBy(eventSequence(
                     newFunctionCallMarker("__dat3m_dynamic_thread_set"),
                     newLocal(data, match.compute(Storage::data, set.getKey())),
+                    // Signals success, unless the key is invalid.
+                    newLocal(set.getResultRegister(), expressions.makeNEQ(data, nil)),
                     newIfJump(expressions.makeEQ(data, nil), end, end),
-                    newStore(data, set.getValue()),
+                    newPlainStore(set.getThread(), data, set.getValue()),
                     end,
                     newFunctionReturnMarker("__dat3m_dynamic_thread_set")
             ));
@@ -568,10 +641,10 @@ public class ThreadCreation implements ProgramProcessor {
             int index = 0;
             for (Storage s : storage) {
                 final Label end = newLabel("__thread_exit_destructor_%d".formatted(++index));
-                exit.addAll(List.of(
-                        newLoad(destructor, s.destructor),
+                exit.addAll(eventSequence(
+                        newPlainLoad(destructor, s.destructor),
                         newIfJump(expressions.makeEQ(destructor, nil), end, end),
-                        newLoad(value, s.data),
+                        newPlainLoad(value, s.data),
                         newVoidFunctionCall(destructorType, destructor, List.of(value)),
                         end
                 ));
@@ -588,42 +661,44 @@ public class ThreadCreation implements ProgramProcessor {
         return ((ValueFunctionCall) call).getResultRegister();
     }
 
-    private List<Event> newReleaseStore(Expression address, Expression storeValue) {
-        final Event releaseStore = compiler.getTarget() == Arch.LKMM ?
-                EventFactory.Linux.newStore(address, storeValue, Tag.Linux.MO_RELEASE) :
-                EventFactory.Atomic.newStore(address, storeValue, Tag.C11.MO_RELEASE);
-        return compiler.getCompilationResult(releaseStore);
+    // Thread synchronization is lowered to the target the program was compiled to.
+    private static TargetLowering lowering(Function context) {
+        return context.getProgram().getTargetLowering();
+    }
+
+    private List<Event> newPlainLoad(Register resultRegister, Expression address) {
+        final Function context = resultRegister.getFunction();
+        return lowering(context).newLoad(context, resultRegister, address, Order.PLAIN);
+    }
+
+    private List<Event> newPlainStore(Function context, Expression address, Expression value) {
+        return lowering(context).newStore(context, address, value, Order.PLAIN);
+    }
+
+    private List<Event> newReleaseStore(Function context, Expression address, Expression storeValue) {
+        return lowering(context).newStore(context, address, storeValue, Order.RELEASE);
     }
 
     private List<Event> newAcquireLoad(Register resultRegister, Expression address) {
-        final Event acquireLoad = compiler.getTarget() == Arch.LKMM ?
-                EventFactory.Linux.newLoad(resultRegister, address, Tag.Linux.MO_ACQUIRE) :
-                EventFactory.Atomic.newLoad(resultRegister, address, Tag.C11.MO_ACQUIRE);
-        return compiler.getCompilationResult(acquireLoad);
+        final Function context = resultRegister.getFunction();
+        return lowering(context).newLoad(context, resultRegister, address, Order.ACQUIRE);
     }
 
     private List<Event> newRelaxedAnd(Register register, Expression address, Expression value) {
-        final Event relaxedAnd = compiler.getTarget() == Arch.LKMM ?
-                EventFactory.Linux.newRMWFetchOp(address, register, value, IntBinaryOp.AND, Tag.Linux.MO_ONCE) :
-                EventFactory.Atomic.newFetchOp(register, address, value, IntBinaryOp.AND, Tag.C11.MO_RELAXED);
-        relaxedAnd.setFunction(register.getFunction());
-        return compiler.getCompilationResult(relaxedAnd);
+        return newAnd(register, address, value, Order.RELAXED);
     }
 
     private List<Event> newReleaseAnd(Register register, Expression address, Expression value) {
-        final Event releaseAnd = compiler.getTarget() == Arch.LKMM ?
-                EventFactory.Linux.newRMWFetchOp(address, register, value, IntBinaryOp.AND, Tag.Linux.MO_RELEASE) :
-                EventFactory.Atomic.newFetchOp(register, address, value, IntBinaryOp.AND, Tag.C11.MO_RELEASE);
-        releaseAnd.setFunction(register.getFunction());
-        return compiler.getCompilationResult(releaseAnd);
+        return newAnd(register, address, value, Order.RELEASE);
     }
 
     private List<Event> newAcquireAnd(Register register, Expression address, Expression value) {
-        final Event acquireAnd = compiler.getTarget() == Arch.LKMM ?
-                EventFactory.Linux.newRMWFetchOp(address, register, value, IntBinaryOp.AND, Tag.Linux.MO_ACQUIRE) :
-                EventFactory.Atomic.newFetchOp(register, address, value, IntBinaryOp.AND, Tag.C11.MO_ACQUIRE);
-        acquireAnd.setFunction(register.getFunction());
-        return compiler.getCompilationResult(acquireAnd);
+        return newAnd(register, address, value, Order.ACQUIRE);
+    }
+
+    private List<Event> newAnd(Register register, Expression address, Expression value, Order order) {
+        final Function context = register.getFunction();
+        return lowering(context).newFetchOp(context, register, address, value, IntBinaryOp.AND, order);
     }
 
 

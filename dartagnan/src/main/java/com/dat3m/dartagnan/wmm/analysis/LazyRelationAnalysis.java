@@ -1,6 +1,7 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.configuration.Arch;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.ScopeHierarchy;
@@ -10,10 +11,9 @@ import com.dat3m.dartagnan.program.analysis.ReachingDefinitionsAnalysis;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
-import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.wmm.Definition;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.definition.*;
@@ -278,16 +278,16 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                     if (usageTypes.contains(read.usageType())) {
                         Register register = read.register();
                         state.ofRegister(register).getMayWriters()
-                                .forEach(writer -> may.computeIfAbsent(writer, x -> new HashSet<>()).add(reader));
+                                .forEach(writer -> may.computeIfAbsent(writer, _ -> new HashSet<>()).add(reader));
                         state.ofRegister(register).getMustWriters()
-                                .forEach(writer -> must.computeIfAbsent(writer, x -> new HashSet<>()).add(reader));
+                                .forEach(writer -> must.computeIfAbsent(writer, _ -> new HashSet<>()).add(reader));
                     }
                 });
             });
             if (usageTypes.contains(DATA)) {
                 program.getThreadEvents(ExecutionStatus.class).forEach(execStatus -> {
                     if (execStatus.doesTrackDep()) {
-                        may.computeIfAbsent(execStatus.getStatusEvent(), x -> new HashSet<>()).add(execStatus);
+                        may.computeIfAbsent(execStatus.getStatusEvent(), _ -> new HashSet<>()).add(execStatus);
                     }
                 });
             }
@@ -295,17 +295,6 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                     new ImmutableMapEventGraph(may),
                     new ImmutableMapEventGraph(must)
             );
-        }
-
-        @Override
-        public RelationAnalysis.Knowledge visitCASDependency(CASDependency definition) {
-            long start = System.currentTimeMillis();
-            Map<Event, Set<Event>> data = program.getThreadEvents().stream()
-                    .filter(e1 -> e1.hasTag(Tag.IMM.CASDEPORIGIN))
-                    .collect(Collectors.toMap(e1 -> e1, e1 -> Set.of(e1.getSuccessor())));
-            ImmutableEventGraph must = new ImmutableMapEventGraph(data);
-            time(definition, start, System.currentTimeMillis());
-            return new RelationAnalysis.Knowledge(must, must);
         }
 
         @Override
@@ -369,11 +358,11 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                 for (int j = i; j < memoryEvents.size(); j++) {
                     MemoryCoreEvent e2 = memoryEvents.get(j);
                     if (!exec.areMutuallyExclusive(e1, e2) && alias.mayAlias(e1, e2)) {
-                        mayData.computeIfAbsent(e1, x -> new HashSet<>()).add(e2);
-                        mayData.computeIfAbsent(e2, x -> new HashSet<>()).add(e1);
+                        mayData.computeIfAbsent(e1, _ -> new HashSet<>()).add(e2);
+                        mayData.computeIfAbsent(e2, _ -> new HashSet<>()).add(e1);
                         if (alias.mustAlias(e1, e2)) {
-                            mustData.computeIfAbsent(e1, x -> new HashSet<>()).add(e2);
-                            mustData.computeIfAbsent(e2, x -> new HashSet<>()).add(e1);
+                            mustData.computeIfAbsent(e1, _ -> new HashSet<>()).add(e2);
+                            mustData.computeIfAbsent(e2, _ -> new HashSet<>()).add(e1);
                         }
                     }
                 }
@@ -404,8 +393,8 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
                             if (scope != null) {
                                 return e1Scope.canSyncAtScope(e2Scope, scope);
                             }
-                            String scope1 = Tag.getScopeTag(e1, arch);
-                            String scope2 = Tag.getScopeTag(e2, arch);
+                            String scope1 = ScopeHierarchy.getScopeTag(e1, arch);
+                            String scope2 = ScopeHierarchy.getScopeTag(e2, arch);
                             return !scope1.isEmpty() && !scope2.isEmpty()
                                     && e1Scope.canSyncAtScope(e2Scope, scope1)
                                     && e2Scope.canSyncAtScope(e1Scope, scope2);
@@ -433,7 +422,7 @@ public class LazyRelationAnalysis extends NativeRelationAnalysis {
         public RelationAnalysis.Knowledge visitSyncFence(SyncFence definition) {
             long start = System.currentTimeMillis();
             Map<Event, Set<Event>> data = new HashMap<>();
-            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> events = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             events.forEach(e1 -> data.put(e1, events.stream()
                     .filter(e2 -> !exec.areMutuallyExclusive(e1, e2))
                     .collect(ImmutableSet.toImmutableSet())));

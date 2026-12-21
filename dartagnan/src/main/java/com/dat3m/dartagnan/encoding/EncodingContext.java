@@ -2,7 +2,6 @@ package com.dat3m.dartagnan.encoding;
 
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.type.IntegerType;
-import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.analysis.BranchEquivalence;
 import com.dat3m.dartagnan.program.analysis.ExecutionAnalysis;
@@ -14,8 +13,8 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.smt.FormulaManagerExt;
 import com.dat3m.dartagnan.utils.dependable.DependencyGraph;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.wmm.Constraint;
 import com.dat3m.dartagnan.wmm.Definition;
 import com.dat3m.dartagnan.wmm.Relation;
@@ -24,6 +23,7 @@ import com.dat3m.dartagnan.wmm.analysis.RelationAnalysis;
 import com.dat3m.dartagnan.wmm.definition.DirectAddressDependency;
 import com.dat3m.dartagnan.wmm.definition.DirectDataDependency;
 import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
+import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +50,7 @@ public final class EncodingContext {
     private final ExecutionAnalysis executionAnalysis;
     private final AliasAnalysis aliasAnalysis;
     private final RelationAnalysis relationAnalysis;
+    private final EdgeEquivalenceAnalysis edgeEquivalenceAnalysis;
     private final FormulaManagerExt fmgr;
     private final BooleanFormulaManager bmgr;
     final Collection<Constraint> constraintsToEncode;
@@ -62,6 +63,7 @@ public final class EncodingContext {
             secure = true)
     private boolean shouldMergeCFVars = true;
 
+    private final Map<Relation, EdgeEncoder> edgeEncoders = new HashMap<>();
     private final Map<Event, BooleanFormula> controlFlowVariables = new HashMap<>();
     private final Map<Event, BooleanFormula> executionVariables = new HashMap<>();
     private final Map<NamedBarrier, BooleanFormula> syncVariables = new HashMap<>();
@@ -81,6 +83,7 @@ public final class EncodingContext {
         executionAnalysis = a.requires(ExecutionAnalysis.class);
         aliasAnalysis = a.requires(AliasAnalysis.class);
         relationAnalysis = a.requires(RelationAnalysis.class);
+        edgeEquivalenceAnalysis = a.requires(EdgeEquivalenceAnalysis.class);
         fmgr = new FormulaManagerExt(m);
         bmgr = fmgr.getBooleanFormulaManager();
         exprEncoder = new ExpressionEncoder(this);
@@ -94,7 +97,7 @@ public final class EncodingContext {
         // NOTE: This guarantees a deterministic ordering of the constraints to be encoded
         constraintsToEncode = t.getMemoryModel().getConstraints().stream()
                 .filter(depGraph::contains)
-                .toList();
+                .collect(ImmutableSet.toImmutableSet());
     }
 
     public static EncodingContext of(Task task, Context analysisContext, FormulaManager formulaManager) throws InvalidConfigurationException {
@@ -201,9 +204,28 @@ public final class EncodingContext {
     public TypedFormula<?, ?> address(MemoryObject memoryObject) { return objAddress.get(memoryObject); }
 
     // NOTE: This formula represents the size of successfully allocated memory objects.
-    // For non-allocated memory objects, the size may be any non-negative value.
+    // For non-allocated memory objects, the size may be any non-negative value
+    // (zero for heap objects whose allocation does not fit into the address space).
     public TypedFormula<IntegerType, ?> size(MemoryObject memoryObject) {
         return objSize.get(memoryObject);
+    }
+
+    /// Describes that the heap allocation of {@code object} fits into the address space, i.e., it returns the object
+    /// rather than NULL (if executed). Allocations of static and stack objects always succeed.
+    public BooleanFormula allocationSucceeds(MemoryObject object) {
+        if (!object.isHeapAllocated()) {
+            return bmgr.makeTrue();
+        }
+        final int allocationSiteId = object.getAllocationSite().getGlobalId();
+        return bmgr.makeVariable(fmgr.escape("fits%d".formatted(allocationSiteId)));
+    }
+
+    /// Describes that {@code object} has been successfully allocated during the execution.
+    public BooleanFormula allocated(MemoryObject object) {
+        if (object.isStaticallyAllocated()) {
+            return bmgr.makeTrue();
+        }
+        return bmgr.and(execution(object.getAllocationSite()), allocationSucceeds(object));
     }
 
     /// Describes that {@code object} has been allocated, but has not been deallocated during the execution.
@@ -253,22 +275,37 @@ public final class EncodingContext {
 
         default EdgeEncoder withCache() {
             final Map<Event, Map<Event, BooleanFormula>> cache = new HashMap<>();
-            return (x, y) -> cache.computeIfAbsent(x, k -> new HashMap<>()).computeIfAbsent(y, k2 -> encode(x, y));
+            return (x, y) -> cache.computeIfAbsent(x, _ -> new HashMap<>()).computeIfAbsent(y, k2 -> encode(x, y));
         }
     }
 
     public EdgeEncoder edge(Relation relation) {
+        return edgeEncoders.computeIfAbsent(relation, this::createEdgeEncoder);
+    }
+
+    private EdgeEncoder createEdgeEncoder(Relation relation) {
         RelationAnalysis.Knowledge k = relationAnalysis.getKnowledge(relation);
         EventGraph may = k.getMaySet();
         EventGraph must = k.getMustSet();
         EdgeEncoder variable = getEdgeVariableEncoder(relation.getDefinition());
+        // Relations whose definition is not encoded (e.g. cut in refinement) must stay free variables.
+        final boolean useEquivalents = edgeEquivalenceAnalysis.hasEquivalents(relation)
+                && isEncoded(relation.getDefinition());
         return (e1, e2) -> {
             checkArgument(!relation.isSet() || e1.equals(e2), "Cannot encode pairs of events in an event set");
-            return !may.contains(e1, e2)
-                    ? bmgr.makeFalse()
-                    : must.contains(e1, e2)
-                    ? execution(e1, e2)
-                    : variable.encode(e1, e2);
+            if (!may.contains(e1, e2)) {
+                return bmgr.makeFalse();
+            }
+            if (must.contains(e1, e2)) {
+                return execution(e1, e2);
+            }
+            if (useEquivalents) {
+                final Optional<EdgeEquivalenceAnalysis.Edge> eq = edgeEquivalenceAnalysis.getEquivalent(relation, e1, e2);
+                if (eq.isPresent()) {
+                    return edge(eq.get().relation(), eq.get().first(), eq.get().second());
+                }
+            }
+            return variable.encode(e1, e2);
         };
     }
 
@@ -325,7 +362,7 @@ public final class EncodingContext {
         for (MemoryObject memoryObject : task.getProgram().getMemory().getObjects()) {
             objAddress.put(memoryObject, exprEncoder.encodeFinal(memoryObject));
             objSize.put(memoryObject, exprEncoder.makeVariable(String.format("sizeof(%s)", memoryObject),
-                    TypeFactory.getInstance().getArchType())
+                    task.getProgram().getArchType())
             );
         }
 
@@ -344,10 +381,10 @@ public final class EncodingContext {
             }
             if (e instanceof MemoryCoreEvent memEvent) {
                 addresses.put(e, exprEncoder.encodeAt(memEvent.getAddress(), memEvent));
-                if (e instanceof Load) {
-                    values.put(e, results.get(e));
-                } else if (e instanceof Store store) {
-                    values.put(e, exprEncoder.encodeAt(store.getMemValue(), e));
+                switch (e) {
+                    case Load _ -> values.put(e, results.get(e));
+                    case Store store -> values.put(e, exprEncoder.encodeAt(store.getMemValue(), e));
+                    default -> { }
                 }
             }
         }

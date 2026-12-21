@@ -10,7 +10,7 @@ import com.dat3m.dartagnan.program.event.core.MemoryCoreEvent;
 import com.dat3m.dartagnan.metadata.SourceLocation;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.utils.Utils;
-import com.dat3m.dartagnan.verification.Context;
+import com.dat3m.dartagnan.task.Context;
 import com.dat3m.dartagnan.witness.graphviz.Graphviz;
 import com.google.common.collect.Collections2;
 import org.slf4j.Logger;
@@ -103,6 +103,10 @@ public interface AliasAnalysis {
                         " Defaults to 'false'.", secure = true)
         boolean graphvizInternal;
 
+        @Option(name = ALIAS_NONDET_ADDRESSES,
+                description = "If 'true', allow non-deterministic values to guess valid addresses.")
+        boolean nondetAddresses;
+
         final boolean detectMixedSizeAccesses;
 
         private Config(Configuration config, boolean msa) throws InvalidConfigurationException {
@@ -193,8 +197,8 @@ public interface AliasAnalysis {
             if (node1 == null) {
                 continue;
             }
-            final Set<String> maySet = mayGraph.computeIfAbsent(node1, k -> new HashSet<>());
-            final Set<String> mustSet = mustGraph.computeIfAbsent(node1, k -> new HashSet<>());
+            final Set<String> maySet = mayGraph.computeIfAbsent(node1, _ -> new HashSet<>());
+            final Set<String> mustSet = mustGraph.computeIfAbsent(node1, _ -> new HashSet<>());
             for (final MemoryCoreEvent event2 : events) {
                 final String node2 = repr(event2, configuration);
                 if (node2 != null && node1.compareTo(node2) < 0 && mayAlias(event1, event2)) {

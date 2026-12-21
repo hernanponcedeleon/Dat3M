@@ -11,7 +11,7 @@ import java.util.Set;
    Common EventUsers:
         - Branching events (reference labels)
         - ExecutionStatus (references arbitrary events)
-        - Paired events like RMWStore and BeginAtomic/EndAtomic (potentially reference each other)
+        - Paired events like RMWStore and InstructionBoundary (potentially reference each other)
         - Possibly PhiEvents (reference both labels and jumps?!)
 */
 public interface EventUser extends Event {

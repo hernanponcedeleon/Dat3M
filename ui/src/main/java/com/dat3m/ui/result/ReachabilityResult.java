@@ -3,12 +3,13 @@ package com.dat3m.ui.result;
 import com.dat3m.dartagnan.OutputGenerator;
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.configuration.ProgressModel;
+import com.dat3m.dartagnan.model.Execution;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.verification.Task;
-import com.dat3m.dartagnan.verification.VerificationResult;
-import com.dat3m.dartagnan.verification.VerificationStatus;
-import com.dat3m.dartagnan.verification.VerificationTask;
-import com.dat3m.dartagnan.verification.VerificationTaskSolver;
+import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.verification.VerificationResult;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.verification.VerificationTask;
+import com.dat3m.dartagnan.task.verification.VerificationTaskSolver;
 import com.dat3m.dartagnan.wmm.Wmm;
 import com.dat3m.ui.utils.UiOptions;
 import com.dat3m.ui.witness.WitnessGraph;
@@ -102,11 +103,11 @@ public class ReachabilityResult {
                 final VerificationResult result = solver.getResult();
                 status = result.getStatus();
                 verdict = outputGenerator.getOutputFromSolver(solver).summary();
-                if (options.showWitness() && result.hasModel()) {
-                    witness = extractWitness(result);
+                if (options.showWitness() && result.hasExecution()) {
+                    witness = extractWitness(result.getExecution());
                 }
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             verdict = "The verification was interrupted.";
             isInterrupted = true;
         } catch (Exception e) {
@@ -115,9 +116,9 @@ public class ReachabilityResult {
         }
     }
 
-    private WitnessGraph extractWitness(VerificationResult result) {
+    private WitnessGraph extractWitness(Execution execution) {
         try {
-            return WitnessGraph.from(result);
+            return WitnessGraph.from(execution);
         } catch (RuntimeException e) {
             logger.warn("Failed to extract the witness execution.", e);
             return null;

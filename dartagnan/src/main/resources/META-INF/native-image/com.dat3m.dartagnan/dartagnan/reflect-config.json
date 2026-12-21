@@ -1,5 +1,9 @@
 [
     {
+        "name":"com.dat3m.dartagnan.task.enumeration.EnumerationSolver",
+        "allDeclaredFields": true
+    },
+    {
         "name":"com.dat3m.dartagnan.program.processing.libraries.AbstractLibrary",
         "allDeclaredFields": true
     },
@@ -12,17 +16,21 @@
         "allDeclaredFields": true
     },
     {
+        "name":"com.dat3m.dartagnan.witness.svcomp.SvcompOutputGenerator",
+        "allDeclaredFields": true
+    },
+    {
         "name":"com.dat3m.dartagnan.witness.graphviz.ExecutionGraphVisualizer",
         "allDeclaredFields": true,
         "queryAllDeclaredMethods": true
     },
     {
-        "name":"com.dat3m.dartagnan.verification.TaskSolverBase",
+        "name":"com.dat3m.dartagnan.task.TaskSolverBase",
         "allDeclaredFields": true,
         "queryAllDeclaredMethods": true
     },
     {
-        "name":"com.dat3m.dartagnan.verification.VerificationTaskSolver",
+        "name":"com.dat3m.dartagnan.task.verification.VerificationTaskSolver",
         "allDeclaredFields": true,
         "queryAllDeclaredMethods": true
     },
@@ -34,18 +42,6 @@
     {
         "name": "com.dat3m.dartagnan.configuration.OptionNames",
         "allDeclaredFields": true
-    },
-    {
-        "name": "com.dat3m.dartagnan.wmm.axiom.Acyclicity",
-        "allDeclaredConstructors": true
-    },
-    {
-        "name": "com.dat3m.dartagnan.wmm.axiom.Emptiness",
-        "allDeclaredConstructors": true
-    },
-    {
-        "name": "com.dat3m.dartagnan.wmm.axiom.Irreflexivity",
-        "allDeclaredConstructors": true
     },
     {
         "name":"com.dat3m.dartagnan.Dartagnan$DartagnanOptions",
@@ -74,6 +70,11 @@
       },
       {
         "name":"com.dat3m.dartagnan.encoding.ActiveSetAnalysis",
+        "allDeclaredFields":true,
+        "queryAllDeclaredMethods":true
+      },
+      {
+        "name":"com.dat3m.dartagnan.encoding.EdgeEquivalenceAnalysis",
         "allDeclaredFields":true,
         "queryAllDeclaredMethods":true
       },
@@ -137,7 +138,7 @@
         "queryAllDeclaredMethods":true
       },
       {
-        "name":"com.dat3m.dartagnan.program.processing.compilation.Compilation",
+        "name":"com.dat3m.dartagnan.program.processing.compilation.Compiler",
         "allDeclaredFields":true,
         "queryAllDeclaredMethods":true
       },
@@ -147,17 +148,17 @@
         "queryAllDeclaredMethods":true
       },
       {
-        "name":"com.dat3m.dartagnan.utils.printer.Printer",
+        "name":"com.dat3m.dartagnan.program.ProgramPrinter",
         "allDeclaredFields":true,
         "queryAllDeclaredMethods":true
       },
       {
-        "name":"com.dat3m.dartagnan.verification.solving.SMTModelChecker$SMTConfig",
+        "name":"com.dat3m.dartagnan.solver.SMTModelChecker$SMTConfig",
         "allDeclaredFields":true,
         "queryAllDeclaredMethods":true
       },
       {
-        "name":"com.dat3m.dartagnan.verification.solving.RefinementSolver",
+        "name":"com.dat3m.dartagnan.task.verification.RefinementSolver",
         "allDeclaredFields":true,
         "queryAllDeclaredMethods":true
       },
@@ -200,279 +201,24 @@
         ]
       },
       {
-        "name": "com.dat3m.dartagnan.parsers.program.utils.Pipelines",
+        "name": "com.dat3m.dartagnan.frontend.utils.Pipelines",
         "allDeclaredConstructors": true,
         "allPublicConstructors": true,
         "allDeclaredFields": true,
         "allPublicMethods": true
       },
       {
-        "name": "com.dat3m.dartagnan.parsers.program.utils.Pipelines$Pipeline",
+        "name": "com.dat3m.dartagnan.frontend.utils.Pipelines$Pipeline",
         "allDeclaredConstructors": true,
         "allPublicConstructors": true,
         "allDeclaredFields": true,
         "allPublicMethods": true
       },
       {
-        "name": "com.dat3m.dartagnan.parsers.program.utils.Pipelines$Pipeline$Command",
+        "name": "com.dat3m.dartagnan.frontend.utils.Pipelines$Pipeline$Command",
         "allDeclaredConstructors": true,
         "allPublicConstructors": true,
         "allDeclaredFields": true,
         "allPublicMethods": true
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsAnnotation",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsArithmetic",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsAtomic",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsBarrier",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsBits",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsComposite",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsConstant",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsControlFlow",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsConversion",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsDebug",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsExtension",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsFunction",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsLogical",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsMemory",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsMisc",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsSetting",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
-      },
-      {
-        "name": "com.dat3m.dartagnan.parsers.program.visitors.spirv.VisitorOpsType",
-        "methods": [
-          {
-            "name": "<init>",
-            "parameterTypes": [
-              "com.dat3m.dartagnan.parsers.program.visitors.spirv.builders.ProgramBuilder"
-            ]
-          },
-          {
-            "name": "getSupportedOps",
-            "parameterTypes": []
-          }
-        ]
       }
 ]

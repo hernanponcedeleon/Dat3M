@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
-import static com.dat3m.dartagnan.parsers.program.ProgramParser.EXTENSION_LITMUS;
+import static com.dat3m.dartagnan.frontend.ProgramParser.EXTENSION_LITMUS;
 
 // The program and the memory model, side by side.
 public class EditorsPane {

@@ -93,12 +93,6 @@ public class PropertyEncoder {
         return new PropertyEncoder(context, wmmEncoder);
     }
 
-    public BooleanFormula encodeBoundEventExec() {
-        logger.info("Encoding bound events execution");
-        return program.getThreadEvents()
-                .stream().filter(e -> e.hasTag(Tag.BOUND)).map(context::execution).reduce(bmgr.makeFalse(), bmgr::or);
-    }
-
     public BooleanFormula encodeProperties(EnumSet<Property> properties) {
         Property.Type specType = Property.getCombinedType(properties, context.getTask());
         if (specType == Property.Type.MIXED) {
@@ -206,7 +200,7 @@ public class PropertyEncoder {
         return new TrackableFormula(trackingLiteral, encoding);
     }
 
-    private BooleanFormula encodeProgramTermination() {
+    public BooleanFormula encodeProgramTermination() {
         final BooleanFormula exitReached = bmgr.and(program.getThreads().stream()
                 .map(t -> bmgr.equivalence(context.execution(t.getEntry()), context.execution(t.getExit())))
                 .toList());
@@ -266,7 +260,7 @@ public class PropertyEncoder {
         }
         // Do not leak unallocated objects.
         for (Map.Entry<MemoryObject, Var> entry : variables.entrySet()) {
-            enc.add(bmgr.implication(entry.getValue().leak, context.execution(entry.getKey().getAllocationSite())));
+            enc.add(bmgr.implication(entry.getValue().leak, context.allocated(entry.getKey())));
         }
         // Do not leak deallocated objects.
         final ExpressionEncoder exprEncoder = context.getExpressionEncoder();
@@ -286,7 +280,7 @@ public class PropertyEncoder {
                     .filter(Store.class::isInstance).map(Store.class::cast)
                     .toList();
             if (!instruction.isEmpty()) {
-                instructions.put(instruction.get(0), instruction);
+                instructions.put(instruction.getFirst(), instruction);
             }
         }
         // Object A is reachable from another object B, if a co-maximal store writes an address pointing to A into B.
@@ -330,26 +324,27 @@ public class PropertyEncoder {
 
     private boolean mayBePointerValue(List<Store> stores) {
         final TypeFactory types = TypeFactory.getInstance();
+        final int pointerSize = types.getMemorySizeInBits(context.getTask().getProgram().getPointerType());
         if (stores.size() == 1) {
-            return stores.get(0).getAccessType() instanceof IntegerType intType
-                    && intType.getBitWidth() == types.getMemorySizeInBits(types.getPointerType());
+            return stores.getFirst().getAccessType() instanceof IntegerType intType
+                    && intType.getBitWidth() == pointerSize;
         } else {
             final boolean allMemoryTypes = stores.stream().allMatch(o -> o.getAccessType() instanceof MemoryType);
             final boolean hasPointerSize = stores.stream()
                     .mapToInt(st -> types.getMemorySizeInBits(st.getAccessType()))
-                    .sum() == types.getMemorySizeInBits(types.getPointerType());
+                    .sum() == pointerSize;
             return allMemoryTypes && hasPointerSize;
         }
     }
 
     private Expression toPointerValue(List<Store> stores) {
         if (stores.size() == 1) {
-            return stores.get(0).getMemValue();
+            return stores.getFirst().getMemValue();
         }
         final ExpressionFactory exprs = context.getExpressionFactory();
         return exprs.makeFromMemoryCast(
                 exprs.makeMemoryConcat(stores.stream().map(Store::getMemValue).toList()),
-                TypeFactory.getInstance().getPointerType()
+                context.getTask().getProgram().getPointerType()
         );
     }
 
@@ -359,7 +354,7 @@ public class PropertyEncoder {
         final ExpressionFactory expressions = context.getExpressionFactory();
         final Expression pointer = isValue
                 ? toPointerValue(stores)
-                : stores.get(0).getAddress();
+                : stores.getFirst().getAddress();
         if (object.equals(pointer)) {
             return bmgr.makeTrue();
         }
@@ -367,7 +362,7 @@ public class PropertyEncoder {
         final Expression overLowerBound = expressions.makeLTE(object, pointer, false);
         final Expression underUpperBound = expressions.makeLT(pointer, objectEnd, false);
         final Expression withinBounds = expressions.makeAnd(overLowerBound, underUpperBound);
-        return context.getExpressionEncoder().encodeBooleanAt(withinBounds, stores.get(0)).formula();
+        return context.getExpressionEncoder().encodeBooleanAt(withinBounds, stores.getFirst()).formula();
     }
 
     // ======================================================================

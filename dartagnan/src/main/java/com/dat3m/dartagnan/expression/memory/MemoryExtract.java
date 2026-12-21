@@ -9,18 +9,20 @@ import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.expression.utils.ExpressionHelper;
 import com.google.common.base.Preconditions;
 
+import java.util.Objects;
+
 public class MemoryExtract extends UnaryExpressionBase<MemoryType, ExpressionKind> {
 
     private final int lowBit;
     private final int highBit;
 
     public MemoryExtract(Expression operand, int lowBit, int highBit) {
-        super(TypeFactory.getInstance().getMemoryType(highBit - lowBit + 1),
-                () -> "MEM_EXTRACT",
-                operand);
         ExpressionHelper.checkExpectedType(operand, MemoryType.class);
         int originalWidth = ((MemoryType) operand.getType()).getBitWidth();
         Preconditions.checkArgument(0 <= lowBit && lowBit <= highBit && highBit < originalWidth);
+        super(TypeFactory.getInstance().getMemoryType(highBit - lowBit + 1),
+                () -> "MEM_EXTRACT",
+                operand);
         this.lowBit = lowBit;
         this.highBit = highBit;
     }
@@ -41,5 +43,15 @@ public class MemoryExtract extends UnaryExpressionBase<MemoryType, ExpressionKin
     @Override
     public <T> T accept(ExpressionVisitor<T> visitor) {
         return visitor.visitMemoryExtractExpression(this);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), lowBit, highBit);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return super.equals(obj) && obj instanceof MemoryExtract other && lowBit == other.lowBit && highBit == other.highBit;
     }
 }

@@ -1,18 +1,21 @@
 package com.dat3m.dartagnan.program.processing.compilation;
 
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.frontend.c.C;
+import com.dat3m.dartagnan.frontend.c.event.*;
 import com.dat3m.dartagnan.program.event.Event;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.program.event.lang.catomic.*;
-import com.dat3m.dartagnan.program.event.arch.StoreExclusive;
+import com.dat3m.dartagnan.frontend.arch.common.StoreExclusive;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.linux.LKMMFetchOp;
+import com.dat3m.dartagnan.frontend.c.linux.event.LinuxFetchOp;
+
+import com.dat3m.dartagnan.frontend.arch.common.ArchEventVisitor;
+import com.dat3m.dartagnan.frontend.c.linux.event.LinuxEventVisitor;
 
 import java.util.List;
 
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 
-class VisitorArm7 extends VisitorBase {
+class VisitorArm7 extends Compiler.Visitor implements ArchEventVisitor<List<Event>>, CEventVisitor<List<Event>>, LinuxEventVisitor<List<Event>> {
 
     protected VisitorArm7() {}
 
@@ -30,7 +33,7 @@ class VisitorArm7 extends VisitorBase {
     // The rest of the synchronization is expected to be done via inline asm.
 
     @Override
-    public List<Event> visitAtomicLoad(AtomicLoad e) {
+    public List<Event> visitCLoad(CLoad e) {
         return eventSequence(
                 newLoad(e.getResultRegister(), e.getAddress()),
                 isAtomicAcquire(e.getMo()) ? newDmbIsh() : null
@@ -38,7 +41,7 @@ class VisitorArm7 extends VisitorBase {
     }
 
     @Override
-    public List<Event> visitAtomicStore(AtomicStore e) {
+    public List<Event> visitCStore(CStore e) {
         return eventSequence(
                 isAtomicRelease(e.getMo()) ? newDmbIsh() : null,
                 newStore(e.getAddress(), e.getMemValue())
@@ -46,7 +49,7 @@ class VisitorArm7 extends VisitorBase {
     }
 
     @Override
-    public List<Event> visitAtomicFetchOp(AtomicFetchOp e) {
+    public List<Event> visitCFetchOp(CFetchOp e) {
         final Expression value = expressions.makeIntBinary(e.getResultRegister(), e.getOperator(), e.getOperand());
         final Load load = newRMWLoad(e.getResultRegister(), e.getAddress());
         return eventSequence(
@@ -57,7 +60,7 @@ class VisitorArm7 extends VisitorBase {
     }
 
     @Override
-    public List<Event> visitLKMMFetchOp(LKMMFetchOp e) {
+    public List<Event> visitLinuxFetchOp(LinuxFetchOp e) {
         final Expression value = expressions.makeIntBinary(e.getResultRegister(), e.getOperator(), e.getOperand());
         final Load load = newRMWLoad(e.getResultRegister(), e.getAddress());
         return eventSequence(
@@ -69,21 +72,28 @@ class VisitorArm7 extends VisitorBase {
 
     private boolean isAtomicAcquire(String mo) {
         return switch (mo) {
-            case Tag.C11.MO_ACQUIRE -> true;
-            case Tag.C11.MO_RELEASE, Tag.C11.MO_RELAXED -> false;
+            case C.MO_ACQUIRE -> true;
+            case C.MO_RELEASE, C.MO_RELAXED -> false;
             default -> throw new UnsupportedOperationException("Unsupported memory order");
         };
     }
 
     private boolean isAtomicRelease(String mo) {
         return switch (mo) {
-            case Tag.C11.MO_RELEASE -> true;
-            case Tag.C11.MO_ACQUIRE, Tag.C11.MO_RELAXED -> false;
+            case C.MO_RELEASE -> true;
+            case C.MO_ACQUIRE, C.MO_RELAXED -> false;
             default -> throw new UnsupportedOperationException("Unsupported memory order");
         };
     }
 
     private Event newDmbIsh() {
-        return AArch64.newBarrier("DMB", "ISH");
+        return newArmBarrier("DMB", "ISH");
+    }
+
+    // Arm barriers carry <type> and <type>.<option> as tags.
+    private static Event newArmBarrier(String type, String option) {
+        final GenericVisibleEvent barrier = newFence(type + "." + option);
+        barrier.addTags(type);
+        return barrier;
     }
 }

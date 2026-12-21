@@ -26,7 +26,6 @@ public final class TypeFactory {
     private final VoidType voidType = new VoidType();
     private final Type unitType = getAggregateType(List.of());
     private final BooleanType booleanType = new BooleanType();
-    private final IntegerType pointerType = getIntegerType(64); //TODO add proper pointer type
 
     private TypeFactory() {
     }
@@ -45,10 +44,6 @@ public final class TypeFactory {
     public IntegerType getIntegerType(int bitWidth) {
         checkArgument(bitWidth > 0, "Non-positive bit width %s.", bitWidth);
         return typeNormalizer.normalize(new IntegerType(bitWidth));
-    }
-
-    public IntegerType getArchType() {
-        return pointerType;
     }
 
     public IntegerType getByteType() {
@@ -77,10 +72,6 @@ public final class TypeFactory {
     public FloatType getIEEEHalfType() { return getFloatType(10, 5); }
     public FloatType getIEEESingleType() { return getFloatType(23, 8); }
     public FloatType getIEEEDoubleType() { return getFloatType(52, 11); }
-
-    public Type getPointerType() {
-        return pointerType;
-    }
 
     public ScopedPointerType getScopedPointerType(String scopeId, Type pointedType, Integer stride) {
         checkNotNull(scopeId);
@@ -112,26 +103,52 @@ public final class TypeFactory {
     }
 
     public AggregateType getAggregateType(List<Type> fields, List<Integer> offsets) {
+        return getAggregateType(fields, offsets, null);
+    }
+
+    // If 'size' is null, the aggregate is padded to the natural alignment of its fields.
+    public AggregateType getAggregateType(List<Type> fields, List<Integer> offsets, Integer size) {
         checkNotNull(fields);
         checkNotNull(offsets);
         checkArgument(fields.stream().noneMatch(t -> t == voidType), "Void fields are not allowed");
         checkArgument(fields.size() == offsets.size(), "Offsets number does not match the fields number");
         checkArgument(offsets.stream().noneMatch(o -> o < 0), "Offset cannot be negative");
-        checkArgument(offsets.isEmpty() || offsets.get(0) == 0, "The first offset must be zero");
+        checkArgument(offsets.isEmpty() || offsets.getFirst() == 0, "The first offset must be zero");
         checkArgument(IntStream.range(1, offsets.size()).allMatch(
                 i -> offsets.get(i) >= offsets.get(i - 1) + Integer.max(0, getMemorySizeInBytes(fields.get(i - 1), false))),
                 "Offset is too small");
         checkArgument(IntStream.range(0, fields.size() - 1).allMatch(
                 i -> hasKnownSize(fields.get(i))),
                 "Non-last element with unknown size");
-        return typeNormalizer.normalize(new AggregateType(fields, offsets));
+        final int unpaddedSize = computeUnpaddedSize(fields, offsets);
+        final int allocationSize;
+        if (size == null) {
+            allocationSize = unpaddedSize < 0 ? -1 : paddedSize(unpaddedSize, computeAlignment(fields));
+        } else {
+            checkArgument(unpaddedSize >= 0 || size == -1, "Aggregate with unknown-size field must have unknown size");
+            checkArgument(unpaddedSize < 0 || size >= unpaddedSize, "Aggregate size is smaller than its fields");
+            allocationSize = size;
+        }
+        return typeNormalizer.normalize(new AggregateType(fields, offsets, allocationSize));
+    }
+
+    private int computeUnpaddedSize(List<Type> fields, List<Integer> offsets) {
+        if (fields.isEmpty()) {
+            return 0;
+        }
+        final int lastSize = getMemorySizeInBytes(fields.getLast());
+        return lastSize < 0 ? -1 : offsets.getLast() + lastSize;
+    }
+
+    private int computeAlignment(List<Type> fields) {
+        return fields.stream().mapToInt(this::getAlignment).max().orElse(1);
     }
 
     private List<Integer> computeDefaultOffsets(List<Type> fields) {
         List<Integer> offsets = new ArrayList<>();
         int offset = 0;
         if (!fields.isEmpty()) {
-            offset = getMemorySizeInBytes(fields.get(0));
+            offset = getMemorySizeInBytes(fields.getFirst());
             offsets.add(0);
         }
         for (int i = 1; i < fields.size(); i++) {
@@ -183,63 +200,47 @@ public final class TypeFactory {
     }
 
     private int getMemorySizeInBytes(Type type, boolean padded) {
-        if (type instanceof BooleanType) {
-            return 1;
-        } else if (type instanceof MemoryType memType) {
-            return IntMath.divide(memType.getBitWidth(), 8, RoundingMode.CEILING);
-        } else if (type instanceof IntegerType integerType) {
-            return IntMath.divide(integerType.getBitWidth(), 8, RoundingMode.CEILING);
-        } else if (type instanceof FloatType floatType) {
-            return IntMath.divide(floatType.getBitWidth(), 8, RoundingMode.CEILING);
-        } else if (type instanceof ArrayType arrayType) {
-            if (!arrayType.hasKnownNumElements()) {
-                return -1;
-            }
-            Integer stride = arrayType.getStride();
-            if (stride != null) {
-                return stride * arrayType.getNumElements();
-            }
-            int elSize = getMemorySizeInBytes(arrayType.getElementType());
-            if (elSize >= 0) {
-                int size = elSize * arrayType.getNumElements();
-                if (arrayType.getAlignment() != null) {
-                    return paddedSize(size, arrayType.getAlignment());
+        return switch (type) {
+            case BooleanType _ -> 1;
+            case MemoryType memType -> IntMath.divide(memType.getBitWidth(), 8, RoundingMode.CEILING);
+            case IntegerType integerType -> IntMath.divide(integerType.getBitWidth(), 8, RoundingMode.CEILING);
+            case FloatType floatType -> IntMath.divide(floatType.getBitWidth(), 8, RoundingMode.CEILING);
+            case ArrayType arrayType -> {
+                if (!arrayType.hasKnownNumElements()) {
+                    yield -1;
                 }
-                return size;
+                Integer stride = arrayType.getStride();
+                if (stride != null) {
+                    yield stride * arrayType.getNumElements();
+                }
+                int elSize = getMemorySizeInBytes(arrayType.getElementType());
+                if (elSize < 0) {
+                    throw new UnsupportedOperationException("Cannot compute memory layout of type " + type);
+                }
+                int size = elSize * arrayType.getNumElements();
+                yield arrayType.getAlignment() != null ? paddedSize(size, arrayType.getAlignment()) : size;
             }
-        } else if (type instanceof AggregateType aType) {
-            List<TypeOffset> typeOffsets = aType.getFields();
-            if (aType.getFields().stream().anyMatch(o -> !hasKnownSize(o.type()))) {
-                return -1;
-            }
-            if (typeOffsets.isEmpty()) {
-                return 0;
-            }
-            TypeOffset lastTypeOffset = typeOffsets.get(typeOffsets.size() - 1);
-            int baseSize = lastTypeOffset.offset() + getMemorySizeInBytes(lastTypeOffset.type());
-            if (padded) {
-                return paddedSize(baseSize, getAlignment(type));
-            }
-            return baseSize;
-        }
-        throw new UnsupportedOperationException("Cannot compute memory layout of type " + type);
+            case AggregateType aType when padded -> aType.getAllocationSize();
+            case AggregateType aType -> computeUnpaddedSize(
+                    aType.getFields().stream().map(TypeOffset::type).toList(),
+                    aType.getFields().stream().map(TypeOffset::offset).toList());
+            default -> throw new UnsupportedOperationException("Cannot compute memory layout of type " + type);
+        };
     }
 
     private int getAlignment(Type type) {
-        if (type instanceof BooleanType || type instanceof IntegerType || type instanceof FloatType) {
-            return getMemorySizeInBytes(type);
-        }
-        if (type instanceof ArrayType arrayType) {
-            Integer alignment = arrayType.getAlignment();
-            if (alignment != null) {
-                return alignment;
+        return switch (type) {
+            case BooleanType _, IntegerType _, FloatType _ -> getMemorySizeInBytes(type);
+            case ArrayType arrayType -> {
+                Integer alignment = arrayType.getAlignment();
+                if (alignment != null) {
+                    yield alignment;
+                }
+                yield getAlignment(arrayType.getElementType());
             }
-            return getAlignment(arrayType.getElementType());
-        }
-        if (type instanceof AggregateType aType) {
-            return aType.getFields().stream().map(o -> getAlignment(o.type())).max(Integer::compare).orElse(1);
-        }
-        throw new UnsupportedOperationException("Cannot compute memory layout of type " + type);
+            case AggregateType aType -> computeAlignment(aType.getFields().stream().map(TypeOffset::type).toList());
+            default -> throw new UnsupportedOperationException("Cannot compute memory layout of type " + type);
+        };
     }
 
     public int getOffsetInBytes(Type type, int index) {
@@ -250,16 +251,12 @@ public final class TypeFactory {
     // Other
 
     public boolean isStaticType(Type type) {
-        if (type instanceof BooleanType || type instanceof IntegerType || type instanceof FloatType) {
-            return true;
-        }
-        if (type instanceof ArrayType aType) {
-            return aType.hasKnownNumElements() && isStaticType(aType.getElementType());
-        }
-        if (type instanceof AggregateType aType) {
-            return aType.getFields().stream().allMatch(o -> isStaticType(o.type()));
-        }
-        throw new UnsupportedOperationException("Cannot compute if type '" + type + "' is static");
+        return switch (type) {
+            case BooleanType _, IntegerType _, FloatType _ -> true;
+            case ArrayType aType -> aType.hasKnownNumElements() && isStaticType(aType.getElementType());
+            case AggregateType aType -> aType.getFields().stream().allMatch(o -> isStaticType(o.type()));
+            default -> throw new UnsupportedOperationException("Cannot compute if type '" + type + "' is static");
+        };
     }
 
     public boolean isStaticTypeOf(Type staticType, Type runtimeType) {

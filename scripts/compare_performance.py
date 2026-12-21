@@ -36,8 +36,10 @@ def parse_arguments():
     parser.add_argument("--base-checkout", type=Path, required=True)
     parser.add_argument("--head-checkout", type=Path, required=True)
     parser.add_argument("--timeout", type=float, required=True, help="timeout for one verification run in seconds")
+    parser.add_argument("--solver", help="solver passed to every Dartagnan run (default: Dartagnan's default)")
     parser.add_argument("--jobs", type=int, required=True, help="number of benchmark runs to execute in parallel")
-    parser.add_argument("--min-average-seconds", type=float, required=True)
+    parser.add_argument("--min-average-seconds", type=float, default=0,
+                        help="minimum average runtime for inclusion in the report (default: 0, includes all benchmarks)")
     parser.add_argument("--markdown", type=Path, required=True)
     parser.add_argument("--json", type=Path, required=True)
     arguments = parser.parse_args()
@@ -136,13 +138,14 @@ def parse_result(output):
     return match.group("result")
 
 
-def run_benchmark(revision_dir, benchmark, run, timeout):
+def run_benchmark(revision_dir, benchmark, run, timeout, solver):
     executable = revision_dir / "dartagnan" / "target" / "dartagnan"
     command = [
         str(executable),
         benchmark["cat"],
         f"--target={benchmark['target']}",
         *benchmark["options"],
+        *([f"--solver={solver}"] if solver else []),
         benchmark["program"],
     ]
     environment = os.environ | {
@@ -240,7 +243,7 @@ def paired_improvement(base_times, head_times):
     return {"average": average, "lower": average - margin, "upper": average + margin}
 
 
-def measure_benchmark(benchmark, base_checkout, head_checkout, timeout):
+def measure_benchmark(benchmark, base_checkout, head_checkout, timeout, solver):
     measurements = []
     base_times = []
     head_times = []
@@ -253,7 +256,7 @@ def measure_benchmark(benchmark, base_checkout, head_checkout, timeout):
         )
         # Alternate the measurement order to avoid consistently favoring the revision that runs first.
         for revision, directory, times, results in (revisions if run % 2 == 0 else reversed(revisions)):
-            time, result = run_benchmark(directory, benchmark, run + 1, timeout)
+            time, result = run_benchmark(directory, benchmark, run + 1, timeout, solver)
             times.append(time)
             results.append(result)
             measurements.append({
@@ -315,7 +318,7 @@ def summarize_total(rows):
     }
 
 
-def render_markdown(rows, minimum, timeout):
+def render_markdown(rows, minimum, timeout, new_benchmarks=()):
     visible_rows = [row for row in rows if max(row["base"]["average"], row["head"]["average"]) >= minimum]
     lines = [
         "<!-- dat3m-performance-report -->",
@@ -376,6 +379,9 @@ def render_markdown(rows, minimum, timeout):
             f"_{' and '.join(timed_out_revisions)} timed out after {timeout:g} seconds "
             f"({MAX_TIMEOUT_ATTEMPTS} attempts each) and were recorded as {timeout:g} seconds._",
         ])
+    if new_benchmarks:
+        names = ", ".join(f"`{name}`" for name in sorted(set(new_benchmarks)))
+        lines.extend(["", f"_Not compared because the base branch does not contain them: {names}._"])
     return "\n".join(lines) + "\n"
 
 
@@ -384,12 +390,15 @@ def main():
     for output_path in (arguments.markdown, arguments.json):
         output_path.parent.mkdir(parents=True, exist_ok=True)
     benchmarks = load_benchmarks(arguments.benchmarks)
+    new_benchmarks = [b["program"] for b in benchmarks if not (arguments.base_checkout / b["program"]).is_file()]
+    benchmarks = [b for b in benchmarks if b["program"] not in new_benchmarks]
     rows = []
     measurements = []
     with ThreadPoolExecutor(max_workers=arguments.jobs) as executor:
         futures = [
             executor.submit(
-                measure_benchmark, benchmark, arguments.base_checkout, arguments.head_checkout, arguments.timeout
+                measure_benchmark, benchmark, arguments.base_checkout, arguments.head_checkout, arguments.timeout,
+                arguments.solver,
             )
             for benchmark in benchmarks
         ]
@@ -398,9 +407,11 @@ def main():
             rows.append(row)
             measurements.extend(benchmark_measurements)
     arguments.markdown.write_text(
-        render_markdown(rows, arguments.min_average_seconds, arguments.timeout), encoding="utf-8"
+        render_markdown(rows, arguments.min_average_seconds, arguments.timeout, new_benchmarks), encoding="utf-8"
     )
-    arguments.json.write_text(json.dumps({"measurements": measurements, "summary": rows}, indent=2) + "\n", encoding="utf-8")
+    arguments.json.write_text(json.dumps(
+        {"measurements": measurements, "summary": rows, "new_benchmarks": sorted(set(new_benchmarks))}, indent=2
+    ) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

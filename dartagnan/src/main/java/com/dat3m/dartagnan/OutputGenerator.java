@@ -1,28 +1,40 @@
 package com.dat3m.dartagnan;
 
+import com.dat3m.dartagnan.Dartagnan.ExitCode;
 import com.dat3m.dartagnan.configuration.Property;
-import com.dat3m.dartagnan.encoding.IREvaluator;
 import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionPrinter;
 import com.dat3m.dartagnan.expression.booleans.BoolLiteral;
 import com.dat3m.dartagnan.metadata.SourceLocation.SourcePath;
+import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.expression.utils.IntegerHelper;
 import com.dat3m.dartagnan.program.Program;
+import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.analysis.SyntacticContextAnalysis;
-import com.dat3m.dartagnan.program.event.BlockingEvent;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.Assert;
 import com.dat3m.dartagnan.program.event.core.CondJump;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.program.processing.LoopUnrolling;
-import com.dat3m.dartagnan.utils.ExitCode;
-import com.dat3m.dartagnan.verification.*;
+import com.dat3m.dartagnan.task.enumeration.EnumerationResult;
+import com.dat3m.dartagnan.task.enumeration.EnumerationStatus;
+import com.dat3m.dartagnan.task.enumeration.EnumerationTask;
+import com.dat3m.dartagnan.task.enumeration.EnumerationTaskSolver;
+import com.dat3m.dartagnan.task.verification.VerificationResult;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.verification.VerificationTask;
+import com.dat3m.dartagnan.task.verification.VerificationTaskSolver;
+import com.dat3m.dartagnan.task.verification.WitnessValidationTask;
+import com.dat3m.dartagnan.task.*;
 import com.dat3m.dartagnan.utils.Utils;
-import com.dat3m.dartagnan.verification.model.ExecutionModelNext;
+import com.dat3m.dartagnan.model.Execution;
+import com.dat3m.dartagnan.model.ThreadExecution;
 import com.dat3m.dartagnan.witness.WitnessType;
-import com.dat3m.dartagnan.wmm.Wmm;
+import com.dat3m.dartagnan.witness.svcomp.SvcompOutputGenerator;
 import com.dat3m.dartagnan.wmm.axiom.Axiom;
 import com.google.common.base.Charsets;
+import com.google.common.collect.Lists;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
@@ -35,9 +47,11 @@ import org.sosy_lab.common.configuration.Option;
 import org.sosy_lab.common.configuration.Options;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.dat3m.dartagnan.GlobalSettings.getOrCreateOutputDirectory;
 import static com.dat3m.dartagnan.configuration.OptionNames.*;
@@ -45,13 +59,9 @@ import static com.dat3m.dartagnan.configuration.Property.*;
 import static com.dat3m.dartagnan.program.Program.SourceLanguage.LITMUS;
 import static com.dat3m.dartagnan.program.Program.SourceLanguage.SPV;
 import static com.dat3m.dartagnan.program.analysis.SyntacticContextAnalysis.*;
-import static com.dat3m.dartagnan.utils.ExitCode.*;
-import static com.dat3m.dartagnan.verification.VerificationStatus.*;
-import static com.dat3m.dartagnan.verification.model.ExecutionModelManager.fromIREvaluator;
+import static com.dat3m.dartagnan.Dartagnan.ExitCode.*;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.*;
 import static com.dat3m.dartagnan.witness.graphviz.ExecutionGraphVisualizer.generateGraphvizFile;
-import static com.dat3m.dartagnan.witness.svcomp.SvcompProperty.supportedPropertyNames;
-import static com.dat3m.dartagnan.witness.svcomp.SvcompWitnessExtractor.forViolation;
-import static com.dat3m.dartagnan.witness.svcomp.SvcompWitnessYamlWriter.write;
 
 @Options
 public class OutputGenerator {
@@ -68,7 +78,7 @@ public class OutputGenerator {
 
     @Option(
             name = WITNESS,
-            description = "Type of violation witness to generate in the output directory.")
+            description = "Type of witness to generate in the output directory.")
     private WitnessType witnessType = WitnessType.getDefault();
 
     @Option(name=WITNESS_FILENAME,
@@ -86,10 +96,13 @@ public class OutputGenerator {
     private final boolean isBatchMode;
     private int batchIndex = -1;
     private Path witnessFile = null;
+    // Null unless generating SV-COMP witnesses.
+    private final SvcompOutputGenerator svcompOutput;
 
     private OutputGenerator(boolean isBatchMode, Configuration config) throws InvalidConfigurationException {
         this.isBatchMode = isBatchMode;
         config.inject(this);
+        svcompOutput = witnessType == WitnessType.SV ? new SvcompOutputGenerator(config) : null;
     }
 
     public static OutputGenerator create(boolean isBatchMode, Configuration config) throws InvalidConfigurationException {
@@ -111,7 +124,7 @@ public class OutputGenerator {
         final String details = "\t" + message;
 
         if (exception instanceof InterruptedException) {
-            final ExitCode exitCode =
+            final Dartagnan.ExitCode exitCode =
                     message.contains("Timeout") ? TIMEOUT_ELAPSED
                             : message.contains("canceled") ? CANCELED
                             : UNKNOWN_ERROR;
@@ -132,14 +145,95 @@ public class OutputGenerator {
 
 
     public Output getOutputFromSolver(TaskSolver solver) {
-        if (solver instanceof VerificationTaskSolver verificationTaskSolver) {
-            return getOutputFromSolver(verificationTaskSolver);
-        }
-
-        throw new UnsupportedOperationException("Task solver " + solver.getClass().getSimpleName() + " is unsupported.");
+        return switch (solver) {
+            case VerificationTaskSolver verificationTaskSolver -> getOutputFromSolver(verificationTaskSolver);
+            case EnumerationTaskSolver enumerationTaskSolver -> getOutputFromSolver(enumerationTaskSolver);
+            default -> throw new UnsupportedOperationException("Unsupported task solver: " + solver.getClass().getSimpleName());
+        };
     }
 
+    // ------------------------------------------------------------------------------
+    // Enumeration
+
+    public Output getOutputFromSolver(EnumerationTaskSolver solver) {
+        final EnumerationResult result = solver.getResult();
+        final EnumerationTask task = result.getTask();
+        final Program p = task.getProgram();
+
+        final String programSource = p.hasMetadata(SourcePath.class)
+                ? p.getMetadata(SourcePath.class).toString()
+                : Optional.ofNullable(p.getName()).filter(name -> !name.isBlank()).orElse("unknown");
+        final String filter = getFilterString(task);
+        final String enumeratedStates = enumerationToString(result.getVars(), result.getEnumeratedStates());
+        final Dartagnan.ExitCode exitCode = switch (result.getStatus()) {
+            case COMPLETE -> NORMAL_TERMINATION;
+            case LIMITED, INCOMPLETE -> BOUNDED_RESULT;
+        };
+
+        return new Output(exitCode,
+                toEnumerationSummary(programSource, filter, enumeratedStates, result.getStatus(), solver.getRuntime())
+        );
+
+    }
+
+    private String enumerationToString(List<Expression> vars, List<? extends Map<Expression, Expression>> enumeratedStates) {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("Observables: ").append(Lists.transform(vars, this::compactExprString)).append("\n");
+        sb.append("#Observed states: ").append(enumeratedStates.size()).append("\n");
+        sb.append("============ Outcomes ============\n");
+        for (Map<Expression, Expression> state : enumeratedStates) {
+            sb.append(vars.stream()
+                    .map(var -> compactExprString(var) + "=" + compactExprString(state.get(var)))
+                    .collect(Collectors.joining(", " , "{ ", " }\n" )));
+        }
+        sb.append("==================================\n");
+
+        return sb.toString();
+    }
+
+    private String compactExprString(Expression expr) {
+        return switch (expr) {
+            case Register reg -> reg.getThread().getName() + ":" + reg.getName();
+            case IntLiteral intLiteral -> {
+                final BigInteger signedVal = IntegerHelper.normalizeSigned(intLiteral.getValue(), intLiteral.getType().getBitWidth());
+                yield signedVal.toString();
+            }
+            default -> expr.toString();
+        };
+    }
+
+    private static String toEnumerationSummary(String test, String filter, String enumerationOutput, EnumerationStatus status, long time) {
+
+        final String shownTest = formatOptional("Test: %s%n", test);
+        final String shownFilter = formatOptional("Filter: %s%n", filter);
+        final String shownTime = time > 0 ? String.format("Time: %s", Utils.toTimeString(time)) : "";
+        final String shownStatus = "Result: %s%n".formatted(status);
+
+        return String.format("%s%s%s%s%s",
+                shownTest, shownFilter, enumerationOutput, shownStatus, shownTime);
+    }
+
+    // ------------------------------------------------------------------------------
+    // Verification
+
     public Output getOutputFromSolver(VerificationTaskSolver solver) {
+        final Output output = getVerificationOutput(solver);
+        if (!(solver.getTask() instanceof WitnessValidationTask)) {
+            return output;
+        }
+        return new Output(toValidationExitCode(output.exitCode(), solver.getResult().getStatus()), output.summary());
+    }
+
+    // A validator confirms the witness by finding the violation it describes.
+    private static ExitCode toValidationExitCode(ExitCode verificationCode, VerificationStatus status) {
+        return switch (status) {
+            case FAIL -> NORMAL_TERMINATION;
+            case UNKNOWN -> verificationCode == BOUNDED_RESULT ? BOUNDED_RESULT : WITNESS_NOT_VALIDATED;
+            case PASS -> WITNESS_NOT_VALIDATED;
+        };
+    }
+
+    private Output getVerificationOutput(VerificationTaskSolver solver) {
         final VerificationTask task = solver.getTask();
         final VerificationResult result = solver.getResult();
         final VerificationStatus status = result.getStatus();
@@ -148,18 +242,20 @@ public class OutputGenerator {
                 ? p.getMetadata(SourcePath.class).toString()
                 : Optional.ofNullable(p.getName()).filter(name -> !name.isBlank()).orElse("unknown");
         final EnumSet<Property> props = task.getProperties();
-        final IREvaluator model = result.hasModel() ? result.getModel() : null;
-        final boolean hasViolationsWithModel = status == FAIL && model != null;
-        final boolean hasViolationsWithoutWitness = status == FAIL && model == null;
+        final Execution execution = result.hasExecution() ? result.getExecution() : null;
+        final boolean hasViolationsWithModel = status == FAIL && execution != null;
+        final boolean hasViolationsWithoutWitness = status == FAIL && execution == null;
         final long time = solver.getRuntime();
 
         // ----------------- Generate optional witness -----------------
         batchIndex++;
-        try {
-            witnessFile = generateWitnessIfAble(result, getWitnessFilename(programSource));
-        } catch (IOException ex) {
-            logger.warn("Failed to generate witness file.", ex);
-            witnessFile = null;
+        witnessFile = null;
+        if (!(task instanceof WitnessValidationTask)) {
+            try {
+                witnessFile = generateWitnessIfAble(result, getWitnessFilename(programSource));
+            } catch (IOException ex) {
+                logger.warn("Failed to generate witness file.", ex);
+            }
         }
 
         // ----------------- Generate output of verification result -----------------
@@ -169,63 +265,60 @@ public class OutputGenerator {
         StringBuilder details = new StringBuilder();
         if (hasViolationsWithModel) {
 
-            if (props.contains(PROGRAM_SPEC) && model.propertyViolated(PROGRAM_SPEC)) {
-                List<Assert> violations = p.getThreadEvents(Assert.class)
-                        .stream().filter(model::assertionViolated)
+            if (props.contains(PROGRAM_SPEC) && result.isViolated(PROGRAM_SPEC)) {
+                List<Assert> violations = execution.getEvents(Assert.class)
+                        .stream().filter(execution::assertionViolated)
                         .toList();
                 for (Assert ass : violations) {
                     appendTo(details, ass, synContext);
                 }
-                return new Output(PROGRAM_SPEC_VIOLATION, toSummary(programSource, filter, FAIL,
+                return new Output(PROGRAM_SPEC_VIOLATION, toVerificationSummary(programSource, filter, FAIL,
                         getSpecificationString(p), PROGRAM_SPEC_REASON, details.toString(), time, witnessFile));
             }
 
-            if (props.contains(TERMINATION) && model.propertyViolated(TERMINATION)) {
-                for (Event e : p.getThreadEvents()) {
-                    final boolean isStuckLoop = e instanceof CondJump jump
-                            && e.hasTag(Tag.NONTERMINATION) && !e.hasTag(Tag.BOUND)
-                            && model.jumpTaken(jump);
-                    final boolean isStuckBarrier = e instanceof BlockingEvent barrier
-                            && model.isBlocked(barrier);
-
-                    if (isStuckLoop || isStuckBarrier) {
-                        appendTo(details, e, synContext);
+            if (props.contains(TERMINATION) && result.isViolated(TERMINATION)) {
+                for (ThreadExecution thread : execution.getThreads()) {
+                    for (Event e : thread.getTrace()) {
+                        final boolean isStuckLoop = e instanceof CondJump jump
+                                && e.hasTag(Tag.NONTERMINATION) && !e.hasTag(Tag.BOUND)
+                                && execution.jumpTaken(jump);
+                        if (isStuckLoop) {
+                            appendTo(details, e, synContext);
+                        }
+                    }
+                    // Blocked events are not executed, so they come after the trace.
+                    for (Event barrier : thread.getBlockedEvents()) {
+                        appendTo(details, barrier, synContext);
                     }
                 }
-                return new Output(TERMINATION_VIOLATION, toSummary(programSource, filter, FAIL,
+                return new Output(TERMINATION_VIOLATION, toVerificationSummary(programSource, filter, FAIL,
                         "", TERMINATION_REASON, details.toString(), time, witnessFile));
             }
 
-            if (props.contains(TRACKABILITY) && model.propertyViolated(TRACKABILITY)) {
+            if (props.contains(TRACKABILITY) && result.isViolated(TRACKABILITY)) {
                 for (MemoryObject o : p.getMemory().getObjects()) {
-                    if (model.isLeaked(o) && !model.isTrackable(o)) {
+                    if (result.getUntrackableObjects().contains(o)) {
                         appendTo(details, o.getAllocationSite(), synContext);
                     }
                 }
-                return new Output(MEMORY_TRACKABILITY_VIOLATION, toSummary(programSource, filter, FAIL,
+                return new Output(MEMORY_TRACKABILITY_VIOLATION, toVerificationSummary(programSource, filter, FAIL,
                         "", SVCOMP_UNTRACKABLE_OBJECT_REASON, details.toString(), time, witnessFile));
             }
 
-            if (props.contains(CAT_SPEC)) {
-                final List<Axiom> violatedCATSpecs = task.getMemoryModel().getAxioms().stream()
-                        .filter(Axiom::isFlagged)
-                        .filter(model::isFlaggedAxiomViolated)
-                        .toList();
-                if (!violatedCATSpecs.isEmpty()) {
-                    return new Output(CAT_SPEC_VIOLATION, toSummary(programSource, filter, FAIL,
-                            "", CAT_SPEC_REASON, getFlaggedPairsOutput(task, model, synContext), time, witnessFile));
-                }
+            if (props.contains(CAT_SPEC) && result.isViolated(CAT_SPEC)) {
+                return new Output(CAT_SPEC_VIOLATION, toVerificationSummary(programSource, filter, FAIL,
+                        "", CAT_SPEC_REASON, getFlaggedPairsOutput(task, execution, synContext), time, witnessFile));
             }
 
             throw new RuntimeException("Unreachable");
         } else if (hasViolationsWithoutWitness) {
             // Only for programs with exists/forall specifications
-            return new Output(NORMAL_TERMINATION, toSummary(programSource, filter, status,
+            return new Output(NORMAL_TERMINATION, toVerificationSummary(programSource, filter, status,
                     getSpecificationString(p), PROGRAM_SPEC_REASON, details.toString(), time, witnessFile));
-        } else if (status == UNKNOWN && model != null) {
+        } else if (status == UNKNOWN && execution != null) {
             // We reached unrolling bounds.
             final List<Event> reachedBounds = p.getThreadEventsWithAllTags(Tag.BOUND)
-                    .stream().filter(model::isExecuted)
+                    .stream().filter(execution::isExecuted)
                     .toList();
             for (Event bound : reachedBounds) {
                 details
@@ -238,47 +331,41 @@ public class OutputGenerator {
             } catch (IOException e) {
                 logger.warn("Failed to save bounds file: {}", e.getLocalizedMessage());
             }
-            return new Output(BOUNDED_RESULT, toSummary(programSource, filter, status,
+            return new Output(BOUNDED_RESULT, toVerificationSummary(programSource, filter, status,
                     "", BOUND_REASON, details.toString(), time, witnessFile));
         }
 
         // We consider those cases without an explicit return to yield normal termination.
         // This includes verification of litmus code, independent of the verification result.
-        return new Output(NORMAL_TERMINATION, toSummary(programSource, filter, status,
+        return new Output(NORMAL_TERMINATION, toVerificationSummary(programSource, filter, status,
                 "", "", details.toString(), time, witnessFile));
     }
 
     private Path generateWitnessIfAble(VerificationResult result, String filename) throws IOException {
-        if (!result.hasModel()
-                || (result.getStatus() == UNKNOWN && !generateWitnessForUnknown)
-                || witnessType == WitnessType.NONE) {
+        final VerificationStatus status = result.getStatus();
+        if (witnessType == WitnessType.NONE || (status == UNKNOWN && !generateWitnessForUnknown)) {
             return null;
         }
 
-        final VerificationTask task = result.getTask();
-        final ExecutionModelNext model = fromIREvaluator(result.getModel());
         switch (witnessType) {
             case DOT, PNG -> {
+                if (!result.hasExecution()) {
+                    return null;
+                }
+                final VerificationTask task = result.getTask();
+                final Execution execution = result.getExecution();
                 final SyntacticContextAnalysis synContext = newInstance(task.getProgram());
                 // RF edges give both ordering and data flow information, thus even when the pair is in PO
                 // we get some data flow information by observing the edge
                 // CO edges only give ordering information which is known if the pair is also in PO
-                return generateGraphvizFile(model, task.getProgram().getName(), (x, y) -> true,
-                        (x, y) -> !x.getThreadModel().getThread().equals(y.getThreadModel().getThread()),
+                return generateGraphvizFile(execution, task.getProgram().getName(), (x, y) -> true,
+                        (x, y) -> !x.getThread().equals(y.getThread()),
                         getOrCreateOutputDirectory(), filename,
                         synContext, witnessType.convertToPng(), task.getConfig()
                 );
             }
             case SV -> {
-                final var witness = forViolation(model, task.getProgram());
-                if (witness.isEmpty()) {
-                    logger.warn("SV-COMP violation witnesses are supported only for the following properties: {}.",
-                            String.join(", ", supportedPropertyNames()));
-                    return null;
-                }
-                final Path witnessFile = getOrCreateOutputDirectory().resolve(filename + ".yml");
-                write(witness.get(), witnessFile);
-                return witnessFile;
+                return svcompOutput.generate(result, getOrCreateOutputDirectory().resolve(filename + ".yml"));
             }
         }
 
@@ -340,36 +427,39 @@ public class OutputGenerator {
         details.append("\n");
     }
 
-    private static String getFlaggedPairsOutput(VerificationTask task, IREvaluator model, SyntacticContextAnalysis synContext) {
+    private static String getFlaggedPairsOutput(VerificationTask task, Execution execution, SyntacticContextAnalysis synContext) {
         if (!task.getProperties().contains(CAT_SPEC)) {
             return "";
         }
 
-        final Wmm wmm = task.getMemoryModel();
         final StringBuilder output = new StringBuilder();
-        for (Axiom ax : wmm.getAxioms()) {
-            if (ax.isFlagged() && model.isFlaggedAxiomViolated(ax)) {
-                StringBuilder violatingPairs = new StringBuilder("\tFlag " + Optional.ofNullable(ax.getName()).orElse(ax.getRelation().getNameOrTerm())).append("\n");
-                model.eventGraph(ax.getRelation()).apply((e1, e2) -> {
-                    final String callSeparator = " -> ";
-                    final String callStackFirst = makeContextString(
-                            synContext.getContextInfo(e1).getContextOfType(CallContext.class),
-                            callSeparator);
-                    final String callStackSecond = makeContextString(
-                            synContext.getContextInfo(e2).getContextOfType(CallContext.class),
-                            callSeparator);
+        for (Axiom ax : execution.getRaisedFlags()) {
+            StringBuilder violatingPairs = new StringBuilder("\tFlag " + Optional.ofNullable(ax.getName()).orElse(ax.getRelation().getNameOrTerm())).append("\n");
+            final List<Event[]> pairs = new ArrayList<>();
+            execution.getRelation(ax.getRelation()).apply((e1, e2) -> pairs.add(new Event[]{ e1, e2 }));
+            // The graph iterates in hash order, so we sort the pairs to get a deterministic output.
+            pairs.sort(Comparator.<Event[]>comparingInt(p -> p[0].getGlobalId()).thenComparingInt(p -> p[1].getGlobalId()));
+            for (Event[] pair : pairs) {
+                final Event e1 = pair[0];
+                final Event e2 = pair[1];
+                final String callSeparator = " -> ";
+                final String callStackFirst = makeContextString(
+                        synContext.getContextInfo(e1).getContextOfType(CallContext.class),
+                        callSeparator);
+                final String callStackSecond = makeContextString(
+                        synContext.getContextInfo(e2).getContextOfType(CallContext.class),
+                        callSeparator);
 
-                    violatingPairs
-                            .append("\t").append(callStackFirst).append(callStackFirst.isEmpty() ? "" : callSeparator)
-                            .append(getSourceLocationString(e1))
-                            .append(" / ").append(callStackSecond).append(callStackSecond.isEmpty() ? "" : callSeparator)
-                            .append(getSourceLocationString(e2))
-                            .append("\t(E").append(e1.getGlobalId())
-                            .append(" / E").append(e2.getGlobalId()).append(")")
-                            .append("\n");
-                });
-                output.append(violatingPairs);
+                violatingPairs
+                        .append("\t").append(callStackFirst).append(callStackFirst.isEmpty() ? "" : callSeparator)
+                        .append(getSourceLocationString(e1))
+                        .append(" / ").append(callStackSecond).append(callStackSecond.isEmpty() ? "" : callSeparator)
+                        .append(getSourceLocationString(e2))
+                        .append("\t(E").append(e1.getGlobalId())
+                        .append(" / E").append(e2.getGlobalId()).append(")")
+                        .append("\n");
             }
+            output.append(violatingPairs);
         }
 
         return output.toString();
@@ -399,8 +489,8 @@ public class OutputGenerator {
         return isTrivialFilter ? "" : filter.toString();
     }
 
-    private static String toSummary(String programSource, String filter, VerificationStatus status, String condition,
-                                    String reason, String details, long time, Path witness) {
+    private static String toVerificationSummary(String programSource, String filter, VerificationStatus status, String condition,
+                                                String reason, String details, long time, Path witness) {
 
         final String shownTest = formatOptional("Test: %s%n", programSource);
         final String shownFilter = formatOptional("Filter: %s%n", filter);

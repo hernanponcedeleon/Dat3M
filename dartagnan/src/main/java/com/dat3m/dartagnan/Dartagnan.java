@@ -1,19 +1,22 @@
 package com.dat3m.dartagnan;
 
+import com.dat3m.dartagnan.configuration.Mode;
 import com.dat3m.dartagnan.configuration.OptionInfo;
 import com.dat3m.dartagnan.configuration.ProgressModel;
 import com.dat3m.dartagnan.configuration.Property;
 import com.dat3m.dartagnan.exception.MalformedProgramException;
-import com.dat3m.dartagnan.parsers.cat.ParserCat;
-import com.dat3m.dartagnan.parsers.program.ProgramParser;
-import com.dat3m.dartagnan.parsers.program.utils.Pipelines;
+import com.dat3m.dartagnan.frontend.cat.ParserCat;
+import com.dat3m.dartagnan.frontend.ProgramParser;
+import com.dat3m.dartagnan.frontend.utils.Pipelines;
 import com.dat3m.dartagnan.program.Entrypoint;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.utils.ExitCode;
-import com.dat3m.dartagnan.verification.TaskSolver;
-import com.dat3m.dartagnan.verification.Task;
-import com.dat3m.dartagnan.verification.Task.TaskBuilder;
+import com.dat3m.dartagnan.task.TaskSolver;
+import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.Task.TaskBuilder;
+import com.dat3m.dartagnan.task.verification.WitnessValidationTask;
 import com.dat3m.dartagnan.wmm.Wmm;
+import com.dat3m.dartagnan.witness.svcomp.ViolationWitness;
+import com.dat3m.dartagnan.witness.svcomp.WitnessYamlParser;
 import com.google.common.io.CharSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +35,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.dat3m.dartagnan.configuration.OptionNames.*;
-import static com.dat3m.dartagnan.utils.ExitCode.NORMAL_TERMINATION;
+import static com.dat3m.dartagnan.Dartagnan.ExitCode.NORMAL_TERMINATION;
 import static com.dat3m.dartagnan.utils.EnvironmentInfo.*;
 import static com.dat3m.dartagnan.utils.Utils.getFileExtension;
 
@@ -66,6 +69,10 @@ public class Dartagnan {
         final Path catFile  = getCatFileFromArgs(args);
         final List<Path> progFiles = getProgramFilesFromArgs(args, programParser::isSupportedFile);
         final boolean isBatchMode = progFiles.size() > 1;
+        if (isBatchMode && o.getValidationWitnessPath().isPresent()) {
+            throw new IllegalArgumentException("Cannot validate a witness in batch mode");
+        }
+        final Optional<ViolationWitness> witness = o.getValidationWitnessPath().map(Dartagnan::parseWitness);
         final OutputGenerator outputGenerator = OutputGenerator.create(isBatchMode, config);
 
         final Set<String> neededTools = progFiles.stream()
@@ -89,16 +96,20 @@ public class Dartagnan {
                             () -> new MalformedProgramException(String.format("Program has no function named %s. Select a different entry point.", o.getEntryFunction())))));
                 }
                 final Wmm mcm = new ParserCat(o.getCatIncludePath()).parse(catFile);
-                final TaskBuilder builder = Task.builder()
-                        .withConfig(config)
-                        .withProgressModel(o.getProgressModel());
+                final TaskBuilder builder = (witness.isPresent()
+                        ? WitnessValidationTask.builder(witness.get())
+                        : Task.builder().withProgressModel(o.getProgressModel()))
+                        .withConfig(config);
                 // If the arch has been set during parsing (this only happens for litmus tests)
                 // and the user did not explicitly add the target option, we use the one
                 // obtained during parsing.
                 if (p.getArch() != null && !config.hasProperty(TARGET)) {
                     builder.withTarget(p.getArch());
                 }
-                final Task task = builder.build(p, mcm, o.getProperty());
+                final Task task = switch (o.getMode()) {
+                    case VERIFICATION -> builder.build(p, mcm, o.getProperty());
+                    case ENUMERATION ->  builder.buildEnumerationTask(p, mcm);
+                };
 
                 // ----------- Solve task ----------
                 final TaskSolver taskSolver = TaskSolver.create(task);
@@ -114,7 +125,7 @@ public class Dartagnan {
 
         printOutputs(outputs, catFile, config);
         // Running batch mode results in normal termination independent of the individual results
-        final ExitCode exitCode = isBatchMode ? NORMAL_TERMINATION : outputs.get(0).exitCode();
+        final ExitCode exitCode = isBatchMode ? NORMAL_TERMINATION : outputs.getFirst().exitCode();
         exit(exitCode);
     }
 
@@ -138,7 +149,7 @@ public class Dartagnan {
         }
 
         if (outputs.size() == 1) {
-            System.out.println(outputs.get(0));
+            System.out.println(outputs.getFirst());
         } else {
             System.out.println("================ Configuration ==================");
             System.out.println("cat = " + catFile);
@@ -166,6 +177,14 @@ public class Dartagnan {
                 .addConverter(ProgressModel.Hierarchy.class, ProgressModel.HIERARCHY_CONVERTER)
                 .loadFromSource(source, ".", ".")
                 .build();
+    }
+
+    private static ViolationWitness parseWitness(Path path) {
+        try {
+            return WitnessYamlParser.parse(path);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Cannot parse witness '%s'".formatted(path), exception);
+        }
     }
 
     private static Path getCatFileFromArgs(String[] args) throws IOException {
@@ -198,7 +217,7 @@ public class Dartagnan {
                     .filter(isSupportedFile)
                     .sorted(Comparator.comparing(Path::toString))
                     .toList();
-        } catch (IOException e) {
+        } catch (IOException _) {
             logger.error("There was an I/O error when accessing path {}", path);
             return List.of();
         }
@@ -214,10 +233,29 @@ public class Dartagnan {
         }
 
         @Option(
+                name = MODE,
+                description = "The mode of operation: verification (default) or enumeration",
+                toUppercase = true)
+        private Mode mode = Mode.getDefault();
+
+        public Mode getMode() {
+            return mode;
+        }
+
+        @Option(
                 name = PROPERTY,
                 description = "A combination of properties to check for: program_spec, termination, cat_spec (defaults to all).",
                 toUppercase = true)
         private EnumSet<Property> property = Property.getDefault();
+
+        @Option(
+                name = VALIDATE,
+                description = "Validate the violation witness at the given path.")
+        private String validationWitnessPath;
+
+        public Optional<Path> getValidationWitnessPath() {
+            return Optional.ofNullable(validationWitnessPath).map(Path::of);
+        }
 
         public EnumSet<Property> getProperty() {
             return property;
@@ -272,4 +310,34 @@ public class Dartagnan {
         }
     }
 
+    // ========================================== Exit Codes ==========================================
+
+    public enum ExitCode {
+        // Normal termination
+        NORMAL_TERMINATION, BOUNDED_RESULT,
+        // Verification errors
+        PROGRAM_SPEC_VIOLATION, CAT_SPEC_VIOLATION, TERMINATION_VIOLATION, DATA_RACE_FREEDOM_VIOLATION,
+        MEMORY_TRACKABILITY_VIOLATION,
+        // Witness validation errors
+        WITNESS_NOT_VALIDATED, WRONG_WITNESS_FILE,
+        // Unexpected results
+        UNKNOWN_ERROR, TIMEOUT_ELAPSED, CANCELED;
+
+        public int asInt() {
+            return switch (this) {
+                case NORMAL_TERMINATION -> 0;
+                case BOUNDED_RESULT -> 1;
+                case PROGRAM_SPEC_VIOLATION -> 10;
+                case CAT_SPEC_VIOLATION -> 11;
+                case TERMINATION_VIOLATION -> 12;
+                case DATA_RACE_FREEDOM_VIOLATION -> 13;
+                case MEMORY_TRACKABILITY_VIOLATION -> 14;
+                case WITNESS_NOT_VALIDATED -> 20;
+                case WRONG_WITNESS_FILE -> 21;
+                case UNKNOWN_ERROR -> 30;
+                case TIMEOUT_ELAPSED -> 31;
+                case CANCELED -> 32;
+            };
+        }
+    }
 }

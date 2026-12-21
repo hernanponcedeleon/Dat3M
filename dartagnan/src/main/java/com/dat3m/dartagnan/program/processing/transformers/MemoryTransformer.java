@@ -4,11 +4,10 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.Type;
 import com.dat3m.dartagnan.expression.processing.ExprTransformer;
 import com.dat3m.dartagnan.expression.type.ScopedPointerType;
-import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.parsers.program.visitors.spirv.decorations.BuiltIn;
-import com.dat3m.dartagnan.program.Thread;
+import com.dat3m.dartagnan.frontend.spirv.Spirv;
+import com.dat3m.dartagnan.frontend.spirv.decorations.BuiltIn;
 import com.dat3m.dartagnan.program.*;
-import com.dat3m.dartagnan.program.event.Tag;
+import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.program.memory.ScopedPointerVariable;
 import com.dat3m.dartagnan.program.memory.VirtualMemoryObject;
@@ -25,9 +24,9 @@ public class MemoryTransformer extends ExprTransformer {
 
     // Thread / Subgroup / Workgroup / QueueFamily / Device
     private static final List<String> namePrefixes = List.of("T", "S", "W", "Q", "D");
-    private static final Type archType = TypeFactory.getInstance().getArchType();
 
     private final Program program;
+    private final Type pointerType;
     private final Function function;
     private final BuiltIn builtIn;
     private final List<? extends Map<MemoryObject, MemoryObject>> scopeMapping;
@@ -40,6 +39,7 @@ public class MemoryTransformer extends ExprTransformer {
 
     public MemoryTransformer(ThreadGrid grid, Function function, BuiltIn builtIn, Set<ScopedPointerVariable> variables) {
         this.program = function.getProgram();
+        this.pointerType = program.getPointerType();
         this.function = function;
         this.builtIn = builtIn;
         this.scopeMapping = Stream.generate(() -> new HashMap<MemoryObject, MemoryObject>()).limit(namePrefixes.size()).toList();
@@ -67,7 +67,7 @@ public class MemoryTransformer extends ExprTransformer {
         builtIn.setThreadId(tid);
         registerMapping = function.getRegisters().stream().collect(
                 toMap(r -> r, r -> {
-                    Type type = r.getType() instanceof ScopedPointerType ? archType : r.getType();
+                    Type type = r.getType() instanceof ScopedPointerType ? pointerType : r.getType();
                     return thread.getOrNewRegister(r.getName(), type);
                 }));
         nonDetMapping = new HashMap<>();
@@ -98,21 +98,21 @@ public class MemoryTransformer extends ExprTransformer {
         String storageClass = pointerMapping.get(memObj).getScopeId();
         return switch (storageClass) {
             // Device-level memory (keep the same instance)
-            case Tag.Spirv.SC_UNIFORM_CONSTANT,
-                    Tag.Spirv.SC_UNIFORM,
-                    Tag.Spirv.SC_OUTPUT,
-                    Tag.Spirv.SC_CROSS_WORKGROUP,
-                    Tag.Spirv.SC_PUSH_CONSTANT,
-                    Tag.Spirv.SC_ATOMIC_COUNTER,
-                    Tag.Spirv.SC_IMAGE,
-                    Tag.Spirv.SC_STORAGE_BUFFER,
-                    Tag.Spirv.SC_PHYS_STORAGE_BUFFER -> memObj;
+            case Spirv.SC_UNIFORM_CONSTANT,
+                    Spirv.SC_UNIFORM,
+                    Spirv.SC_OUTPUT,
+                    Spirv.SC_CROSS_WORKGROUP,
+                    Spirv.SC_PUSH_CONSTANT,
+                    Spirv.SC_ATOMIC_COUNTER,
+                    Spirv.SC_IMAGE,
+                    Spirv.SC_STORAGE_BUFFER,
+                    Spirv.SC_PHYS_STORAGE_BUFFER -> memObj;
             // Private memory (copy for each new thread)
-            case Tag.Spirv.SC_INPUT,
-                    Tag.Spirv.SC_PRIVATE,
-                    Tag.Spirv.SC_FUNCTION -> applyMapping(memObj, 0);
+            case Spirv.SC_INPUT,
+                    Spirv.SC_PRIVATE,
+                    Spirv.SC_FUNCTION -> applyMapping(memObj, 0);
             // Workgroup-level memory (copy for each new workgroup)
-            case Tag.Spirv.SC_WORKGROUP -> applyMapping(memObj, 2);
+            case Spirv.SC_WORKGROUP -> applyMapping(memObj, 2);
             default -> throw new UnsupportedOperationException(
                     "Unsupported storage class " + storageClass);
         };

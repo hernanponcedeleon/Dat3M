@@ -13,6 +13,7 @@ import com.dat3m.dartagnan.program.memory.MemoryObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigInteger;
 import java.util.List;
 
 public class LogThreadStatistics implements ProgramProcessor {
@@ -39,26 +40,25 @@ public class LogThreadStatistics implements ProgramProcessor {
         for (Thread thread : threads) {
             for (Event e : thread.getEvents()) {
                 totalEventCount++;
-                if (e instanceof Init) {
-                    initCount++;
-                } else if (e instanceof Store) {
-                    storeCount++;
-                } else if (e instanceof Load) {
-                    loadCount++;
-                } else if (e instanceof GenericVisibleEvent) {
-                    otherVisibleCount++;
-                } else if (e instanceof CodeAnnotation) {
-                    annotationCount++;
+                switch (e) {
+                    case Init _ -> initCount++;
+                    case Store _ -> storeCount++;
+                    case Load _ -> loadCount++;
+                    case GenericVisibleEvent _ -> otherVisibleCount++;
+                    case CodeAnnotation _ -> annotationCount++;
+                    default -> { }
                 }
             }
         }
 
         int numNonInitThreads = (int)threads.stream().filter(t -> !(t.getEntry().getSuccessor() instanceof Init)).count();
-        int staticAddressSpaceSize = program.getMemory().getObjects().stream()
-                .filter(m -> m.isStaticallyAllocated() && m.hasKnownSize()).mapToInt(MemoryObject::getKnownSize).sum();
-        int dynamicAddressSpaceSize = program.getMemory().getObjects().stream()
-                .filter(m -> m.isDynamicallyAllocated() && m.hasKnownSize()).mapToInt(MemoryObject::getKnownSize).sum();
-        int totalAddressSpaceSize = dynamicAddressSpaceSize + staticAddressSpaceSize;
+        BigInteger staticAddressSpaceSize = program.getMemory().getObjects().stream()
+                .filter(m -> m.isStaticallyAllocated() && m.hasKnownSize()).map(MemoryObject::getKnownSize)
+                .reduce(BigInteger.ZERO, BigInteger::add);
+        BigInteger dynamicAddressSpaceSize = program.getMemory().getObjects().stream()
+                .filter(m -> m.isDynamicallyAllocated() && m.hasKnownSize()).map(MemoryObject::getKnownSize)
+                .reduce(BigInteger.ZERO, BigInteger::add);
+        BigInteger totalAddressSpaceSize = dynamicAddressSpaceSize.add(staticAddressSpaceSize);
         int numUnknownSizedAllocations = Math.toIntExact(program.getMemory().getObjects().stream()
                 .filter(m -> !m.hasKnownSize()).count());
 

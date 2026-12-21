@@ -12,8 +12,6 @@ import com.dat3m.dartagnan.program.event.core.Label;
 import com.dat3m.dartagnan.program.event.functions.FunctionCall;
 import com.dat3m.dartagnan.program.event.functions.Return;
 import com.dat3m.dartagnan.program.event.functions.ValueFunctionCall;
-import com.dat3m.dartagnan.program.event.lang.svcomp.BeginAtomic;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Option;
@@ -83,10 +81,10 @@ public class Inlining implements ProgramProcessor {
             }
             // Check whether recursion bound was reached.
             final Function callTarget = call.getCalledFunction();
-            exitToCallMap.computeIfAbsent(call.getSuccessor(), k -> new ArrayList<>()).add(callTarget);
+            exitToCallMap.computeIfAbsent(call.getSuccessor(), _ -> new ArrayList<>()).add(callTarget);
             final long depth = exitToCallMap.values().stream().filter(c -> c.contains(callTarget)).count();
             if (depth > bound) {
-                final Event boundEvent = EventFactory.newTerminator(function, Tag.BOUND, Tag.NONTERMINATION, Tag.NOOPT);
+                final Event boundEvent = EventFactory.newAbort(Tag.BOUND, Tag.NONTERMINATION, Tag.NOOPT);
                 event = IRHelper.replaceWithMetadata(call, boundEvent);
             } else {
                 if (callTarget instanceof Thread) {
@@ -106,7 +104,7 @@ public class Inlining implements ProgramProcessor {
             if (i == -1) { continue; }
             try {
                 scope = Integer.max(scope, Integer.parseInt(r.getName().substring(0, i)));
-            } catch (NumberFormatException ignore) {}
+            } catch (NumberFormatException _) {}
         }
         return scope;
     }
@@ -120,14 +118,6 @@ public class Inlining implements ProgramProcessor {
         returnMarker.copyAllMetadataFrom(call);
         call.insertBefore(callMarker);
         call.insertAfter(returnMarker);
-        //  --- SVCOMP-specific code ---
-        final boolean isSvcompAtomic = callTarget.name.startsWith("__VERIFIER_atomic");
-        if (isSvcompAtomic) {
-            final BeginAtomic beginAtomic = EventFactory.Svcomp.newBeginAtomic();
-            final EndAtomic endAtomic = EventFactory.Svcomp.newEndAtomic(beginAtomic);
-            call.insertBefore(beginAtomic);
-            call.insertAfter(endAtomic);
-        }
         // =================================================================================
 
         // ================================ Main logic =====================================

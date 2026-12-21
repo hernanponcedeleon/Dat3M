@@ -1,6 +1,8 @@
 package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
+import com.dat3m.dartagnan.frontend.c.linux.Linux;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.Register.UsageType;
@@ -15,14 +17,13 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.program.event.core.*;
-import com.dat3m.dartagnan.program.event.lang.svcomp.EndAtomic;
 import com.dat3m.dartagnan.program.memory.VirtualMemoryObject;
 import com.dat3m.dartagnan.utils.collections.IndexedDomain;
 import com.dat3m.dartagnan.utils.collections.IndexedSet;
 import com.dat3m.dartagnan.utils.collections.SetUtil;
 import com.dat3m.dartagnan.utils.dependable.DependencyGraph;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
 import com.dat3m.dartagnan.wmm.*;
 import com.dat3m.dartagnan.wmm.axiom.Acyclicity;
 import com.dat3m.dartagnan.wmm.axiom.Axiom;
@@ -47,7 +48,6 @@ import static com.dat3m.dartagnan.program.event.Tag.*;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Verify.verify;
-import static com.google.common.collect.Lists.reverse;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 import static java.util.stream.IntStream.iterate;
@@ -137,13 +137,32 @@ public class NativeRelationAnalysis implements RelationAnalysis {
     public void collectDiscrepancies(Set<Relation> relations, Map<Relation, List<EventGraph>> discrepancies) {
         Propagator p = new Propagator();
         Initializer init = getInitializer();
+        // Knowledge of recursively defined relations that is implied by their definitions alone.
+        final Map<Relation, Knowledge> recursiveKnowledge = new HashMap<>();
+        for (Set<DependencyGraph<Relation>.Node> scc : DependencyGraph.from(task.getMemoryModel().getRelations()).getSCCs()) {
+            final Set<Relation> stratum = scc.stream().map(DependencyGraph.Node::getContent).collect(toSet());
+            final boolean isRecursive = stratum.size() > 1
+                    || stratum.stream().anyMatch(r -> r.getDependencies().contains(r));
+            if (isRecursive && !Collections.disjoint(stratum, relations)) {
+                recursiveKnowledge.putAll(recomputeRecursiveKnowledge(stratum));
+            }
+        }
         for (Relation r : relations) {
             final IndexedEventGraph may = newGraph(r);
             final IndexedEventGraph must = newGraph(r);
-            if (r.getDependencies().isEmpty()) {
+            if (recursiveKnowledge.containsKey(r)) {
+                may.addAll(recursiveKnowledge.get(r).getMaySet());
+                must.addAll(recursiveKnowledge.get(r).getMustSet());
+            } else if (r.getDependencies().isEmpty()) {
                 final Knowledge k = r.getDefinition().accept(init);
                 may.addAll(k.getMaySet());
                 must.addAll(k.getMustSet());
+            } else if (r.getDefinition() instanceof TransitiveClosure trans) {
+                // The propagator would start from the current knowledge of <r> itself, which may contain
+                // edges obtained by the extended analysis. Those edges are not implied by the operand.
+                final MutableKnowledge k1 = knowledgeMap.get(trans.getOperand());
+                may.addAll(computeTransitiveClosure(newGraph(r), k1.getMaySet(), true));
+                must.addAll(computeTransitiveClosure(newGraph(r), k1.getMustSet(), false));
             } else {
                 for (Relation c : r.getDependencies()) {
                     p.setSource(c);
@@ -158,7 +177,73 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             may.removeAll(getKnowledge(r).getMaySet());
             final IndexedEventGraph mayDiff = may;
             final IndexedEventGraph mustDiff = IndexedEventGraph.difference(getKnowledge(r).getMustSet(), must);
-            discrepancies.computeIfAbsent(r, k -> new ArrayList<>()).add(IndexedEventGraph.union(mayDiff, mustDiff));
+            final IndexedEventGraph diff = IndexedEventGraph.union(mayDiff, mustDiff);
+            // Edges between contradictory events are already excluded by the encoding of the contradictions.
+            if (!mutex.isEmpty()) {
+                diff.removeAll(mutex);
+                diff.removeAll(mutex.inverse());
+            }
+            discrepancies.computeIfAbsent(r, _ -> new ArrayList<>()).add(diff);
+        }
+    }
+
+    // Recomputes the knowledge of a recursive component from scratch, using the final knowledge of all
+    // relations outside the component but none of the (extended) knowledge of the component itself.
+    private Map<Relation, Knowledge> recomputeRecursiveKnowledge(Set<Relation> stratum) {
+        final Initializer initializer = getInitializer();
+        final Propagator propagator = new Propagator();
+        final Map<Relation, MutableKnowledge> saved = new HashMap<>();
+        final Map<Relation, List<Definition>> dependents = new HashMap<>();
+        final SequencedMap<Relation, List<Delta>> q = new LinkedHashMap<>();
+        for (Relation r : stratum) {
+            saved.put(r, knowledgeMap.get(r));
+            for (Relation dep : r.getDependencies()) {
+                dependents.computeIfAbsent(dep, _ -> new ArrayList<>()).add(r.getDefinition());
+            }
+        }
+        try {
+            for (Relation r : stratum) {
+                final MutableKnowledge k = r.getDefinition().accept(initializer);
+                knowledgeMap.put(r, new MutableKnowledge(newGraph(r), newGraph(r)));
+                q.computeIfAbsent(r, _ -> new ArrayList<>()).add(new Delta(k.getMaySet(), k.getMustSet()));
+            }
+            // Contributions of dependencies outside the component
+            for (Relation r : stratum) {
+                for (Relation dep : r.getDependencies()) {
+                    if (stratum.contains(dep)) {
+                        continue;
+                    }
+                    propagator.setSource(dep);
+                    propagator.setMay(knowledgeMap.get(dep).getMaySet());
+                    propagator.setMust(knowledgeMap.get(dep).getMustSet());
+                    q.computeIfAbsent(r, _ -> new ArrayList<>()).add(r.getDefinition().accept(propagator));
+                }
+            }
+            while (!q.isEmpty()) {
+                final Map.Entry<Relation, List<Delta>> next = q.pollFirstEntry();
+                final Relation relation = next.getKey();
+                final Delta toAdd = combine(next.getValue());
+                if (relation.getDefinition() instanceof Difference difference) {
+                    final MutableKnowledge k = knowledgeMap.get(difference.getSubtrahend());
+                    toAdd.may.removeAll(k.getMustSet());
+                    toAdd.must.removeAll(k.getMaySet());
+                }
+                final Delta delta = joinSet(knowledgeMap.get(relation), toAdd);
+                if (delta.may.isEmpty() && delta.must.isEmpty()) {
+                    continue;
+                }
+                propagator.setSource(relation);
+                propagator.setMay(delta.may);
+                propagator.setMust(delta.must);
+                for (Definition c : dependents.getOrDefault(relation, List.of())) {
+                    q.computeIfAbsent(c.getDefinedRelation(), _ -> new ArrayList<>()).add(c.accept(propagator));
+                }
+            }
+            final Map<Relation, Knowledge> result = new HashMap<>();
+            stratum.forEach(r -> result.put(r, knowledgeMap.get(r)));
+            return result;
+        } finally {
+            knowledgeMap.putAll(saved);
         }
     }
 
@@ -170,7 +255,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         final Map<Relation, List<Definition>> dependents = new HashMap<>();
         for (Relation r : memoryModel.getRelations()) {
             for (Relation d : r.getDependencies()) {
-                dependents.computeIfAbsent(d, k -> new ArrayList<>()).add(r.getDefinition());
+                dependents.computeIfAbsent(d, _ -> new ArrayList<>()).add(r.getDefinition());
             }
         }
         // ------------------------------------------------
@@ -199,7 +284,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         logger.trace("Regular analysis for component {}", scc);
         Set<Relation> stratum = scc.stream().map(DependencyGraph.Node::getContent).collect(toSet());
         // the algorithm has deterministic order, only if all components are deterministically-ordered
-        Map<Relation, List<Delta>> qLocal = new LinkedHashMap<>();
+        SequencedMap<Relation, List<Delta>> qLocal = new LinkedHashMap<>();
         // move from global queue
         for (Relation r : stratum) {
             List<Delta> d = qGlobal.remove(r);
@@ -209,7 +294,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         }
         // repeat until convergence
         while (!qLocal.isEmpty()) {
-            Relation relation = qLocal.keySet().iterator().next();
+            final Map.Entry<Relation, List<Delta>> next = qLocal.pollFirstEntry();
+            Relation relation = next.getKey();
             logger.trace("Regular knowledge update for '{}'", relation);
 
             //  A fix for https://github.com/hernanponcedeleon/Dat3M/issues/523
@@ -224,7 +310,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             //  We fix this problem by reducing the potentially too large update U(r, x, r') before applying it to r'.
             // TODO: The necessity of the fix suggests that our propagation algorithm is flawed.
             //  We should reconsider our algorithm.
-            final var ddd = qLocal.remove(relation);
+            final var ddd = next.getValue();
             Delta toAdd = combine(ddd);
             if (relation.getDefinition() instanceof Difference difference) {
                 // Our propagated update may be "too large" so we reduce it.
@@ -246,7 +332,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 Relation r = c.getDefinedRelation();
                 Delta d = c.accept(propagator);
                 (stratum.contains(r) ? qLocal : qGlobal)
-                        .computeIfAbsent(r, k -> new ArrayList<>())
+                        .computeIfAbsent(r, _ -> new ArrayList<>())
                         .add(d);
             }
         }
@@ -254,7 +340,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
 
     private Delta combine(List<Delta> deltas) {
         if (deltas.size() == 1) {
-            return deltas.get(0);
+            return deltas.getFirst();
         }
         final var mayDelta = new EventGraph[deltas.size()];
         final var mustDelta = new EventGraph[deltas.size()];
@@ -270,42 +356,60 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         logger.trace("Start");
         Wmm memoryModel = task.getMemoryModel();
         Map<Relation, List<Constraint>> dependents = new HashMap<>();
-        Map<Relation, List<ExtendedDelta>> q = new LinkedHashMap<>();
+        SequencedMap<Relation, List<ExtendedDelta>> q = new LinkedHashMap<>();
         for (Constraint c : memoryModel.getConstraints()) {
             if (c instanceof Axiom axiom && axiom.isFlagged()) {
                 continue;
             }
             for (Relation r : c.getConstrainedRelations()) {
-                dependents.computeIfAbsent(r, k -> new ArrayList<>()).add(c);
+                dependents.computeIfAbsent(r, _ -> new ArrayList<>()).add(c);
             }
             for (Map.Entry<Relation, ExtendedDelta> e :
                     c.accept(new InitialKnowledgeCloser()).entrySet()) {
-                q.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(e.getValue());
+                q.computeIfAbsent(e.getKey(), _ -> new ArrayList<>()).add(e.getValue());
             }
         }
         // repeat until convergence
         while (!q.isEmpty()) {
-            Relation relation = q.keySet().iterator().next();
+            final Map.Entry<Relation, List<ExtendedDelta>> next = q.pollFirstEntry();
+            final Relation relation = next.getKey();
             logger.trace("Extended knowledge update for '{}'", relation);
-            MutableKnowledge knowledge = knowledgeMap.get(relation);
-            ExtendedDelta delta = join(knowledge, q.remove(relation));
+            final MutableKnowledge knowledge = knowledgeMap.get(relation);
+            final IndexedEventGraph contradictions = new IndexedEventGraph(allEvents);
+            final ExtendedDelta delta = join(knowledge, next.getValue(), contradictions);
+            if (!contradictions.isEmpty()) {
+                // The events of a contradiction cannot both be executed, so no relation can relate them.
+                for (Relation r : memoryModel.getRelations()) {
+                    final EventGraph may = knowledgeMap.get(r).getMaySet();
+                    final IndexedEventGraph d = newGraph(r);
+                    contradictions.apply((x, y) -> {
+                        if (may.contains(x, y)) {
+                            d.add(x, y);
+                        }
+                        if (may.contains(y, x)) {
+                            d.add(y, x);
+                        }
+                    });
+                    if (!d.isEmpty()) {
+                        q.computeIfAbsent(r, _ -> new ArrayList<>()).add(new ExtendedDelta(d, newGraph(r)));
+                    }
+                }
+            }
             if (delta.disabled.isEmpty() && delta.enabled.isEmpty()) {
                 continue;
             }
-            mutex.addAll(IndexedEventGraph.difference(delta.enabled, knowledge.getMaySet()));
-            mutex.addAll(IndexedEventGraph.intersection(delta.disabled, knowledge.getMustSet()));
             for (Constraint c : dependents.getOrDefault(relation, List.of())) {
                 logger.trace("Extended propagation from '{}' to '{}'", relation, c);
                 for (Map.Entry<Relation, ExtendedDelta> e :
                         c.accept(new IncrementalKnowledgeCloser(relation, delta.enabled)).entrySet()) {
-                    q.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(e.getValue());
+                    q.computeIfAbsent(e.getKey(), _ -> new ArrayList<>()).add(e.getValue());
                 }
                 if (!(c instanceof Definition)) {
                     continue;
                 }
                 for (Map.Entry<Relation, ExtendedDelta> e :
                         c.accept(new ExtendedPropagator(relation, delta.disabled, delta.enabled)).entrySet()) {
-                    q.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(e.getValue());
+                    q.computeIfAbsent(e.getKey(), _ -> new ArrayList<>()).add(e.getValue());
                 }
             }
         }
@@ -335,7 +439,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         return diff;
     }
 
-    private ExtendedDelta join(MutableKnowledge k, List<ExtendedDelta> l) {
+    private ExtendedDelta join(MutableKnowledge k, List<ExtendedDelta> l, IndexedEventGraph newContradictions) {
         verify(!l.isEmpty(), "empty update in extended analysis");
         final IndexedEventGraph disableSet = IndexedEventGraph.union(l.stream().map(d -> d.disabled)
                 .toArray(IndexedEventGraph[]::new));
@@ -344,7 +448,17 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         disableSet.retainAll(k.getMaySet());
         k.getMaySet().removeAll(disableSet);
         enableSet.removeAll(k.getMustSet());
+        // Enabled edges outside the may-set are contradictions, i.e., their events cannot both be executed.
+        // We record them as such instead of adding them to the must-set (the caller disables them in all relations).
+        newContradictions.addAll(IndexedEventGraph.difference(enableSet, k.getMaySet()));
+        enableSet.retainAll(k.getMaySet());
         k.getMustSet().addAll(enableSet);
+        // Disabled must-edges are contradictions as well. They are removed from the must-set, which keeps it a
+        // subset of the may-set.
+        newContradictions.addAll(IndexedEventGraph.intersection(disableSet, k.getMustSet()));
+        k.getMustSet().removeAll(disableSet);
+        newContradictions.removeAll(mutex);
+        mutex.addAll(newContradictions);
         return new ExtendedDelta(disableSet, enableSet);
     }
 
@@ -603,18 +717,6 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         }
 
         @Override
-        public MutableKnowledge visitCASDependency(CASDependency casDep) {
-            final IndexedEventGraph must = newGraphForDefinition(casDep);
-            for (Event e : program.getThreadEvents()) {
-                if (e.hasTag(IMM.CASDEPORIGIN)) {
-                    // The target of a CASDep is always the successor of the origin
-                    must.add(e, e.getSuccessor());
-                }
-            }
-            return new MutableKnowledge(must, newGraph(must));
-        }
-
-        @Override
         public MutableKnowledge visitSameInstruction(SameInstruction si) {
             final IndexedEventGraph must = newGraphForDefinition(si);
             for (InstructionBoundary end : program.getThreadEvents(InstructionBoundary.class)) {
@@ -641,7 +743,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             Map<Event, Set<Event>> mayMap = new HashMap<>();
             Map<Event, Set<Event>> mustMap = new HashMap<>();
             for (Thread thread : program.getThreads()) {
-                List<Event> locks = reverse(thread.getEvents().stream().filter(e -> e.hasTag(Linux.RCU_LOCK)).collect(toList()));
+                List<Event> locks = thread.getEvents().stream().filter(e -> e.hasTag(Linux.RCU_LOCK)).collect(toList()).reversed();
                 for (Event unlock : thread.getEvents()) {
                     if (!unlock.hasTag(Linux.RCU_UNLOCK)) {
                         continue;
@@ -661,12 +763,12 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                                 lockMutex.containsAll(mayMap.getOrDefault(unlock, Set.of())) &&
                                         unlockMutex.containsAll(mayMap.getOrDefault(lock, Set.of()));
                         may.add(lock, unlock);
-                        mayMap.computeIfAbsent(lock, x -> new HashSet<>()).add(unlock);
-                        mayMap.computeIfAbsent(unlock, x -> new HashSet<>()).add(lock);
+                        mayMap.computeIfAbsent(lock, _ -> new HashSet<>()).add(unlock);
+                        mayMap.computeIfAbsent(unlock, _ -> new HashSet<>()).add(lock);
                         if (noIntermediary) {
                             must.add(lock, unlock);
-                            mustMap.computeIfAbsent(lock, x -> new HashSet<>()).add(unlock);
-                            mustMap.computeIfAbsent(unlock, x -> new HashSet<>()).add(lock);
+                            mustMap.computeIfAbsent(lock, _ -> new HashSet<>()).add(unlock);
+                            mustMap.computeIfAbsent(unlock, _ -> new HashSet<>()).add(lock);
                         }
                     }
                 }
@@ -681,19 +783,6 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             // RMWLoad -> RMWStore
             for (RMWStore store : program.getThreadEvents(RMWStore.class)) {
                 must.add(store.getLoadEvent(), store);
-            }
-            // Atomics blocks: BeginAtomic -> EndAtomic
-            for (EndAtomic end : program.getThreadEvents(EndAtomic.class)) {
-                List<Event> block = end.getBlock().stream().filter(x -> x.hasTag(VISIBLE)).toList();
-                for (int i = 0; i < block.size(); i++) {
-                    final Event e = block.get(i);
-                    final Set<Event> eMutex = execExcluding(e);
-                    for (int j = i + 1; j < block.size(); j++) {
-                        if (!eMutex.contains(block.get(j))) {
-                            must.add(e, block.get(j));
-                        }
-                    }
-                }
             }
             return new MutableKnowledge(must, newGraph(must));
         }
@@ -723,7 +812,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                     }
                     final List<Event> stores = transactionMap.getOrDefault(store, List.of(store));
                     // If Tearing was performed, only iterate the last load and the first store of an instruction.
-                    if (!stores.get(0).equals(store)) {
+                    if (!stores.getFirst().equals(store)) {
                         continue;
                     }
                     final boolean requiresMatchingAddresses = store.doesRequireMatchingAddresses();
@@ -742,7 +831,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                         }
                         final List<Event> loads = transactionMap.getOrDefault(load, List.of(load));
                         // Only match with the last load of an instruction.
-                        if (loads.get(loads.size() - 1).equals(load)) {
+                        if (loads.getLast().equals(load)) {
                             final Set<Event> loadMutex = execExcluding(load);
                             final boolean noIntermediaries = loadMutex.containsAll(intermediaries);
                             addLXSX(may, must, loads, stores, noIntermediaries, requiresMatchingAddresses);
@@ -758,7 +847,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             final boolean sameType = sameType(loads, stores);
             for (int i = 0; i < loads.size(); i++) {
                 final MemoryCoreEvent ld = (MemoryCoreEvent) loads.get(i);
-                final MemoryCoreEvent st = (MemoryCoreEvent) stores.get(i);
+                final MemoryCoreEvent st = sameType ? (MemoryCoreEvent) stores.get(i) : null;
                 if (sameType && requiresMatchingAddresses) {
                     may.add(ld, st);
                 } else {
@@ -776,8 +865,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 return false;
             }
             for (int i = 0; i < loads.size(); i++) {
-                if (loads.get(i) instanceof MemoryCoreEvent ld && stores.get(i) instanceof MemoryCoreEvent st &&
-                        ld.getAccessType().equals(st.getAccessType())) {
+                if (!(loads.get(i) instanceof MemoryCoreEvent ld) || !(stores.get(i) instanceof MemoryCoreEvent st) ||
+                        !ld.getAccessType().equals(st.getAccessType())) {
                     return false;
                 }
             }
@@ -860,7 +949,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 // Remove past reads
                 final IndexedEventGraph deletedEdges = newGraphWithDomain(may);
                 Map<Event, List<Event>> writesByRead = new HashMap<>();
-                may.apply((e1, e2) -> writesByRead.computeIfAbsent(e2, x -> new ArrayList<>()).add(e1));
+                may.apply((e1, e2) -> writesByRead.computeIfAbsent(e2, _ -> new ArrayList<>()).add(e1));
                 for (Load read : program.getThreadEvents(Load.class)) {
                     // The set of same-thread writes as well as init writes that could be read from (all before the read)
                     // sorted by order (init events first)
@@ -902,16 +991,15 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 // This information is not expressible in terms of min/must sets, but
                 // we could still encode it.
                 int sizeBefore = may.size();
-                // Atomics blocks: BeginAtomic -> EndAtomic
-                for (EndAtomic endAtomic : program.getThreadEvents(EndAtomic.class)) {
+                for (List<Event> block : findAtomicBlocks()) {
                     // Collect memEvents of the atomic block
                     List<Store> writes = new ArrayList<>();
                     List<Load> reads = new ArrayList<>();
-                    for (Event b : endAtomic.getBlock()) {
-                        if (b instanceof Load load) {
-                            reads.add(load);
-                        } else if (b instanceof Store store) {
-                            writes.add(store);
+                    for (Event b : block) {
+                        switch (b) {
+                            case Load load -> reads.add(load);
+                            case Store store -> writes.add(store);
+                            default -> { }
                         }
                     }
                     for (Load r : reads) {
@@ -1008,8 +1096,8 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                             must.add(e1, e2);
                         }
                     } else {
-                        String scope1 = Tag.getScopeTag(e1, program.getArch());
-                        String scope2 = Tag.getScopeTag(e2, program.getArch());
+                        String scope1 = ScopeHierarchy.getScopeTag(e1, program.getArch());
+                        String scope2 = ScopeHierarchy.getScopeTag(e2, program.getArch());
                         if (!scope1.isEmpty() && !scope2.isEmpty() && thread1.getScopeHierarchy().canSyncAtScope(thread2.getScopeHierarchy(), scope1)
                                 && thread2.getScopeHierarchy().canSyncAtScope(thread1.getScopeHierarchy(), scope2)) {
                             must.add(e1, e2);
@@ -1069,7 +1157,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
         public MutableKnowledge visitSyncFence(SyncFence syncFence) {
             final IndexedEventGraph may = newGraphForDefinition(syncFence);
             final IndexedEventGraph must = newGraphWithDomain(may);
-            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, Tag.PTX.SC);
+            List<Event> fenceEventsSC = program.getThreadEventsWithAllTags(VISIBLE, FENCE, PTX.SC);
             for (Event e1 : fenceEventsSC) {
                 final Set<Event> e1Mutex = execExcluding(e1);
                 for (Event e2 : fenceEventsSC) {
@@ -1163,14 +1251,35 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             return Map.of();
         }
 
+        private void merge(Map<Relation, ExtendedDelta> map, Relation rel, EventGraph d, EventGraph e) {
+            if (d.isEmpty() && e.isEmpty()) {
+                return;
+            }
+            final ExtendedDelta delta = map.computeIfAbsent(rel, r -> new ExtendedDelta(newGraph(r), newGraph(r)));
+            delta.disabled.addAll(d);
+            delta.enabled.addAll(e);
+        }
+
+        // Edges of 'edges' that no operand of 'operands' other than 'operand' can contain.
+        private IndexedEventGraph enabledOnlyIn(Relation operand, List<Relation> operands, IndexedEventGraph edges) {
+            final IndexedEventGraph e = newGraph(edges);
+            for (Relation other : operands) {
+                if (!other.equals(operand) && !e.isEmpty()) {
+                    e.removeAll(knowledgeMap.get(other).getMaySet());
+                }
+            }
+            return e;
+        }
+
         @Override
         public Map<Relation, ExtendedDelta> visitUnion(Union union) {
             final Relation rel = union.getDefinedRelation();
             final List<Relation> operands = union.getOperands();
             Map<Relation, ExtendedDelta> map = new HashMap<>();
             if (origin.equals(rel)) {
+                // An enabled edge of the union is enabled in an operand, if all other operands exclude it.
                 for (Relation o : operands) {
-                    map.put(o, new ExtendedDelta(disabled, newGraph(rel)));
+                    map.put(o, new ExtendedDelta(disabled, enabledOnlyIn(o, operands, enabled)));
                 }
             }
             if (operands.contains(origin)) {
@@ -1179,6 +1288,18 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                     d.removeAll(knowledgeMap.get(operand).getMaySet());
                 }
                 map.put(rel, new ExtendedDelta(d, enabled));
+                // A disabled operand edge may leave a single operand that can still provide an enabled union edge.
+                final IndexedEventGraph candidates = IndexedEventGraph.intersection(disabled, knowledgeMap.get(rel).getMustSet());
+                if (!candidates.isEmpty()) {
+                    for (Relation o : operands) {
+                        if (!o.equals(origin)) {
+                            final IndexedEventGraph e = enabledOnlyIn(o, operands, candidates);
+                            if (!e.isEmpty()) {
+                                map.put(o, new ExtendedDelta(newGraph(o), e));
+                            }
+                        }
+                    }
+                }
             }
             return map;
         }
@@ -1205,6 +1326,23 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                         .reduce(IndexedEventGraph::intersection)
                         .orElseThrow();
                 map.put(rel, new ExtendedDelta(disabled, e));
+                // An operand edge that became enabled while the intersection excludes it:
+                // If all operands but one are enabled, the remaining operand must exclude it.
+                final IndexedEventGraph candidates = IndexedEventGraph.difference(enabled, knowledgeMap.get(rel).getMaySet());
+                if (!candidates.isEmpty()) {
+                    for (Relation o : operands) {
+                        if (o.equals(origin)) {
+                            continue;
+                        }
+                        final IndexedEventGraph d = newGraph(candidates);
+                        for (Relation other : operands) {
+                            if (!other.equals(o) && !d.isEmpty()) {
+                                d.retainAll(knowledgeMap.get(other).getMustSet());
+                            }
+                        }
+                        merge(map, o, d, EventGraph.empty());
+                    }
+                }
             }
             return map;
         }
@@ -1217,9 +1355,13 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             Map<Relation, ExtendedDelta> map = new HashMap<>();
             if (origin.equals(r0)) {
                 map.put(r1, new ExtendedDelta(IndexedEventGraph.difference(disabled, knowledgeMap.get(r2).getMaySet()), enabled));
+                // r1(x,y) and not r0(x,y) implies r2(x,y); r0(x,y) implies not r2(x,y)
+                map.put(r2, new ExtendedDelta(enabled, IndexedEventGraph.intersection(disabled, knowledgeMap.get(r1).getMustSet())));
             }
             if (origin.equals(r1)) {
                 map.put(r0, new ExtendedDelta(disabled, IndexedEventGraph.difference(enabled, knowledgeMap.get(r2).getMaySet())));
+                // r1(x,y) and not r0(x,y) implies r2(x,y)
+                map.put(r2, new ExtendedDelta(newGraph(r2), IndexedEventGraph.difference(enabled, knowledgeMap.get(r0).getMaySet())));
             }
             if (origin.equals(r2)) {
                 MutableKnowledge k1 = knowledgeMap.get(r1);
@@ -1293,10 +1435,44 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                 }
             }
 
+            // An enabled edge r0(x,z) with a single witness y (r1(x,y) and r2(y,z)) enables both r1(x,y) and r2(y,z).
+            // Candidates are new enabled edges of r0 and enabled edges of r0 whose witnesses got disabled.
+            final IndexedEventGraph witnessCandidates = newGraphWithDomain(k0.getMustSet());
+            if (origin.equals(r0)) {
+                witnessCandidates.addAll(enabled);
+            }
+            if (!disabled.isEmpty() && (origin.equals(r1) || origin.equals(r2))) {
+                final EventGraph mustIn0 = k0.getMustSet().inverse();
+                if (origin.equals(r1)) {
+                    disabled.getDomain().forEach(x -> witnessCandidates.addRange(x, k0.getMustSet().getRange(x)));
+                }
+                if (origin.equals(r2)) {
+                    disabled.getRange().forEach(z -> mustIn0.getRange(z).forEach(x -> witnessCandidates.add(x, z)));
+                }
+            }
+            final IndexedEventGraph e1 = newGraph(r1);
+            final IndexedEventGraph e2 = newGraph(r2);
+            if (!witnessCandidates.isEmpty()) {
+                final EventGraph mayIn2 = k2.getMaySet().inverse();
+                witnessCandidates.apply((x, z) -> {
+                    final Set<Event> witnesses = SetUtil.intersection(k1.getMaySet().getRange(x), mayIn2.getRange(z));
+                    if (witnesses.size() == 1) {
+                        final Event y = witnesses.iterator().next();
+                        // r1(x,y) is only guaranteed if z is executed whenever x and y are
+                        if (exec.isImplied(x, z) || exec.isImplied(y, z)) {
+                            e1.add(x, y);
+                        }
+                        if (exec.isImplied(z, x) || exec.isImplied(y, x)) {
+                            e2.add(y, z);
+                        }
+                    }
+                });
+            }
+
             Map<Relation, ExtendedDelta> map = new HashMap<>();
             map.put(r0, new ExtendedDelta(d0, e0));
-            map.computeIfAbsent(r1, k -> new ExtendedDelta(d1, newGraph(r1))).disabled.addAll(d1);
-            map.computeIfAbsent(r2, k -> new ExtendedDelta(d2, newGraph(r2))).disabled.addAll(d2);
+            merge(map, r1, d1, e1);
+            merge(map, r2, d2, e2);
             return map;
         }
 
@@ -1331,7 +1507,7 @@ public class NativeRelationAnalysis implements RelationAnalysis {
             final Relation r0 = inv.getDefinedRelation();
             final Relation r1 = inv.getOperand();
             if (origin.equals(r0)) {
-                return Map.of(r1, new ExtendedDelta(disabled.inverse(), newGraphWithDomain(disabled)));
+                return Map.of(r1, new ExtendedDelta(disabled.inverse(), enabled.inverse()));
             }
             if (origin.equals(r1)) {
                 return Map.of(r0, new ExtendedDelta(disabled.inverse(), enabled.inverse()));
@@ -1415,9 +1591,53 @@ public class NativeRelationAnalysis implements RelationAnalysis {
                     }
                 });
             }
+            // An enabled edge r0(x,z) whose first (last) step can only be r1(x,y) (r1(y,z)) enables that step.
+            // Candidates are new enabled edges of r0 and enabled edges of r0 whose paths got disabled.
+            final IndexedEventGraph pathCandidates = newGraphWithDomain(k0.getMustSet());
+            if (origin.equals(r0)) {
+                pathCandidates.addAll(enabled);
+            }
+            if (!disabled.isEmpty()) {
+                final EventGraph mustIn0 = k0.getMustSet().inverse();
+                disabled.getDomain().forEach(x -> pathCandidates.addRange(x, k0.getMustSet().getRange(x)));
+                disabled.getRange().forEach(z -> mustIn0.getRange(z).forEach(x -> pathCandidates.add(x, z)));
+            }
+            final IndexedEventGraph e1 = newGraphWithDomain(d1);
+            if (!pathCandidates.isEmpty()) {
+                final EventGraph may0 = k0.getMaySet();
+                final EventGraph mayIn0 = may0.inverse();
+                final EventGraph mayIn1 = k1.getMaySet().inverse();
+                final Set<Event> union = SetUtil.union(may0.getDomain(), mayIn0.getDomain());
+                final IndexedDomain<Event> domain = ((IndexedSet<Event>) union).domain();
+                assert domain.fullSet().containsAll(pathCandidates.eventDomain(Dimension.DOMAIN).fullSet());
+                assert domain.fullSet().containsAll(pathCandidates.eventDomain(Dimension.RANGE).fullSet());
+                pathCandidates.apply((x, z) -> {
+                    if (Tuple.isLoop(x, z)) {
+                        return;
+                    }
+                    final Set<Event> first = domain.newSet(mayIn0.getRange(z));
+                    first.add(z);
+                    first.retainAll(k1.getMaySet().getRange(x));
+                    if (first.size() == 1) {
+                        final Event y = first.iterator().next();
+                        if (y == z || exec.isImplied(x, z) || exec.isImplied(y, z)) {
+                            e1.add(x, y);
+                        }
+                    }
+                    final Set<Event> last = domain.newSet(may0.getRange(x));
+                    last.add(x);
+                    last.retainAll(mayIn1.getRange(z));
+                    if (last.size() == 1) {
+                        final Event y = last.iterator().next();
+                        if (y == x || exec.isImplied(z, x) || exec.isImplied(y, x)) {
+                            e1.add(y, z);
+                        }
+                    }
+                });
+            }
             return Map.of(
                     r0, new ExtendedDelta(d0, e0),
-                    r1, new ExtendedDelta(d1, newGraphWithDomain(d1)));
+                    r1, new ExtendedDelta(d1, e1));
         }
 
         @Override
@@ -1727,5 +1947,30 @@ public class NativeRelationAnalysis implements RelationAnalysis {
 
     private Set<Event> execExcluding(Event event) {
         return exec.excludingEvents(event);
+    }
+
+    // Atomic blocks are delimited by events tagged BEGIN_ATOMIC and END_ATOMIC (they do not nest).
+    // A block contains the events between a BEGIN_ATOMIC and the next END_ATOMIC of its thread
+    // that are not mutually exclusive with the BEGIN_ATOMIC.
+    // If the thread ends inside a block, the block extends to the end of the thread.
+    private List<List<Event>> findAtomicBlocks() {
+        final List<List<Event>> blocks = new ArrayList<>();
+        for (Thread thread : task.getProgram().getThreads()) {
+            Event begin = null;
+            List<Event> block = null;
+            for (Event e : thread.getEvents()) {
+                if (e.hasTag(Svcomp.BEGIN_ATOMIC)) {
+                    begin = e;
+                    block = new ArrayList<>();
+                    blocks.add(block);
+                } else if (e.hasTag(Svcomp.END_ATOMIC)) {
+                    begin = null;
+                    block = null;
+                } else if (begin != null && !exec.areMutuallyExclusive(begin, e)) {
+                    block.add(e);
+                }
+            }
+        }
+        return blocks;
     }
 }

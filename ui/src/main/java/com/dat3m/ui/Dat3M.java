@@ -1,9 +1,9 @@
 package com.dat3m.ui;
 
-import com.dat3m.dartagnan.parsers.cat.ParserCat;
-import com.dat3m.dartagnan.parsers.program.ProgramParser;
+import com.dat3m.dartagnan.frontend.cat.ParserCat;
+import com.dat3m.dartagnan.frontend.ProgramParser;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
 import com.dat3m.dartagnan.wmm.Wmm;
 import com.dat3m.ui.components.AppIcon;
 import com.dat3m.ui.components.Buttons;
@@ -240,7 +240,7 @@ public class Dat3M extends JFrame {
                 shutdownManager = null;
                 try {
                     showOutcome(get(), options, programName, elapsedTime);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                     showFailure("Verification error", "The verification was interrupted.");
                 } catch (ExecutionException e) {

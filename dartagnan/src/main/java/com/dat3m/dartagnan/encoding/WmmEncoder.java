@@ -2,17 +2,24 @@ package com.dat3m.dartagnan.encoding;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.expression.ExpressionFactory;
+import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
 import com.dat3m.dartagnan.program.Program;
+import com.dat3m.dartagnan.program.ScopeHierarchy;
 import com.dat3m.dartagnan.program.analysis.ExecutionAnalysis;
 import com.dat3m.dartagnan.program.analysis.ReachingDefinitionsAnalysis;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.event.*;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.memory.FinalMemoryValue;
+import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.smt.EncodingUtils;
 import com.dat3m.dartagnan.smt.FormulaManagerExt;
 import com.dat3m.dartagnan.wmm.*;
+import com.dat3m.dartagnan.wmm.analysis.PolarityAnalysis;
+import com.dat3m.dartagnan.wmm.analysis.PolarityAnalysis.Polarity;
 import com.dat3m.dartagnan.wmm.analysis.RelationAnalysis;
 import com.dat3m.dartagnan.wmm.axiom.*;
 import com.dat3m.dartagnan.wmm.definition.*;
@@ -22,8 +29,7 @@ import com.dat3m.dartagnan.wmm.utils.Tuple;
 import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
 import com.dat3m.dartagnan.wmm.utils.graph.mutable.MapEventGraph;
 import com.dat3m.dartagnan.wmm.utils.graph.mutable.MutableEventGraph;
-import com.google.common.collect.Iterables;
-import com.google.common.collect.Lists;
+import com.google.common.collect.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
@@ -43,7 +49,6 @@ import static com.dat3m.dartagnan.program.Program.SourceLanguage.LLVM;
 import static com.dat3m.dartagnan.program.event.Tag.*;
 import static com.dat3m.dartagnan.wmm.RelationNameRepository.CO;
 import static com.google.common.base.Preconditions.checkArgument;
-import static com.google.common.base.Verify.verify;
 
 @Options
 public class WmmEncoder {
@@ -54,7 +59,9 @@ public class WmmEncoder {
     private final Wmm memoryModel;
 
     private final AxiomEncoder axiomEncoder = new AxiomEncoder();
+    private final ExecutionAnalysis exec;
     private final ActiveSetAnalysis activeSetAnalysis;
+    private final PolarityAnalysis polarityAnalysis;
 
     // ==============================================================================================
     @Option(name = MEMORY_IS_ZEROED,
@@ -75,19 +82,30 @@ public class WmmEncoder {
             secure = true)
     boolean useSATEncoding = true;
 
+    @Option(name = POLARITY_AWARE_ENCODING,
+            description = "Encode each derived relation only in the direction(s) required by the axioms that " +
+                    "(transitively) use it, instead of a full equivalence (Plaisted-Greenbaum style). " +
+                    "Edge variables of derived relations may then over-approximate (or under-approximate) " +
+                    "the relation in a model.",
+            secure = true)
+    private boolean polarityAware = true;
+
     // ==============================================================================================
 
     private WmmEncoder(EncodingContext ctx) throws InvalidConfigurationException {
         this.context = ctx;
         this.memoryModel = ctx.getTask().getMemoryModel();
+        this.exec = ctx.getAnalysisContext().requires(ExecutionAnalysis.class);
         this.ra = ctx.getAnalysisContext().requires(RelationAnalysis.class);
 
         ctx.getTask().getConfig().inject(this);
         logger.info("{}: {}", MEMORY_IS_ZEROED, memoryIsZeroed);
         logger.info("{}: {}", MULTI_READS, allowMultiReads);
         logger.info("{}: {}", IDL_TO_SAT, useSATEncoding);
+        logger.info("{}: {}", POLARITY_AWARE_ENCODING, polarityAware);
 
-        this.activeSetAnalysis = ActiveSetAnalysis.newInstance(ctx.getTask(), ctx.getAnalysisContext());
+        this.activeSetAnalysis = ctx.getAnalysisContext().requires(ActiveSetAnalysis.class);
+        this.polarityAnalysis = polarityAware ? PolarityAnalysis.of(memoryModel) : null;
     }
 
     public static WmmEncoder withContext(EncodingContext context) throws InvalidConfigurationException {
@@ -127,7 +145,6 @@ public class WmmEncoder {
 
     public BooleanFormula encodeLastCoConstraints() {
         final Program program = context.getTask().getProgram();
-        final ExecutionAnalysis exec = context.getAnalysisContext().requires(ExecutionAnalysis.class);
         final AliasAnalysis alias = context.getAnalysisContext().requires(AliasAnalysis.class);
         final boolean doEncodeFinalAddressValues = program.getFormat() != LLVM;
 
@@ -178,7 +195,7 @@ public class WmmEncoder {
                     }
                     BooleanFormula sameAddress = context.sameAddress(init, w1);
                     final BooleanFormula sameValue = exprEncoder.assignEqual(
-                            new FinalMemoryValue(null, init.getValue().getType(), init.getBase(), init.getOffset()),
+                            new FinalMemoryValue(init.getValue().getType(), init.getBase(), init.getOffset()),
                             context.value(w1),
                             MEMORY_ROUND_TRIP_RELAXED
                     );
@@ -195,7 +212,7 @@ public class WmmEncoder {
             for (Init init : initWrites) {
                 BooleanFormula readLastStore = bmgr.makeFalse();
                 BooleanFormula lastStoreExistsEnc = bmgr.makeFalse();
-                Expression finalValue = new FinalMemoryValue(null, init.getValue().getType(), init.getBase(), init.getOffset());
+                Expression finalValue = new FinalMemoryValue(init.getValue().getType(), init.getBase(), init.getOffset());
                 for (Store w : program.getThreadEvents(Store.class)) {
                     if (!alias.mayAlias(w, init)) {
                         continue;
@@ -244,7 +261,6 @@ public class WmmEncoder {
 
         final Relation co = memoryModel.getRelation(RelationNameRepository.CO);
         final RelationAnalysis.Knowledge k = ra.getKnowledge(co);
-        final ExecutionAnalysis exec = context.getAnalysisContext().requires(ExecutionAnalysis.class);
         MutableEventGraph transCo = new MapEventGraph();
         Map<Event, Set<Event>> mustIn = k.getMustSet().getInMap();
         Map<Event, Set<Event>> mustOut = k.getMustSet().getOutMap();
@@ -279,7 +295,6 @@ public class WmmEncoder {
         final EventGraph mustTrans = ra.computeTransitiveClosure(mustSet).getMustSet();
         final Map<Event, Set<Event>> mustIn = mustSet.getInMap();
         final Map<Event, Set<Event>> mustInTrans = mustTrans.getInMap();
-        final ExecutionAnalysis exec = context.getAnalysisContext().requires(ExecutionAnalysis.class);
 
         // NOTE: The exec.isImplied check is a performance optimization: it does not improve precision
         // but allows us to sometimes skip the more expensive inclusion check
@@ -310,6 +325,29 @@ public class WmmEncoder {
     }
 
     // ================================================================================================
+    // Approximative encodings
+
+    private enum ApproxType {
+        UNDER, // edge => def (fewer edges than def requires)
+        OVER,  // edge <= def (more edges than def requires)
+        EXACT  // edge <=> def
+    }
+
+    private static ApproxType approxTypeFromPolarity(Polarity polarity) {
+        return switch (polarity) {
+            case POSITIVE -> ApproxType.OVER;
+            case NEGATIVE -> ApproxType.UNDER;
+            default ->  ApproxType.EXACT;
+        };
+    }
+
+    private ApproxType getApproxType(Relation rel) {
+        return polarityAware
+                ? approxTypeFromPolarity(polarityAnalysis.get(rel))
+                : ApproxType.EXACT;
+    }
+
+    // ================================================================================================
     // Constraint encoding
 
     // TODO: Change encoder to return encoding rather than accumulating it.
@@ -321,7 +359,6 @@ public class WmmEncoder {
                 Internal.class,
                 AMOPairs.class,
                 DirectControlDependency.class,
-                CASDependency.class,
                 SameInstruction.class,
                 SameScope.class,
                 SyncWith.class,
@@ -347,6 +384,25 @@ public class WmmEncoder {
             });
         }
 
+        // Encodes "edge <=> definition", restricted to the direction(s) required by the approximation.
+        private void encodeDefinition(ApproxType approxType, BooleanFormula edge, BooleanFormula definition) {
+            switch (approxType) {
+                case OVER -> enc.add(bmgr.implication(definition, edge));
+                case UNDER -> enc.add(bmgr.implication(edge, definition));
+                case EXACT -> enc.add(bmgr.equivalence(edge, definition));
+            }
+        }
+
+        // Encodes "edge <=> OR(disjuncts)", restricted to the direction(s) required by the approximation.
+        // In the OVER case, we emit one (small) implication per disjunct instead of a single large one.
+        private void encodeDisjunctiveDefinition(ApproxType approxType, BooleanFormula edge, List<BooleanFormula> disjuncts) {
+            if (approxType == ApproxType.OVER) {
+                disjuncts.forEach(d -> enc.add(bmgr.implication(d, edge)));
+            } else {
+                encodeDefinition(approxType, edge, bmgr.or(disjuncts));
+            }
+        }
+
         @Override
         public Void visitDefinition(Definition def) {
             if (STATIC_RELATIONS.contains(def.getClass())) {
@@ -369,20 +425,16 @@ public class WmmEncoder {
         public Void visitUnion(Union union) {
             final Relation rel = union.getDefinedRelation();
             final List<Relation> operands = union.getOperands();
-            EventGraph must = ra.getKnowledge(rel).getMustSet();
             EncodingContext.EdgeEncoder e0 = context.edge(rel);
             EncodingContext.EdgeEncoder[] encoders = operands.stream().map(context::edge).toArray(EncodingContext.EdgeEncoder[]::new);
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(union).apply((e1, e2) -> {
-                BooleanFormula edge = e0.encode(e1, e2);
-                if (must.contains(e1, e2)) {
-                    enc.add(bmgr.equivalence(edge, execution(e1, e2)));
-                } else {
-                    List<BooleanFormula> opt = new ArrayList<>(operands.size());
-                    for (EncodingContext.EdgeEncoder e : encoders) {
-                        opt.add(e.encode(e1, e2));
-                    }
-                    enc.add(bmgr.equivalence(edge, bmgr.or(opt)));
+                final BooleanFormula edge = e0.encode(e1, e2);
+                List<BooleanFormula> opt = new ArrayList<>(operands.size());
+                for (EncodingContext.EdgeEncoder e : encoders) {
+                    opt.add(e.encode(e1, e2));
                 }
+                encodeDisjunctiveDefinition(approxType, edge, opt);
             });
             return null;
         }
@@ -391,23 +443,20 @@ public class WmmEncoder {
         public Void visitIntersection(Intersection inter) {
             final Relation rel = inter.getDefinedRelation();
             final List<Relation> operands = inter.getOperands();
-            final RelationAnalysis.Knowledge k = ra.getKnowledge(rel);
             RelationAnalysis.Knowledge[] knowledges = operands.stream().map(ra::getKnowledge).toArray(RelationAnalysis.Knowledge[]::new);
             EncodingContext.EdgeEncoder e0 = context.edge(rel);
             EncodingContext.EdgeEncoder[] encoders = operands.stream().map(context::edge).toArray(EncodingContext.EdgeEncoder[]::new);
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(inter).apply((e1, e2) -> {
-                BooleanFormula edge = e0.encode(e1, e2);
-                if (k.getMustSet().contains(e1, e2)) {
-                    enc.add(bmgr.equivalence(edge, execution(e1, e2)));
-                } else {
-                    List<BooleanFormula> opt = new ArrayList<>(operands.size());
-                    for (int i = 0; i < operands.size(); i++) {
-                        if (!knowledges[i].getMustSet().contains(e1, e2)) {
-                            opt.add(encoders[i].encode(e1, e2));
-                        }
+                final BooleanFormula edge = e0.encode(e1, e2);
+                final List<BooleanFormula> opt = new ArrayList<>(operands.size());
+                for (int i = 0; i < operands.size(); i++) {
+                    // Must-operands are exec(e1, e2), which is implied by any non-must operand.
+                    if (!knowledges[i].getMustSet().contains(e1, e2)) {
+                        opt.add(encoders[i].encode(e1, e2));
                     }
-                    enc.add(bmgr.equivalence(edge, bmgr.and(opt)));
                 }
+                encodeDefinition(approxType, edge, opt.isEmpty() ? execution(e1, e2) : bmgr.and(opt));
             });
             return null;
         }
@@ -417,19 +466,15 @@ public class WmmEncoder {
             final Relation rel = diff.getDefinedRelation();
             final Relation r1 = diff.getMinuend();
             final Relation r2 = diff.getSubtrahend();
-            final RelationAnalysis.Knowledge k = ra.getKnowledge(rel);
             EncodingContext.EdgeEncoder enc0 = context.edge(rel);
             EncodingContext.EdgeEncoder enc1 = context.edge(r1);
             EncodingContext.EdgeEncoder enc2 = context.edge(r2);
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(diff).apply((e1, e2) -> {
-                BooleanFormula edge = enc0.encode(e1, e2);
-                if (k.getMustSet().contains(e1, e2)) {
-                    enc.add(bmgr.equivalence(edge, execution(e1, e2)));
-                } else {
-                    BooleanFormula opt1 = enc1.encode(e1, e2);
-                    BooleanFormula opt2 = bmgr.not(enc2.encode(e1, e2));
-                    enc.add(bmgr.equivalence(edge, bmgr.and(opt1, opt2)));
-                }
+                final BooleanFormula edge = enc0.encode(e1, e2);
+                BooleanFormula opt1 = enc1.encode(e1, e2);
+                BooleanFormula opt2 = bmgr.not(enc2.encode(e1, e2));
+                encodeDefinition(approxType, edge, bmgr.and(opt1, opt2));
             });
             return null;
         }
@@ -439,29 +484,21 @@ public class WmmEncoder {
             final Relation rel = comp.getDefinedRelation();
             final Relation r1 = comp.getLeftOperand();
             final Relation r2 = comp.getRightOperand();
-            final RelationAnalysis.Knowledge k = ra.getKnowledge(rel);
             final RelationAnalysis.Knowledge k1 = ra.getKnowledge(r1);
             final RelationAnalysis.Knowledge k2 = ra.getKnowledge(r2);
             EncodingContext.EdgeEncoder enc0 = context.edge(rel);
             EncodingContext.EdgeEncoder enc1 = context.edge(r1).withCache();
             EncodingContext.EdgeEncoder enc2 = context.edge(r2).withCache();
-            final EventGraph a1 = EventGraph.union(getActiveSet(r1.getDefinition()), k1.getMustSet());
-            final EventGraph a2 = EventGraph.union(getActiveSet(r2.getDefinition()), k2.getMustSet());
             Map<Event, Set<Event>> out = k1.getMaySet().getOutMap();
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(comp).apply((e1, e2) -> {
                 final List<BooleanFormula> orClause = new ArrayList<>();
-                if (k.getMustSet().contains(e1, e2)) {
-                    orClause.add(execution(e1, e2));
-                } else {
-                    for (Event e : out.getOrDefault(e1, Set.of())) {
-                        if (k2.getMaySet().contains(e, e2)) {
-                            verify(a1.contains(e1, e) && a2.contains(e, e2),
-                                    "Failed to properly propagate active sets across composition at triple: (%s, %s, %s).", e1, e, e2);
-                            orClause.add(bmgr.and(enc1.encode(e1, e), enc2.encode(e, e2)));
-                        }
+                for (Event e : out.getOrDefault(e1, Set.of())) {
+                    if (k2.getMaySet().contains(e, e2)) {
+                        orClause.add(bmgr.and(enc1.encode(e1, e), enc2.encode(e, e2)));
                     }
                 }
-                enc.add(bmgr.equivalence(enc0.encode(e1, e2), bmgr.or(orClause)));
+                encodeDisjunctiveDefinition(approxType, enc0.encode(e1, e2), orClause);
             });
             return null;
         }
@@ -475,46 +512,49 @@ public class WmmEncoder {
             final boolean dom = projection.getDimension() == Dimension.DOMAIN;
             final EventGraph may1 = ra.getKnowledge(r1).getMaySet();
             final Map<Event, Set<Event>> altMap = dom ? may1.getOutMap() : may1.getInMap();
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(projection).apply((e1, e2) -> {
                 assert e1.equals(e2);
                 final var opt = new ArrayList<BooleanFormula>();
                 for (Event alt : altMap.getOrDefault(e1, Set.of())) {
                     opt.add(enc1.encode(dom ? e1 : alt, dom ? alt : e1));
                 }
-                enc.add(bmgr.equivalence(enc0.encode(e1, e1), bmgr.or(opt)));
+                encodeDisjunctiveDefinition(approxType, enc0.encode(e1, e1), opt);
             });
             return null;
         }
 
         @Override
         public Void visitTransitiveClosure(TransitiveClosure trans) {
-            final Relation inner = trans.getOperand();
-            final Relation rel = trans.getDefinedRelation();
-            final EventGraph relMustSet = ra.getKnowledge(rel).getMustSet();
-            final EventGraph relMaySet = ra.getKnowledge(rel).getMaySet();
-            final EventGraph innerMaySet = ra.getKnowledge(inner).getMaySet();
+            final EncodingContext.EdgeEncoder innerEdge = context.edge(trans.getOperand()).withCache();
+            final EncodingContext.EdgeEncoder transEdge = context.edge(trans.getDefinedRelation()).withCache();
+            final ApproxType approxType = getApproxType(trans.getDefinedRelation());
 
-            final EncodingContext.EdgeEncoder innerEdge = context.edge(inner).withCache();
-            final EncodingContext.EdgeEncoder transEdge = context.edge(rel).withCache();
-
+            // WARNING: Although we generate clauses according to <approxType>,
+            // the encoding is generally over-approximate (even with <approxType> == EXACT).
+            // We can only guarantee the following:
+            //     if r+ is acyclic, then the EXACT encoding will be exact
+            // An always-exact recursive encoding would require Kleene-Iteration or a
+            // refinement loop to fix spurious over approximation
+            // We have no such fallback encoding.
+            // See TransitiveClosureDecomposition for the (must-reduced) clause structure.
+            final TransitiveClosureDecomposition decomposition = new TransitiveClosureDecomposition(trans, ra);
             getActiveSet(trans).apply((e1, e2) -> {
-                final BooleanFormula edge = transEdge.encode(e1, e2);
-                if (relMustSet.contains(e1, e2)) {
-                    enc.add(bmgr.equivalence(edge, execution(e1, e2)));
-                } else {
-                    final List<BooleanFormula> orClause = new ArrayList<>();
-                    if (innerMaySet.contains(e1, e2)) {
-                        orClause.add(innerEdge.encode(e1, e2));
-                    }
-                    for (Event e : innerMaySet.getRange(e1)) {
-                        if (e != e1 && e != e2 && relMaySet.contains(e, e2)) {
-                            final BooleanFormula tVar = relMustSet.contains(e1, e) ? transEdge.encode(e1, e) : innerEdge.encode(e1, e);
-                            orClause.add(bmgr.and(tVar, transEdge.encode(e, e2)));
-                        }
-                    }
-
-                    enc.add(bmgr.equivalence(edge, bmgr.or(orClause)));
+                final TransitiveClosureDecomposition.Decomposition d = decomposition.decompose(e1, e2);
+                if (d == null) {
+                    return;
                 }
+                final List<BooleanFormula> orClause = new ArrayList<>();
+                if (d.direct()) {
+                    orClause.add(innerEdge.encode(e1, e2));
+                }
+                for (TransitiveClosureDecomposition.Step step : d.steps()) {
+                    final Event e = step.mid();
+                    final BooleanFormula left = (step.leftIsClosure() ? transEdge : innerEdge).encode(e1, e);
+                    final BooleanFormula right = (step.rightIsClosure() ? transEdge : innerEdge).encode(e, e2);
+                    orClause.add(bmgr.and(left, right));
+                }
+                encodeDisjunctiveDefinition(approxType, transEdge.encode(e1, e2), orClause);
             });
             return null;
         }
@@ -523,16 +563,14 @@ public class WmmEncoder {
         public Void visitSetIdentity(SetIdentity id) {
             final Relation setId = id.getDefinedRelation();
             final Relation domain = id.getDomain();
-            EventGraph mustSet = ra.getKnowledge(setId).getMustSet();
             EncodingContext.EdgeEncoder encSetId = context.edge(setId);
             EncodingContext.EdgeEncoder encDomain = context.edge(domain);
+            final ApproxType approxType = getApproxType(setId);
             getActiveSet(id).apply((e1, e2) ->
-                    enc.add(bmgr.equivalence(
+                    encodeDefinition(approxType,
                             encSetId.encode(e1, e2),
-                            mustSet.contains(e1, e2)
-                                    ? execution(e1, e2)
-                                    : e1 == e2 ? encDomain.encode(e1, e2) : bmgr.makeFalse()
-                    ))
+                            e1 == e2 ? encDomain.encode(e1, e2) : bmgr.makeFalse()
+                    )
             );
             return null;
         }
@@ -541,16 +579,13 @@ public class WmmEncoder {
         public Void visitInverse(Inverse inv) {
             final Relation rel = inv.getDefinedRelation();
             final Relation r1 = inv.getOperand();
-            EventGraph mustSet = ra.getKnowledge(rel).getMustSet();
             EncodingContext.EdgeEncoder enc0 = context.edge(rel);
             EncodingContext.EdgeEncoder enc1 = context.edge(r1);
+            final ApproxType approxType = getApproxType(rel);
             getActiveSet(inv).apply((e1, e2) ->
-                    enc.add(bmgr.equivalence(
+                    encodeDefinition(approxType,
                             enc0.encode(e1, e2),
-                            mustSet.contains(e1, e2)
-                                    ? execution(e1, e2)
-                                    : enc1.encode(e2, e1)
-                    ))
+                            enc1.encode(e2, e1))
             );
             return null;
         }
@@ -560,17 +595,15 @@ public class WmmEncoder {
             final Relation product = cartesianProduct.getDefinedRelation();
             final Relation domain = cartesianProduct.getDomain();
             final Relation range = cartesianProduct.getRange();
-            EventGraph mustSet = ra.getKnowledge(product).getMustSet();
             EncodingContext.EdgeEncoder encProduct = context.edge(product);
             EncodingContext.EdgeEncoder encDomain = context.edge(domain);
             EncodingContext.EdgeEncoder encRange = context.edge(range);
+            final ApproxType approxType = getApproxType(product);
             getActiveSet(cartesianProduct).apply((e1, e2) ->
-                    enc.add(bmgr.equivalence(
+                    encodeDefinition(approxType,
                             encProduct.encode(e1, e2),
-                            mustSet.contains(e1, e2)
-                                    ? execution(e1, e2)
-                                    : bmgr.and(encDomain.encode(e1, e1), encRange.encode(e2, e2))
-                    ))
+                            bmgr.and(encDomain.encode(e1, e1), encRange.encode(e2, e2))
+                    )
             );
             return null;
         }
@@ -640,7 +673,7 @@ public class WmmEncoder {
             for (InstructionBoundary end : program.getThreadEvents(InstructionBoundary.class)) {
                 final List<Event> events = end.getInstructionEvents().stream().filter(e -> e.hasTag(EXCL)).toList();
                 for (Event event : events) {
-                    siMap.put(event, events.get(0));
+                    siMap.put(event, events.getFirst());
                 }
             }
 
@@ -705,13 +738,11 @@ public class WmmEncoder {
                             bmgr.makeTrue() : context.sameAddress(load, store);
                     enc.add(bmgr.equivalence(
                             edge.encode(load, store),
-                            k.getMustSet().contains(load, store) ?
-                                    execution(load, store) :
-                                    bmgr.and(
-                                            context.execution(store),
-                                            exclPair(siMap.getOrDefault(load, load), siMap.getOrDefault(store, store)),
-                                            sameAddress
-                                    )
+                            bmgr.and(
+                                    context.execution(store),
+                                    exclPair(siMap.getOrDefault(load, load), siMap.getOrDefault(store, store)),
+                                    sameAddress
+                            )
                     ));
                 }
             });
@@ -753,15 +784,19 @@ public class WmmEncoder {
                 final BooleanFormula sameAddress = context.sameAddress(w, r);
                 final BooleanFormula sameValue = context.assignValue(r, w);
                 enc.add(bmgr.implication(rfEdge, bmgr.and(execution(w, r), sameAddress, sameValue)));
-                read2RfEdges.computeIfAbsent(r, key -> new ArrayList<>()).add(rfEdge);
+                read2RfEdges.computeIfAbsent(r, _ -> new ArrayList<>()).add(rfEdge);
             });
 
             // Encode the existence of rf-edges (+ semantics of uninit reads)
             for (Load r : program.getThreadEvents(Load.class)) {
                 final BooleanFormula uninit = getUninitReadVar(r);
-                if (memoryIsZeroed) {
+                // Uninit reads return zero if all memory is zeroed or if they read from implicitly
+                // zero-initialized objects (see MemoryObject.isImplicitlyZeroInitialized).
+                final BooleanFormula readsZero = memoryIsZeroed ? bmgr.makeTrue() : readsImplicitlyZeroedMemory(r);
+                if (!bmgr.isFalse(readsZero)) {
                     final Expression zero = context.getExpressionFactory().makeGeneralZero(r.getAccessType());
-                    enc.add(bmgr.implication(uninit, exprEncoder.assignEqual(context.value(r), zero)));
+                    enc.add(bmgr.implication(bmgr.and(uninit, readsZero),
+                            exprEncoder.assignEqual(context.value(r), zero)));
                 }
 
                 final List<BooleanFormula> rfChoices = Lists.newArrayList(Iterables.concat(
@@ -773,6 +808,27 @@ public class WmmEncoder {
                 enc.add(bmgr.implication(context.execution(r), rfExistenceConstraint));
             }
             return null;
+        }
+
+        // OR_o (o <= addr && addr - o < size(o)) over all implicitly zero-initialized objects o the load may access.
+        private BooleanFormula readsImplicitlyZeroedMemory(Load load) {
+            final AliasAnalysis alias = context.getAnalysisContext().requires(AliasAnalysis.class);
+            final ExpressionFactory exprs = context.getExpressionFactory();
+            final ExpressionEncoder exprEncoder = context.getExpressionEncoder();
+            final IntegerType archType = program.getArchType();
+            final Expression address = exprs.makeCast(context.address(load), archType);
+            final List<BooleanFormula> cases = new ArrayList<>();
+            for (MemoryObject object : alias.addressableObjects(load)) {
+                if (object == null || !object.isImplicitlyZeroInitialized()) {
+                    continue;
+                }
+                final Expression base = exprs.makeCast(context.address(object), archType);
+                final Expression inObject = exprs.makeAnd(
+                        exprs.makeLTE(base, address, false),
+                        exprs.makeLT(exprs.makeSub(address, base), context.size(object), false));
+                cases.add(exprEncoder.encodeBooleanFinal(inObject).formula());
+            }
+            return bmgr.or(cases);
         }
 
         private BooleanFormula getUninitReadVar(Load load) {
@@ -862,10 +918,9 @@ public class WmmEncoder {
         public Void visitSyncBarrier(SyncBar syncBar) {
             final Relation rel = syncBar.getDefinedRelation();
             EncodingContext.EdgeEncoder encoder = context.edge(rel);
-            EventGraph mustSet = ra.getKnowledge(rel).getMustSet();
             getActiveSet(syncBar).apply((e1, e2) -> {
                 BooleanFormula condition = execution(e1, e2);
-                if (!mustSet.contains(e1, e2) && e1 instanceof NamedBarrier b1 && e2 instanceof NamedBarrier b2) {
+                if (e1 instanceof NamedBarrier b1 && e2 instanceof NamedBarrier b2) {
                     condition = bmgr.and(condition, context.sync(b1));
                     if (!(b1.getResourceId() instanceof IntLiteral) || !(b2.getResourceId() instanceof IntLiteral)) {
                         condition = bmgr.and(condition, context.getExpressionEncoder().equalAt(
@@ -893,8 +948,8 @@ public class WmmEncoder {
             for (int i = 0; i < allFenceSC.size() - 1; i++) {
                 Event x = allFenceSC.get(i);
                 for (Event z : allFenceSC.subList(i + 1, allFenceSC.size())) {
-                    String scope1 = Tag.getScopeTag(x, program.getArch());
-                    String scope2 = Tag.getScopeTag(z, program.getArch());
+                    String scope1 = ScopeHierarchy.getScopeTag(x, program.getArch());
+                    String scope2 = ScopeHierarchy.getScopeTag(z, program.getArch());
                     if (scope1.isEmpty() || scope2.isEmpty()) {
                         continue;
                     }
@@ -1007,8 +1062,8 @@ public class WmmEncoder {
             Map<Event, List<BooleanFormula>> outMap = new HashMap<>();
             relevantEdges.apply((e1, e2) -> {
                 BooleanFormula cycleVar = getSMTCycleVar(rel, e1, e2);
-                inMap.computeIfAbsent(e2, k -> new ArrayList<>()).add(cycleVar);
-                outMap.computeIfAbsent(e1, k -> new ArrayList<>()).add(cycleVar);
+                inMap.computeIfAbsent(e2, _ -> new ArrayList<>()).add(cycleVar);
+                outMap.computeIfAbsent(e1, _ -> new ArrayList<>()).add(cycleVar);
             });
             // We use Boolean variables, which guess the edges and nodes constituting the cycle.
             final EncodingContext.EdgeEncoder edge = context.edge(rel);
@@ -1066,8 +1121,8 @@ public class WmmEncoder {
                 } else {
                     nodes.add(e1);
                     nodes.add(e2);
-                    outEdges.computeIfAbsent(e1, key -> new LinkedHashSet<>()).add(e2);
-                    inEdges.computeIfAbsent(e2, key -> new LinkedHashSet<>()).add(e1);
+                    outEdges.computeIfAbsent(e1, _ -> new LinkedHashSet<>()).add(e2);
+                    inEdges.computeIfAbsent(e2, _ -> new LinkedHashSet<>()).add(e1);
                 }
             });
 

@@ -7,9 +7,9 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.parsers.program.utils.ProgramBuilder;
-import com.dat3m.dartagnan.program.Program;
+import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program.SourceLanguage;
+import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.analysis.alias.AliasAnalysis;
 import com.dat3m.dartagnan.program.event.Event;
@@ -17,15 +17,16 @@ import com.dat3m.dartagnan.program.event.EventFactory;
 import com.dat3m.dartagnan.program.event.RegReader;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.functions.Return;
+import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.program.processing.LoopUnrolling;
 import com.dat3m.dartagnan.program.processing.MemoryAllocation;
 import com.dat3m.dartagnan.program.processing.ProcessingManager;
 import com.dat3m.dartagnan.program.processing.ThreadCreation;
 import com.dat3m.dartagnan.program.processing.compilation.Compilation;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
-import com.dat3m.dartagnan.verification.solving.SMTModelChecker;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.TaskProcessor;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.Wmm;
 import com.dat3m.dartagnan.wmm.analysis.RelationAnalysis;
@@ -51,7 +52,6 @@ import static com.dat3m.dartagnan.test.ResourceHelper.getRootPath;
 import static com.dat3m.dartagnan.test.ResourceHelper.getTestResourcePath;
 import static com.dat3m.dartagnan.test.TestHelper.parseProgram;
 import static com.dat3m.dartagnan.test.TestHelper.parseWmm;
-import static com.dat3m.dartagnan.verification.solving.SMTModelChecker.*;
 import static com.dat3m.dartagnan.wmm.RelationNameRepository.*;
 import static org.junit.Assert.*;
 
@@ -111,8 +111,9 @@ public class AnalysisTest {
 
         final Configuration config = Configuration.defaultConfiguration();
         final Program program = b.build();
+        Compilation.newInstance().run(program);
         MemoryAllocation.newInstance().run(program);
-        final Event init = program.getThreadEvents(Init.class).get(0);
+        final Event init = program.getThreadEvents(Init.class).getFirst();
         // Required by BranchEquivalence.
         LoopUnrolling.fromConfig(config).run(program);
 
@@ -191,7 +192,7 @@ public class AnalysisTest {
     @Test
     public void reachingDefinitionSupportsLoops() throws InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(SourceLanguage.LITMUS);
-        b.newFunction("test", 0, types.getFunctionType(types.getArchType(), List.of()), List.of());
+        b.newFunction("test", 0, types.getFunctionType(b.getArchType(), List.of()), List.of());
         Register r0 = b.getOrNewRegister(0, "r0");
         Register r1 = b.getOrNewRegister(0, "r1");
         Register r2 = b.getOrNewRegister(0, "r2");
@@ -211,7 +212,7 @@ public class AnalysisTest {
         Local r20 = newLocal(r2, r0);
         b.addChildWithoutSourceLoc(0, r20);
         //  r3 = 0
-        Local r30 = newLocal(r3, expressions.makeZero(types.getArchType()));
+        Local r30 = newLocal(r3, expressions.makeZero(b.getArchType()));
         b.addChildWithoutSourceLoc(0, r30);
         //  do {
         Label begin = b.getOrCreateLabel(0, "begin");
@@ -267,7 +268,7 @@ public class AnalysisTest {
                 .setOption(REACHING_DEFINITIONS_METHOD, ReachingDefinitionsAnalysis.Method.BACKWARD.name())
                 .build();
         final ReachingDefinitionsAnalysis dep = ReachingDefinitionsAnalysis.configure(config)
-                .forFunction(program.getFunctions().get(0));
+                .forFunction(program.getFunctions().getFirst());
         assertFalse(dep.getWriters(r00).ofRegister(r0).mustBeInitialized());
         assertList(dep.getWriters(r00).ofRegister(r0).getMayWriters());
         assertFalse(dep.getWriters(r10).ofRegister(r0).mustBeInitialized());
@@ -382,7 +383,7 @@ public class AnalysisTest {
         Register r0 = b.getOrNewRegister(0, "r0");
         Load e1 = newLoad(r0, x);
         b.addChildWithoutSourceLoc(0, e1);
-        Store e2 = newStore(r0);
+        Store e2 = newStore(r0, r0);
         b.addChildWithoutSourceLoc(0, e2);
         Store e3 = newStore(plus(r0, 8), r0);
         b.addChildWithoutSourceLoc(0, e3);
@@ -419,7 +420,7 @@ public class AnalysisTest {
 
     private void program2(Alias method, Result... expect) throws InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(SourceLanguage.LITMUS);
-        IntegerType type = types.getArchType();
+        IntegerType type = Memory.getDefaultArchType();
         MemoryObject x = b.newMemoryObject("x", 24);
 
         b.newThread(0);
@@ -675,7 +676,7 @@ public class AnalysisTest {
     }
 
     private Store newStore(Expression address) {
-        return newStore(address, expressions.makeZero(types.getArchType()));
+        return newStore(address, expressions.makeZero(Memory.getDefaultArchType()));
     }
 
     private Store newStore(Expression address, Expression value) {
@@ -683,7 +684,7 @@ public class AnalysisTest {
     }
 
     private Expression value(long v) {
-        return expressions.makeValue(v, types.getArchType());
+        return expressions.makeValue(v, Memory.getDefaultArchType());
     }
 
     private Expression plus(Expression lhs, long rhs) {
@@ -740,13 +741,11 @@ public class AnalysisTest {
                 .withBound(1)
                 .withTarget(Arch.C11)
                 .build(program, wmm, EnumSet.of(PROGRAM_SPEC));
-        preprocessProgram(task, task.getConfig());
+        TaskProcessor.preprocessTask(task);
         final Relation loc = wmm.getRelation(LOC);
         final List<Integer> sizes = new LinkedList<>();
         for (int i = 0; i < ITERATIONS; i++) {
-            final Context context = Context.create();
-            performStaticProgramAnalyses(task, context, config);
-            performStaticWmmAnalyses(task, context, config);
+            final Context context = TaskProcessor.performStaticAnalyses(task, Context.create());
             final RelationAnalysis relationAnalysis = context.get(RelationAnalysis.class);
             sizes.add(relationAnalysis.getKnowledge(loc).getMaySet().size());
         }
@@ -767,8 +766,8 @@ public class AnalysisTest {
     public void allKindsOfMixedSizeAccesses() throws Exception {
         TypeFactory types = TypeFactory.getInstance();
         ExpressionFactory expressions = ExpressionFactory.getInstance();
-        IntegerType pointerType = types.getArchType();
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
+        IntegerType archType = b.getArchType();
         b.newThread(0);
         Register r8 = b.getOrNewRegister(0, "r8", types.getIntegerType(8));
         Register r16 = b.getOrNewRegister(0, "r16", types.getIntegerType(16));
@@ -784,7 +783,7 @@ public class AnalysisTest {
             final StringBuilder exp = new StringBuilder();
             for (int offset = 0; offset < 9; offset++) {
                 final MemoryObject x = b.getOrNewMemoryObject(String.format("x%d:%d", i, offset), OBJECT_SIZE);
-                final Expression address = expressions.makeAdd(x, expressions.makeValue(offset, pointerType));
+                final Expression address = expressions.makeAdd(x, expressions.makeValue(offset, archType));
                 b.addChildWithoutSourceLoc(0, newLoad(r, x));
                 b.addChildWithoutSourceLoc(0, newLoad(s, address));
                 if (0 < offset && offset < rBytes) {
@@ -863,11 +862,9 @@ public class AnalysisTest {
                 .setOption(MIXED_SIZE, "true")
                 .setOption(ALIAS_METHOD, LINEAR_MD_FIELDS.asStringOption())
                 .build();
-        Task task = Task.builder().build(program, wmm, EnumSet.of(PROGRAM_SPEC));
-        Context analysisContext = Context.create();
-        SMTModelChecker.preprocessProgram(task, config);
-        SMTModelChecker.performStaticProgramAnalyses(task, analysisContext, config);
-        SMTModelChecker.performStaticWmmAnalyses(task, analysisContext, config);
+        Task task = Task.builder().withConfig(config).build(program, wmm, EnumSet.of(PROGRAM_SPEC));
+        TaskProcessor.preprocessTask(task);
+        Context analysisContext = TaskProcessor.performStaticAnalyses(task, Context.create());
 
         RelationAnalysis.Knowledge rmwKnowledge = analysisContext.get(RelationAnalysis.class).getKnowledge(rmw);
         assertEquals(4, rmwKnowledge.getMaySet().size());

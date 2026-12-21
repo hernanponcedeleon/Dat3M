@@ -1,7 +1,6 @@
 package com.dat3m.dartagnan.utils;
 
 import com.google.common.collect.Iterables;
-import com.google.common.collect.Lists;
 
 import java.util.*;
 import java.util.function.Function;
@@ -11,6 +10,9 @@ import java.util.function.Function;
 
     Let G = (V, A, r) be a directed graph rooted in r.
     NOTE: In the following description we assume that all nodes in V are reachable from r.
+          Nodes that are unreachable from r are not part of the dominator tree (see "contains").
+          Queries involving such nodes are answered conservatively: an unreachable node neither
+          dominates nor is dominated by any other node, and it has no (common) dominators.
 
     DEFINITION (Domination): A node w is dominated by v if all paths from r to w pass through v, i.e.,
     all those paths have the shape r ->* v ->* w.
@@ -36,7 +38,7 @@ public final class DominatorTree<TNode> {
     private final Map<TNode, TNode> immDominator;
 
     public DominatorTree(TNode root, Function<TNode, ? extends Iterable<? extends TNode>> successors) {
-        final List<TNode> reversePostOrderNodes = Lists.reverse(computePostOrder(root, successors));
+        final List<TNode> reversePostOrderNodes = computePostOrder(root, successors).reversed();
         final Map<TNode, List<TNode>> predecessorMap = computePredecessorMap(root, successors);
 
         this.root = root;
@@ -52,21 +54,27 @@ public final class DominatorTree<TNode> {
         return immDominator.containsKey(node);
     }
 
+    // Returns false if either node is unreachable from the root.
     public boolean isDominatedBy(TNode node, TNode dominator) {
-        return getNearestCommonDominator(node, dominator) == dominator;
+        return contains(node) && contains(dominator) && getNearestCommonDominator(node, dominator) == dominator;
     }
 
     public TNode getImmediateDominator(TNode node) {
         return immDominator.get(node);
     }
 
+    // Returns null if either node is unreachable from the root.
     public TNode getNearestCommonDominator(TNode a, TNode b) {
+        if (!contains(a) || !contains(b)) {
+            return null;
+        }
         return intersect(a, b, immDominator, reversePostOrder);
     }
 
+    // Returns no dominators if the node is unreachable from the root.
     public Iterable<TNode> getDominators(TNode node) {
         return () -> new Iterator<>() {
-            TNode cur = node;
+            TNode cur = contains(node) ? node : null;
             @Override
             public boolean hasNext() { return cur != null; }
             @Override
@@ -98,6 +106,7 @@ public final class DominatorTree<TNode> {
                     parentMap.put(succ, cur);
                     cur = succ;
                     childrenTraversed = false;
+                    break;
                 }
             }
             if (childrenTraversed) {
@@ -106,7 +115,7 @@ public final class DominatorTree<TNode> {
             }
         }
 
-        assert order.get(order.size() - 1) == root;
+        assert order.getLast() == root;
         return order;
     }
 
@@ -168,7 +177,7 @@ public final class DominatorTree<TNode> {
         while (!workqueue.isEmpty()) {
             final TNode cur = workqueue.remove();
             for (TNode succ : successors.apply(cur)) {
-                predecessorMap.computeIfAbsent(succ, key -> new ArrayList<>()).add(cur);
+                predecessorMap.computeIfAbsent(succ, _ -> new ArrayList<>()).add(cur);
                 if (processedOrProcessing.add(succ)) {
                     workqueue.add(succ);
                 }

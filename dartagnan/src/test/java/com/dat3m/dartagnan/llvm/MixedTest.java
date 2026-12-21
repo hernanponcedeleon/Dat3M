@@ -2,21 +2,22 @@ package com.dat3m.dartagnan.llvm;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.configuration.Property;
-import com.dat3m.dartagnan.verification.VerificationStatus;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.Task;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import org.sosy_lab.java_smt.SolverContextFactory.Solvers;
 
 import java.util.Arrays;
 import java.util.EnumSet;
 
 import static com.dat3m.dartagnan.configuration.Arch.ARM8;
 import static com.dat3m.dartagnan.configuration.OptionNames.MIXED_SIZE;
-import static com.dat3m.dartagnan.verification.VerificationStatus.FAIL;
-import static com.dat3m.dartagnan.verification.VerificationStatus.PASS;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.FAIL;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.PASS;
 
 @RunWith(Parameterized.class)
-public class MixedTest extends AbstractCTest {
+public class MixedTest extends AbstractLlvmTest {
 
     public MixedTest(String name, Arch target, VerificationStatus expected) {
         super(name, target, expected);
@@ -30,6 +31,9 @@ public class MixedTest extends AbstractCTest {
 
     @Override
     protected long getTimeoutSeconds() { return 180; }
+
+    @Override
+    protected Solvers getSolver() { return Solvers.Z3; }
 
     @Override
     protected EnumSet<Property> getTestedProperties() {

@@ -2,18 +2,19 @@ package com.dat3m.dartagnan.llvm;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.configuration.OptionNames;
-import com.dat3m.dartagnan.verification.VerificationStatus;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.Task;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
+import org.sosy_lab.java_smt.SolverContextFactory.Solvers;
 
 import java.util.Arrays;
 
 import static com.dat3m.dartagnan.configuration.Arch.*;
-import static com.dat3m.dartagnan.verification.VerificationStatus.*;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.*;
 
 @RunWith(Parameterized.class)
-public class MiscellaneousTest extends AbstractCTest {
+public class MiscellaneousTest extends AbstractLlvmTest {
 
     private final int bound;
 
@@ -29,7 +30,10 @@ public class MiscellaneousTest extends AbstractCTest {
     protected int getBound() { return bound; }
 
     @Override
-    protected long getTimeoutSeconds() { return 60; }
+    protected long getTimeoutSeconds() { return 180; }
+
+    @Override
+    protected Solvers getSolver() { return Solvers.Z3; }
 
     @Override
     protected Task.TaskBuilder getTaskBuilder() {
@@ -39,6 +43,10 @@ public class MiscellaneousTest extends AbstractCTest {
         }
         if (name.equals("memcpy_s")) {
             task = task.withOption(OptionNames.MIXED_SIZE, "true");
+        }
+        if (name.startsWith("calloc_nondet_size") || name.startsWith("calloc_huge_size")) {
+            // Uninitialized memory is nondeterministic, so only calloc'ed memory reads zero.
+            task = task.withOption(OptionNames.MEMORY_IS_ZEROED, "false");
         }
         return task;
     }
@@ -58,7 +66,28 @@ public class MiscellaneousTest extends AbstractCTest {
                 {"MP_atomic_bool_weak", IMM, FAIL, 1},
                 {"memtoreg_merging_pointers", IMM, PASS, 1},
                 {"nondet_loop", IMM, FAIL, 1},
-                {"pthread", IMM, PASS, 1},
+                {"pthread_linux", IMM, PASS, 1},
+                {"pthread_macos", IMM, PASS, 1},
+                {"pthread_windows", IMM, PASS, 1},
+                {"pthread_barrier_linux", IMM, PASS, 1},
+                {"pthread_barrier_windows", IMM, PASS, 1},
+                {"pthread_barrier_excess", IMM, PASS, 1},
+                {"pthread_barrier_blocked", IMM, PASS, 1},
+                {"pthread_barrier_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive", IMM, PASS, 1},
+                {"pthread_mutex_recursive_hold", IMM, PASS, 1},
+                {"pthread_mutex_recursive_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive_static_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive_unlock_owner_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive_double_unlock_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive_cond_owner_f", IMM, FAIL, 1},
+                {"pthread_mutex_errorcheck", IMM, PASS, 1},
+                {"pthread_mutex_errorcheck_macos", IMM, PASS, 1},
+                {"pthread_mutex_errorcheck_f", IMM, FAIL, 1},
+                {"pthread_mutex_errorcheck_macos_f", IMM, FAIL, 1},
+                {"pthread_mutex_recursive_cond", IMM, PASS, 1},
+                {"pthread_mutex_recursive_macos", IMM, PASS, 1},
+                {"pthread_mutex_recursive_static_macos_f", IMM, FAIL, 1},
                 {"recursion", IMM, UNKNOWN, 1},
                 {"recursion", IMM, PASS, 2},
                 {"thread_chaining", IMM, PASS, 1},
@@ -71,6 +100,7 @@ public class MiscellaneousTest extends AbstractCTest {
                 {"thread_return_val", IMM, PASS, 1},
                 {"thread_invalid_join_self", IMM, FAIL, 1},
                 {"thread_invalid_join_uninit", IMM, FAIL, 1},
+                {"thread_create_tid_store", IMM, PASS, 1},
                 {"funcPtrInStaticMemory", IMM, PASS, 1},
                 {"verifierAssert", ARM8, FAIL, 1},
                 {"uninitRead", IMM, FAIL, 1},
@@ -109,7 +139,21 @@ public class MiscellaneousTest extends AbstractCTest {
                 {"floats_16_f", IMM, FAIL, 1},
                 {"floats_17", IMM, PASS, 1},
                 {"alias-shrinkToBounds", IMM, FAIL, 1},
-                {"zext", IMM, PASS, 1}
+                {"zext", IMM, PASS, 1},
+                {"fallThroughCondJump", IMM, PASS, 1},
+                {"fallThroughCondJump_f", IMM, FAIL, 1},
+                {"phi_parallel", IMM, PASS, 3},
+                {"phi_parallel_f", IMM, FAIL, 3},
+                {"ilp32-long-cas", IMM, PASS, 1},
+                {"ilp32-ubsan-struct", IMM, PASS, 1},
+                {"deadNullCheckUnreachable", IMM, PASS, 1},
+                {"calloc_nondet_size", IMM, PASS, 1},
+                {"calloc_huge_size", IMM, PASS, 1},
+                {"calloc_huge_size_f", IMM, FAIL, 1},
+                {"calloc_nondet_size_f", IMM, FAIL, 1},
+                {"main-args", IMM, PASS, 1},
+                {"main-args_f", IMM, FAIL, 1},
+                {"main-args-zero_f", IMM, FAIL, 1},
         });
     }
 }

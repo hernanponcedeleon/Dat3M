@@ -2,16 +2,16 @@ package com.dat3m.dartagnan.spirv.vulkan;
 
 import com.dat3m.dartagnan.configuration.ProgressModel;
 import com.dat3m.dartagnan.configuration.Property;
-import com.dat3m.dartagnan.program.event.Tag;
-import com.dat3m.dartagnan.verification.VerificationStatus;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
 import java.util.Arrays;
 import java.util.Map;
 
-import static com.dat3m.dartagnan.verification.VerificationStatus.FAIL;
-import static com.dat3m.dartagnan.verification.VerificationStatus.PASS;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.FAIL;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.PASS;
 
 @RunWith(Parameterized.class)
 public class TerminationLivenessTest extends AbstractSpirvVulkanTest {
@@ -28,27 +28,27 @@ public class TerminationLivenessTest extends AbstractSpirvVulkanTest {
 
         ProgressModel.Hierarchy fairUniform = ProgressModel.uniform(ProgressModel.FAIR);
         ProgressModel.Hierarchy qfObe = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                Tag.Vulkan.QUEUE_FAMILY, ProgressModel.OBE));
+                                                Vulkan.QUEUE_FAMILY, ProgressModel.OBE));
         ProgressModel.Hierarchy qfObeSgUnfair = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                        Tag.Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
-                                                        Tag.Vulkan.SUB_GROUP, ProgressModel.UNFAIR));
+                                                        Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
+                                                        Vulkan.SUB_GROUP, ProgressModel.UNFAIR));
         ProgressModel.Hierarchy qfObeSgObe = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                    Tag.Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
-                                                    Tag.Vulkan.SUB_GROUP, ProgressModel.OBE));
+                                                    Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
+                                                    Vulkan.SUB_GROUP, ProgressModel.OBE));
         ProgressModel.Hierarchy qfObeSgHsa = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                    Tag.Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
-                                                    Tag.Vulkan.SUB_GROUP, ProgressModel.HSA));
+                                                    Vulkan.QUEUE_FAMILY, ProgressModel.OBE,
+                                                    Vulkan.SUB_GROUP, ProgressModel.HSA));
         ProgressModel.Hierarchy qfHsa = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                Tag.Vulkan.QUEUE_FAMILY, ProgressModel.HSA));
+                                                Vulkan.QUEUE_FAMILY, ProgressModel.HSA));
         ProgressModel.Hierarchy qfHsaSgUnfair = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                        Tag.Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
-                                                        Tag.Vulkan.SUB_GROUP, ProgressModel.UNFAIR));
+                                                        Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
+                                                        Vulkan.SUB_GROUP, ProgressModel.UNFAIR));
         ProgressModel.Hierarchy qfHsaSgHsa = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                    Tag.Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
-                                                    Tag.Vulkan.SUB_GROUP, ProgressModel.HSA));
+                                                    Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
+                                                    Vulkan.SUB_GROUP, ProgressModel.HSA));
         ProgressModel.Hierarchy qfHsaSgObe = ProgressModel.scoped(ProgressModel.FAIR, Map.of(
-                                                    Tag.Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
-                                                    Tag.Vulkan.SUB_GROUP, ProgressModel.OBE));
+                                                    Vulkan.QUEUE_FAMILY, ProgressModel.HSA,
+                                                    Vulkan.SUB_GROUP, ProgressModel.OBE));
 
         return Arrays.asList(new Object[][]{
                 {"non-uniform-barrier-1.spvasm", 1, fairUniform, PASS},

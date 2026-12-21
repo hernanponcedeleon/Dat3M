@@ -18,7 +18,6 @@ import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 
 /* Procedure:
@@ -134,28 +133,32 @@ public class BranchEquivalence extends AbstractEquivalence<Event> {
         branches.add(branch);
         Event succ = root;
         while (true) {
-            if (succ instanceof CondJump jump) {
-                if (jump.isGoto()) {
-                    // There is only one branch we can proceed on, so we don't need to split the current branch
-                    succ = jump.getLabel();
-                } else {
-                    // Split into two branches...
-                    final Branch b1 = computeBranchDecomposition(jump.getSuccessor(), event2BranchMap, branches);
-                    final Branch b2 = computeBranchDecomposition(jump.getLabel(), event2BranchMap, branches);
-                    branch.children.add(b1);
-                    branch.children.add(b2);
-                    b1.parents.add(branch);
-                    b2.parents.add(branch);
+            switch (succ) {
+                case CondJump jump -> {
+                    if (jump.isGoto()) {
+                        // There is only one branch we can proceed on, so we don't need to split the current branch
+                        succ = jump.getLabel();
+                    } else {
+                        // Split into two branches...
+                        final Branch b1 = computeBranchDecomposition(jump.getSuccessor(), event2BranchMap, branches);
+                        final Branch b2 = computeBranchDecomposition(jump.getLabel(), event2BranchMap, branches);
+                        branch.children.add(b1);
+                        branch.children.add(b2);
+                        b1.parents.add(branch);
+                        b2.parents.add(branch);
+                        return branch;
+                    }
+                }
+                case BlockingEvent barrier -> {
+                    final Branch succBranch = computeBranchDecomposition(barrier.getSuccessor(), event2BranchMap, branches);
+                    branch.children.add(succBranch);
+                    succBranch.parents.add(branch);
                     return branch;
                 }
-            } else if (succ instanceof BlockingEvent barrier) {
-                final Branch succBranch = computeBranchDecomposition(barrier.getSuccessor(), event2BranchMap, branches);
-                branch.children.add(succBranch);
-                succBranch.parents.add(branch);
-                return branch;
-            } else {
-                // No branching happened, thus we stay on the current branch
-                succ = succ.getSuccessor();
+                default -> {
+                    // No branching happened, thus we stay on the current branch
+                    succ = succ.getSuccessor();
+                }
             }
 
             if (succ == null) {
@@ -290,8 +293,7 @@ public class BranchEquivalence extends AbstractEquivalence<Event> {
 
     private boolean isEndingWithBlockingEvent(Branch branch) {
         if (!branch.events.isEmpty()) {
-            int last = branch.events.size() - 1;
-            return branch.events.get(last) instanceof BlockingEvent;
+            return branch.events.getLast() instanceof BlockingEvent;
         }
         return false;
     }
@@ -301,18 +303,22 @@ public class BranchEquivalence extends AbstractEquivalence<Event> {
     private void createBranchClasses(BranchDecomposition decomposition) {
         // -------------------------- Create branch classes --------------------------
         final DependencyGraph<Branch> depGraph = DependencyGraph.from(decomposition.branches, Branch::getImpliedBranches);
+        // The order of the SCCs depends on hash codes. We sort them to create the classes deterministically.
+        final Comparator<Branch> branchOrder = Comparator.comparingInt(b -> b.getRoot().getGlobalId());
+        final List<List<Branch>> branchSCCs = depGraph.getSCCs().stream()
+                .map(scc -> scc.stream().map(DependencyGraph.Node::getContent).sorted(branchOrder).toList())
+                .sorted(Comparator.comparing(List::getFirst, branchOrder))
+                .toList();
         final Map<Branch, BranchClass> branch2ClassMap = Maps.newIdentityHashMap();
-        final Map<BranchClass, Set<Branch>> class2BranchesMap = Maps.newIdentityHashMap();
-        for (Set<DependencyGraph<Branch>.Node> scc : depGraph.getSCCs()) {
+        for (List<Branch> branchesInClass : branchSCCs) {
             final BranchClass branchClass = new BranchClass();
-            final Set<Branch> branchesInClass = scc.stream().map(DependencyGraph.Node::getContent).collect(Collectors.toSet());
             branchesInClass.forEach(b -> branch2ClassMap.put(b, branchClass));
-            class2BranchesMap.put(branchClass, branchesInClass);
         }
 
         // -------------------------- Populate branch classes --------------------------
-        for (BranchClass branchClass : class2BranchesMap.keySet()) {
-            for (Branch branch : class2BranchesMap.get(branchClass)) {
+        for (List<Branch> branchesInClass : branchSCCs) {
+            final BranchClass branchClass = branch2ClassMap.get(branchesInClass.getFirst());
+            for (Branch branch : branchesInClass) {
                 branchClass.addAllInternal(branch.events);
                 branch.getImpliedBranches().stream().map(branch2ClassMap::get).forEach(branchClass.impliedClasses::add);
                 branch.exclusiveBranches.stream().map(branch2ClassMap::get).forEach(branchClass.exclusiveClasses::add);
@@ -404,7 +410,7 @@ public class BranchEquivalence extends AbstractEquivalence<Event> {
             events.add(root);
         }
 
-        public Event getRoot() { return events.get(0); }
+        public Event getRoot() { return events.getFirst(); }
 
         public Collection<Branch> getImpliedBranches() { return Sets.union(mustSucc, mustPred);}
 

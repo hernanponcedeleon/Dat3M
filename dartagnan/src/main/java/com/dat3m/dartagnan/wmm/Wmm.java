@@ -1,5 +1,7 @@
 package com.dat3m.dartagnan.wmm;
 
+import com.dat3m.dartagnan.frontend.arch.ptx.PTX;
+import com.dat3m.dartagnan.frontend.vulkan.Vulkan;
 import com.dat3m.dartagnan.metadata.Metadata;
 import com.dat3m.dartagnan.program.event.Tag;
 import com.dat3m.dartagnan.wmm.axiom.Axiom;
@@ -187,7 +189,6 @@ public class Wmm {
             case RF -> new ReadFrom(r);
             case AMO -> new AMOPairs(r);
             case LXSX -> new LXSXPairs(r);
-            case CASDEP -> new CASDependency(r);
             case SI -> new SameInstruction(r);
             case CRIT -> new LinuxCriticalSections(r);
             case IDD -> new DirectDataDependency(r);
@@ -213,11 +214,11 @@ public class Wmm {
                 yield new Intersection(r, composition(idd, ctrl), product(memory, visible));
             }
             case SR -> new SameScope(r);
-            case SCTA -> new SameScope(r, Tag.PTX.CTA);
-            case SSG -> new SameScope(r, Tag.Vulkan.SUB_GROUP);
-            case SWG -> new SameScope(r, Tag.Vulkan.WORK_GROUP);
-            case SQF -> new SameScope(r, Tag.Vulkan.QUEUE_FAMILY);
-            case SDV -> new SameScope(r, Tag.Vulkan.DEVICE);
+            case SCTA -> new SameScope(r, PTX.CTA);
+            case SSG -> new SameScope(r, Vulkan.SUB_GROUP);
+            case SWG -> new SameScope(r, Vulkan.WORK_GROUP);
+            case SQF -> new SameScope(r, Vulkan.QUEUE_FAMILY);
+            case SDV -> new SameScope(r, Vulkan.DEVICE);
             case SSW -> new SyncWith(r);
             case SYNCBAR -> new SyncBar(r);
             case SYNC_FENCE -> new SyncFence(r);

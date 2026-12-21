@@ -5,7 +5,6 @@ import com.dat3m.dartagnan.expression.Expression;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.integers.IntLiteral;
 import com.dat3m.dartagnan.expression.type.IntegerType;
-import com.dat3m.dartagnan.expression.type.TypeFactory;
 import com.dat3m.dartagnan.program.*;
 import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.analysis.BranchEquivalence;
@@ -18,7 +17,7 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.event.core.threading.*;
 import com.dat3m.dartagnan.program.memory.Memory;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
-import com.dat3m.dartagnan.verification.Context;
+import com.dat3m.dartagnan.task.Context;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Verify;
 import com.google.common.collect.ImmutableList;
@@ -32,12 +31,10 @@ import org.sosy_lab.java_smt.api.*;
 
 import java.math.BigInteger;
 import java.util.*;
-import java.util.function.BiFunction;
 
 import static com.dat3m.dartagnan.configuration.OptionNames.IGNORE_FILTER_SPECIFICATION;
 import static com.dat3m.dartagnan.configuration.OptionNames.INITIALIZE_REGISTERS;
 import static com.dat3m.dartagnan.encoding.ExpressionEncoder.ConversionMode.CAST;
-import static com.google.common.collect.Lists.reverse;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
@@ -172,12 +169,12 @@ public class ProgramEncoder {
         for(final Event cur : startEvent.getSuccessor().getSuccessors()) {
             final Event pred = cur.getPredecessor();
             // Immediate control flow
-            BooleanFormula cfCond = context.controlFlow(pred);
-            if (pred instanceof CondJump jump) {
-                cfCond = bmgr.and(cfCond, bmgr.not(context.jumpTaken(jump)));
-            } else if (pred instanceof BlockingEvent barrier) {
-                cfCond = bmgr.and(cfCond, context.unblocked(barrier));
-            }
+            final BooleanFormula predCf = context.controlFlow(pred);
+            BooleanFormula cfCond = switch (pred) {
+                case CondJump jump -> bmgr.and(predCf, bmgr.not(context.jumpTaken(jump)));
+                case BlockingEvent barrier -> bmgr.and(predCf, context.unblocked(barrier));
+                default -> predCf;
+            };
 
             if (cur instanceof Label label) {
                 for (CondJump jump : label.getJumpSet()) {
@@ -235,8 +232,8 @@ public class ProgramEncoder {
             // NOTE: No ThreadReturn is currently allowed, if the ThreadReturn event is unreachable and thus is deletable.
             // In this case, the thread never terminates properly, so we do not encode anything.
             // TODO: We might want to make ThreadReturn non-deletable, at least the one we generate in ThreadCreation?
-            if (returns.size() == 1 && returns.get(0).hasValue()) {
-                final ThreadReturn ret = returns.get(0);
+            if (returns.size() == 1 && returns.getFirst().hasValue()) {
+                final ThreadReturn ret = returns.getFirst();
                 enc.add(bmgr.implication(
                         joinExec,
                         exprEnc.assignEqualAt(context.result(join), join, ret.getValue().get(), ret)
@@ -379,62 +376,77 @@ public class ProgramEncoder {
     }
 
     private BooleanFormula encodeMemoryLayout(Memory memory) {
-        final IntegerType archType = TypeFactory.getInstance().getArchType();
+        final IntegerType archType = memory.getArchType();
         final ExpressionFactory exprs = ExpressionFactory.getInstance();
         final List<BooleanFormula> enc = new ArrayList<>();
 
-        // TODO: We could sort the objects to generate better encoding:
-        //  "static -> dynamic with known size -> dynamic with unknown size"
-        //  For the former two we can then statically assign addresses as we do now and
-        //  only the latter needs dynamic encodings.
-        final List<MemoryObject> memoryObjects = ImmutableList.copyOf(memory.getObjects());
-        for (int i = 0; i < memoryObjects.size(); i++) {
-            final MemoryObject cur = memoryObjects.get(i);
+        // Objects are placed one after another, each at the next well-aligned address that is available,
+        // i.e., with a padding in [1, alignment] (so the first object is placed at its alignment).
+        // NOTE: Static objects are placed first, then stack objects, then heap objects.
+        //  A heap allocation that does not fit into the remaining address space returns NULL (see visitAlloc)
+        //  and reserves no memory, so the layout never wraps around the address space.
+        //  Dynamic allocations that are not executed reserve no memory.
+        //  Static and stack objects are assumed to be small enough to never wrap around.
+
+        // Static objects have known sizes and alignments, so we compute their layout here rather than in the solver.
+        BigInteger staticEnd = BigInteger.ZERO;
+        for (MemoryObject cur : memory.getObjects()) {
+            if (cur.isStaticallyAllocated()) {
+                final BigInteger alignment = BigInteger.valueOf(cur.getKnownAlignment());
+                final BigInteger addr = staticEnd.add(alignment).subtract(staticEnd.mod(alignment));
+                staticEnd = addr.add(cur.getKnownSize());
+                Verify.verify(archType.canContain(staticEnd), "Static memory does not fit into the address space.");
+                enc.add(exprEnc.assignEqual(context.size(cur), cur.size()));
+                enc.add(exprEnc.assignEqual(context.address(cur), exprs.makeValue(addr, archType)));
+            }
+        }
+
+        final List<MemoryObject> dynamicObjects = ImmutableList.<MemoryObject>builder()
+                .addAll(memory.getObjects().stream().filter(o -> o.isDynamicallyAllocated() && !o.isHeapAllocated()).iterator())
+                .addAll(memory.getObjects().stream().filter(MemoryObject::isHeapAllocated).iterator())
+                .build();
+        final Expression zero = exprs.makeZero(archType);
+        Expression nextAvailableAddr = exprs.makeValue(staticEnd, archType);
+        for (MemoryObject cur : dynamicObjects) {
             final Expression addrVar = context.address(cur);
             final Expression sizeVar = context.size(cur);
+            final Expression size = cur.size();
+            final Expression curAvailableAddr = nextAvailableAddr;
+            final Expression nextAlignedAddr = exprs.makeAdd(curAvailableAddr, exprs.makeSub(cur.alignment(),
+                    exprs.makeRem(curAvailableAddr, cur.alignment(), false)));
+            nextAvailableAddr = exprs.makeAdd(addrVar, sizeVar);
 
-            final Expression size;
-            final Expression alignment;
-            // Compute size & alignment expressions
-            if (cur.isStaticallyAllocated()) {
-                size = cur.size();
-                alignment = cur.alignment();
+            // Dynamic objects reserve memory only if their allocation is executed (and succeeds).
+            // A non-reserved object has size 0 and does not consume padding: its (unobservable) address is the next
+            // available address, so the next object is placed right after the last reserved object.
+            final Event alloc = cur.getAllocationSite();
+            final BooleanFormula exec = context.execution(alloc);
+            final BooleanFormula reserved;
+            if (!cur.isHeapAllocated()) {
+                reserved = exec;
             } else {
-                final Expression exec = exprEnc.wrap(context.execution(cur.getAllocationSite()));
-                final Expression zero = exprs.makeValue(BigInteger.ZERO, archType);
-                final Expression one = exprs.makeValue(BigInteger.ONE, archType);
-
-                // NOTE: If we know the size/alignment of the allocation, we can pre-reserve memory space,
-                // even if the allocation does not get executed. This improves performance.
-                // We could also do this if the size is unknown but has a known upper bound.
-                size = cur.hasKnownSize() ? cur.size() : exprs.makeITE(exec, cur.size(), zero);
-                alignment = cur.hasKnownAlignment() ? cur.alignment() : exprs.makeITE(exec, cur.alignment(), one);
-            }
-
-            final BiFunction<Expression, Expression, BooleanFormula> assign = (a, b) -> {
-                final Event alloc = cur.getAllocationSite();
-                return cur.isStaticallyAllocated()
-                        ? exprEnc.assignEqual(a, b)
-                        : exprEnc.assignEqualAt(a, alloc, b, alloc);
-            };
-
-            // Encode size
-            enc.add(assign.apply(sizeVar, size));
-
-            // Encode address (we even give non-allocated objects a proper, well-aligned address)
-            final MemoryObject prev = i > 0 ? memoryObjects.get(i - 1) : null;
-            if (prev == null) {
-                // First object is placed at alignment
-                enc.add(assign.apply(addrVar, alignment));
-            } else {
-                final Expression nextAvailableAddr = exprs.makeAdd(context.address(prev), context.size(prev));
-                final Expression nextAlignedAddr = exprs.makeAdd(nextAvailableAddr,
-                        exprs.makeSub(alignment, exprs.makeRem(nextAvailableAddr, alignment,  true))
+                // Heap allocations succeed only if the object fits into the address space, i.e.,
+                // neither the padding nor the object itself wraps around.
+                // NOTE: The end address must also be non-zero, so that the next object does not start at address 0.
+                final Expression endAddr = exprs.makeAdd(nextAlignedAddr, size);
+                final Expression fitsExpr = exprs.makeAnd(
+                        exprs.makeLT(curAvailableAddr, nextAlignedAddr, false),
+                        exprs.makeAnd(
+                                exprs.makeLTE(nextAlignedAddr, endAddr, false),
+                                exprs.makeNEQ(endAddr, zero)
+                        )
                 );
-
-                // ... other objects are placed at the next well-aligned address that is available.
-                enc.add(assign.apply(addrVar, nextAlignedAddr));
+                // Heap allocations that do not fit return NULL (see visitAlloc).
+                final BooleanFormula fitsFormula = exprEnc.encodeBooleanAt(fitsExpr, alloc).formula();
+                final BooleanFormula fitsVar = context.allocationSucceeds(cur);
+                enc.add(bmgr.equivalence(fitsVar, fitsFormula));
+                reserved = bmgr.and(exec, fitsVar);
             }
+
+            final Expression isReserved = exprEnc.wrap(reserved);
+            enc.add(exprEnc.assignEqualAt(sizeVar, alloc, exprs.makeITE(isReserved, size, zero), alloc));
+            enc.add(exprEnc.assignEqualAt(addrVar, alloc,
+                    exprs.makeITE(isReserved, nextAlignedAddr, curAvailableAddr), alloc));
         }
 
         return bmgr.and(enc);
@@ -460,7 +472,7 @@ public class ProgramEncoder {
             for (Register register : writers.getUsedRegisters()) {
                 final List<BooleanFormula> overwrite = new ArrayList<>();
                 final ReachingDefinitionsAnalysis.RegisterWriters reg = writers.ofRegister(register);
-                for (RegWriter writer : reverse(reg.getMayWriters())) {
+                for (RegWriter writer : reg.getMayWriters().reversed()) {
                     BooleanFormula edge;
                     if (reg.getMustWriters().contains(writer)) {
                         if (exec.isImplied(reader, writer) && reader.cfImpliesExec()) {
@@ -561,7 +573,15 @@ public class ProgramEncoder {
 
         @Override
         public BooleanFormula visitAlloc(Alloc e) {
-            return exprEnc.assignEqualAt(context.result(e), e, e.getAllocatedObject(), e);
+            final MemoryObject object = e.getAllocatedObject();
+            if (!e.isHeapAllocation()) {
+                return exprEnc.assignEqualAt(context.result(e), e, object, e);
+            }
+            // Heap allocations that do not fit into the address space return NULL.
+            final ExpressionFactory exprs = context.getExpressionFactory();
+            final Expression fits = exprEnc.wrap(context.allocationSucceeds(object));
+            final Expression nullPtr = exprs.makeZero((IntegerType) object.getType());
+            return exprEnc.assignEqualAt(context.result(e), e, exprs.makeITE(fits, object, nullPtr), e);
         }
 
         @Override
@@ -761,6 +781,12 @@ public class ProgramEncoder {
             }
         }
         return bmgr.and(enc);
+    }
+
+    public BooleanFormula encodeBoundEventExec() {
+        logger.info("Encoding bound events execution");
+        return context.getTask().getProgram().getThreadEvents()
+                .stream().filter(e -> e.hasTag(Tag.BOUND)).map(context::execution).reduce(bmgr.makeFalse(), bmgr::or);
     }
 
     public BooleanFormula encodeBounds() {

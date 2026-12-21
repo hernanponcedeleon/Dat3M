@@ -3,6 +3,7 @@ package com.dat3m.dartagnan.utils;
 import com.dat3m.dartagnan.Dartagnan;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.sosy_lab.java_smt.SolverContextFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,11 +15,12 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 
-public class EnvironmentInfo {
+import static com.dat3m.dartagnan.utils.EnvironmentInfo.Architecture.X86_64;
+import static com.dat3m.dartagnan.utils.OperatingSystem.LINUX;
+import static org.sosy_lab.java_smt.SolverContextFactory.Solvers.YICES2;
+import static org.sosy_lab.java_smt.SolverContextFactory.Solvers.Z3;
 
-    public enum OperatingSystem {
-        LINUX, MACOS, WINDOWS, OTHER
-    }
+public class EnvironmentInfo {
 
     public enum Architecture {
         X86_64, ARM64, OTHER
@@ -33,9 +35,8 @@ public class EnvironmentInfo {
                 .getResourceAsStream("git.properties")) {
             if (is != null) {
                 properties.load(is);
-                return;
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             logger.warn("Failed to load git.properties");
         }
     }
@@ -84,6 +85,12 @@ public class EnvironmentInfo {
         };
     }
 
+    public static SolverContextFactory.Solvers getDefaultSolver() {
+        return getOperatingSystem() == LINUX && getArchitecture() == X86_64
+                ? YICES2
+                : Z3;
+    }
+
     private static String getOSInfo() {
         return String.format("%s-%s-%s",
                 System.getProperty("os.name"),
@@ -111,9 +118,9 @@ public class EnvironmentInfo {
                     }
                 }
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
-        } catch (IOException e) {
+        } catch (IOException _) {
             // Tool not available.
         }
         return Optional.empty();

@@ -6,6 +6,7 @@ import com.dat3m.dartagnan.expression.type.FloatType;
 import com.google.common.base.Preconditions;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 /*
     NOTE: This class cannot represent all floating point special values, e.g., the various versions of NaN.
@@ -19,7 +20,6 @@ public final class FloatLiteral extends LiteralExpressionBase<FloatType> {
     private final boolean isInf;
 
     public FloatLiteral(FloatType type, BigDecimal absValue, boolean isNegative, boolean isNaN, boolean isInf) {
-        super(type);
         Preconditions.checkArgument(!(isNaN && isInf), "Cannot create NaN and Inf literal at the same time");
         Preconditions.checkArgument(!(isNaN && isNegative), "Cannot create NaN literal with negative sign");
         Preconditions.checkArgument(
@@ -27,6 +27,7 @@ public final class FloatLiteral extends LiteralExpressionBase<FloatType> {
                         && !(absValue != null && (isNaN || isInf)), // If it has value, then it is neither NaN nor Inf
                 "Invalid float literal"
         );
+        super(type);
 
         if (absValue != null) {
             absValue = absValue.abs();
@@ -56,14 +57,14 @@ public final class FloatLiteral extends LiteralExpressionBase<FloatType> {
 
     @Override
     public int hashCode() {
-        return getType().hashCode() ^ 0xa185f6b3 + absValue.hashCode();
+        return Objects.hash(getType(), absValue, isNeg, isNaN, isInf);
     }
 
     @Override
     public boolean equals(Object o) {
         return this == o || (o instanceof FloatLiteral val
                 && getType().equals(val.getType())
-                && absValue.equals(val.absValue)
+                && Objects.equals(absValue, val.absValue)
                 && isNaN == val.isNaN
                 && isInf == val.isInf
                 && isNeg == val.isNeg);

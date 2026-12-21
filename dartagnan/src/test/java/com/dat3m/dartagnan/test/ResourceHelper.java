@@ -1,7 +1,7 @@
 package com.dat3m.dartagnan.test;
 
 import com.dat3m.dartagnan.configuration.Arch;
-import com.dat3m.dartagnan.verification.VerificationStatus;
+import com.dat3m.dartagnan.task.verification.VerificationStatus;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 
@@ -10,8 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Function;
 
-import static com.dat3m.dartagnan.verification.VerificationStatus.FAIL;
-import static com.dat3m.dartagnan.verification.VerificationStatus.PASS;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.FAIL;
+import static com.dat3m.dartagnan.task.verification.VerificationStatus.PASS;
 
 public class ResourceHelper {
 
@@ -39,6 +39,18 @@ public class ResourceHelper {
             String[] line = str.split(",");
             if (line.length == 2) {
                 data.put(pathFromEntry.apply(line[0]), Integer.parseInt(line[1]) == 1 ? PASS : FAIL);
+            }
+        });
+        return data.build();
+    }
+
+    public static ImmutableMap<Path, Integer> parseExpectedExplorationResults(Path path,
+                                                                              Function<String, Path> pathFromEntry) throws IOException {
+        var data = ImmutableMap.<Path, Integer>builder();
+        Files.readAllLines(path).stream().filter(ResourceHelper::isValidEntry).forEach(str -> {
+            String[] line = str.split(",");
+            if (line.length == 2) {
+                data.put(pathFromEntry.apply(line[0]), Integer.parseInt(line[1]));
             }
         });
         return data.build();

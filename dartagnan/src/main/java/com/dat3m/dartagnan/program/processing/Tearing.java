@@ -25,7 +25,7 @@ import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.metadata.SourceLocation;
 import com.dat3m.dartagnan.program.memory.FinalMemoryValue;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
-import com.dat3m.dartagnan.verification.Context;
+import com.dat3m.dartagnan.task.Context;
 import com.google.common.collect.Ordering;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,7 +66,7 @@ public final class Tearing implements ProgramProcessor {
             analysisContext.register(ReachingDefinitionsAnalysis.class, ReachingDefinitionsAnalysis.fromConfig(program,
                     analysisContext, configuration));
             alias = AliasAnalysis.fromConfig(program, analysisContext, configuration, true);
-        } catch (InvalidConfigurationException ignore) {
+        } catch (InvalidConfigurationException _) {
             return;
         }
         final boolean bigEndian = program.getMemory().isBigEndian();
@@ -136,8 +136,8 @@ public final class Tearing implements ProgramProcessor {
             final int initOffset = init.getOffset();
             final Expression value = expressions.makeToMemoryCast(init.getValue());
             // Tear initial values
-            final int frontBegin = bigEndian ? bytes - offsets.get(0) : 0;
-            final int frontEnd = bigEndian ? bytes : offsets.get(0);
+            final int frontBegin = bigEndian ? bytes - offsets.getFirst() : 0;
+            final int frontEnd = bigEndian ? bytes : offsets.getFirst();
 
             final Expression frontValue = expressions.makeMemoryExtract(value, 8 * frontBegin, 8 * frontEnd - 1)
                     .accept(simplifier);
@@ -165,17 +165,21 @@ public final class Tearing implements ProgramProcessor {
 
     private void tearExpressions(Program program) {
         //TODO currently, FinalMemoryValue only occurs in the program's final state expressions.
-        final Expression specification = program.getSpecification();
-        final Expression filter = program.getFilterSpecification();
         final var substitution = new FinalValueTearSubstitution();
         for (Init init : program.getThreadEvents(Init.class)) {
-            substitution.typesByObject.computeIfAbsent(init.getBase(), k -> new HashMap<>())
+            substitution.typesByObject.computeIfAbsent(init.getBase(), _ -> new HashMap<>())
                     .put(init.getOffset(), init.getAccessType());
         }
+
+        final Expression specification = program.getSpecification();
+        final Expression filter = program.getFilterSpecification();
         final Expression updatedSpecification = specification == null ? null : specification.accept(substitution);
         final Expression updatedFilter = filter.accept(substitution);
+        final List<Expression> updatedLocations = program.getLocations().stream()
+                .map(e -> e.accept(substitution)).toList();
         program.setSpecification(program.getSpecificationType(), updatedSpecification);
         program.setFilterSpecification(updatedFilter);
+        program.setLocations(updatedLocations);
     }
 
     private List<Event> createTransaction(Load load, List<Integer> offsets) {
@@ -320,10 +324,10 @@ public final class Tearing implements ProgramProcessor {
             final List<Expression> result = new ArrayList<>();
             for (int offset = begin; offset < end;) {
                 final Type t = typesByOffset.get(offset);
-                result.add(new FinalMemoryValue(value.getName(), t, value.getMemoryObject(), offset));
+                result.add(new FinalMemoryValue(t, value.getMemoryObject(), offset));
                 offset += types.getMemorySizeInBytes(t);
             }
-            final Expression combined = result.size() == 1 ? result.get(0) : expressions.makeMemoryConcat(result);
+            final Expression combined = result.size() == 1 ? result.getFirst() : expressions.makeMemoryConcat(result);
             return expressions.makeFromMemoryCast(combined, value.getType());
         }
     }

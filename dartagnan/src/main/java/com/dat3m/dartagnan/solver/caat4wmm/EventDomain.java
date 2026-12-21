@@ -1,8 +1,6 @@
 package com.dat3m.dartagnan.solver.caat4wmm;
 
 import com.dat3m.dartagnan.solver.caat.domain.Domain;
-import com.dat3m.dartagnan.verification.model.EventData;
-import com.dat3m.dartagnan.verification.model.ExecutionModel;
 
 import java.util.Collection;
 import java.util.List;

@@ -2,7 +2,7 @@ package com.dat3m.dartagnan.program.processing;
 
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.processing.compilation.Compilation;
-import com.dat3m.dartagnan.utils.printer.Printer;
+import com.dat3m.dartagnan.program.ProgramPrinter;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
 import org.sosy_lab.common.configuration.Option;
@@ -54,6 +54,12 @@ public class ProcessingManager implements ProgramProcessor {
             secure = true)
     private boolean detectMixedSizeAccesses = false;
 
+    @Option(name = MEMORY_BOUNDS_CHECKS,
+            description = "Instruments memory accesses with assertions that they stay within the bounds of the " +
+                    "memory object they may address. Defaults to 'false'.",
+            secure = true)
+    private boolean memoryBoundsChecks = false;
+
     // =================== Debugging options ===================
     @Option(name = PRINT_PROGRAM_BEFORE_PROCESSING,
             description = "Prints the program before any processing.",
@@ -98,10 +104,15 @@ public class ProcessingManager implements ProgramProcessor {
                 simplifyFunction, Target.THREADS, true
         );
         programProcessors.addAll(Arrays.asList(
-                printBeforeProcessing ? DebugPrint.withHeader("Before processing", Printer.Mode.ALL, config) : null,
+                // ------------ Lowering of frontend-specifics ------------
+                printBeforeProcessing ? DebugPrint.withHeader("Before processing", ProgramPrinter.Mode.ALL, config) : null,
                 intrinsics.markIntrinsicsPass(),
                 LibraryLinker.fromConfig(config),
                 GEPToAddition.newInstance(),
+                Compilation.fromConfig(config), // We keep compilation global for now
+                printAfterCompilation ? DebugPrint.withHeader("After compilation", ProgramPrinter.Mode.ALL, config) : null,
+                PointerWidthVerification.newInstance(),
+                // ------------ Main processing for verification ------------
                 NaiveDevirtualisation.newInstance(),
                 Inlining.fromConfig(config),
                 ProgramProcessor.fromFunctionProcessor(
@@ -114,17 +125,16 @@ public class ProcessingManager implements ProgramProcessor {
                 ),
                 ProgramProcessor.fromFunctionProcessor(NormalizeLoops.newInstance(), Target.ALL, true),
                 RemoveDeadFunctions.newInstance(),
-                printAfterSimplification ? DebugPrint.withHeader("After simplification", Printer.Mode.ALL, config) : null,
-                Compilation.fromConfig(config), // We keep compilation global for now
+                printAfterSimplification ? DebugPrint.withHeader("After simplification", ProgramPrinter.Mode.ALL, config) : null,
                 LoopFormVerification.fromConfig(config),
-                printAfterCompilation ? DebugPrint.withHeader("After compilation", Printer.Mode.ALL, config) : null,
                 ProgramProcessor.fromFunctionProcessor(JumpForwarding.newInstance(), Target.FUNCTIONS, false),
                 ProgramProcessor.fromFunctionProcessor(MemToReg.fromConfig(config), Target.FUNCTIONS, true),
                 ProgramProcessor.fromFunctionProcessor(sccp, Target.FUNCTIONS, false),
+                dynamicSpinLoopDetection ? ProgramProcessor.fromFunctionProcessor(LoopRotation.newInstance(), Target.ALL, true) : null,
                 dynamicSpinLoopDetection ? DynamicSpinLoopDetection.fromConfig(config) : null,
                 ProgramProcessor.fromFunctionProcessor(NaiveLoopBoundAnnotation.fromConfig(config), Target.FUNCTIONS, true),
                 LoopUnrolling.fromConfig(config), // We keep unrolling global for now
-                printAfterUnrolling ? DebugPrint.withHeader("After loop unrolling", Printer.Mode.ALL, config) : null,
+                printAfterUnrolling ? DebugPrint.withHeader("After loop unrolling", ProgramPrinter.Mode.ALL, config) : null,
                 ProgramProcessor.fromFunctionProcessor(
                         FunctionProcessor.chain(
                                 ResolveLLVMObjectSizeCalls.fromConfig(config),
@@ -152,9 +162,11 @@ public class ProcessingManager implements ProgramProcessor {
                 detectMixedSizeAccesses ? Tearing.fromConfig(config) : null,
                 detectMixedSizeAccesses ? simplifyBoundedProgram : null,
                 NonterminationDetection.fromConfig(config),
-                // --- Statistics + verification ---
+                memoryBoundsChecks ? MemoryBoundsChecks.fromConfig(config) : null,
+                // ------------ Statistics + verification ------------
+                PointerWidthVerification.newInstance(),
                 IdReassignment.newInstance(), // Normalize used Ids (remove any gaps)
-                printAfterProcessing ? DebugPrint.withHeader("After processing", Printer.Mode.THREADS, config) : null,
+                printAfterProcessing ? DebugPrint.withHeader("After processing", ProgramPrinter.Mode.THREADS, config) : null,
                 ProgramProcessor.fromFunctionProcessor(
                         CoreCodeVerification.fromConfig(config),
                         Target.THREADS, false

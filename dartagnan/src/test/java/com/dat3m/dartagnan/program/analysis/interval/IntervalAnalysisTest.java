@@ -5,14 +5,15 @@ import com.dat3m.dartagnan.configuration.IntervalAnalysisMethod;
 import com.dat3m.dartagnan.expression.ExpressionFactory;
 import com.dat3m.dartagnan.expression.type.IntegerType;
 import com.dat3m.dartagnan.expression.type.TypeFactory;
-import com.dat3m.dartagnan.parsers.program.utils.ProgramBuilder;
+import com.dat3m.dartagnan.frontend.utils.ProgramBuilder;
 import com.dat3m.dartagnan.program.Program;
 import com.dat3m.dartagnan.program.Register;
 import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.program.processing.ProcessingManager;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.TaskProcessor;
 import com.dat3m.dartagnan.wmm.Wmm;
 import org.junit.Test;
 import org.sosy_lab.common.configuration.Configuration;
@@ -27,7 +28,6 @@ import static com.dat3m.dartagnan.configuration.Property.PROGRAM_SPEC;
 import static com.dat3m.dartagnan.program.event.EventFactory.*;
 import static com.dat3m.dartagnan.test.ResourceHelper.getRootPath;
 import static com.dat3m.dartagnan.test.TestHelper.parseWmm;
-import static com.dat3m.dartagnan.verification.solving.SMTModelChecker.*;
 import static org.junit.Assert.assertEquals;
 
 
@@ -47,10 +47,7 @@ public class IntervalAnalysisTest {
                 .withTarget(Arch.C11)
                 .build(p, wmm, EnumSet.of(PROGRAM_SPEC));
 
-        final Context context = Context.create();
-        performStaticProgramAnalyses(task, context, config);
-        performStaticWmmAnalyses(task, context, config);
-        performIntervalAnalysis(task, context, config);
+        final Context context = TaskProcessor.performStaticAnalyses(task, Context.create());
         return context.get(IntervalAnalysis.class);
     }
 
@@ -58,7 +55,7 @@ public class IntervalAnalysisTest {
     public void straightlinePropagation() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Register r1 = b.getOrNewRegister(0, "r1");
         Register r2 = b.getOrNewRegister(0, "r2");
@@ -94,7 +91,7 @@ public class IntervalAnalysisTest {
     public void twoPredecessors() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Label trueb = b.getOrCreateLabel(0, "true");
         Label join = b.getOrCreateLabel(0, "join");
@@ -126,7 +123,7 @@ public class IntervalAnalysisTest {
     public void threePredecessors() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Label branch1 = b.getOrCreateLabel(0, "branch1");
         Label branch2 = b.getOrCreateLabel(0, "branch2");
@@ -166,7 +163,7 @@ public class IntervalAnalysisTest {
     public void evaluateSimpleExpressions() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Register r1 = b.getOrNewRegister(0, "r1");
         Register r2 = b.getOrNewRegister(0, "r2");
@@ -193,7 +190,7 @@ public class IntervalAnalysisTest {
     public void evaluateBinaryExpressions() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Register r1 = b.getOrNewRegister(0, "r1");
 
@@ -219,7 +216,7 @@ public class IntervalAnalysisTest {
     public void binaryExpressionsWithTopReturnsTop() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0");
         Register r1 = b.getOrNewRegister(0, "r1");
 
@@ -298,7 +295,7 @@ public class IntervalAnalysisTest {
     public void combineBranchesOfITE() throws IOException, InvalidConfigurationException {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         b.newThread(0);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         Register r0 = b.getOrNewRegister(0, "r0", type);
 
         Local loc1 = newLocal(r0, expressions.makeITE(b.newConstant(types.getBooleanType()), expressions.makeZero(type), expressions.makeOne(type)));
@@ -324,7 +321,7 @@ public class IntervalAnalysisTest {
         ProgramBuilder b = ProgramBuilder.forLanguage(Program.SourceLanguage.LITMUS);
         MemoryObject x = b.newMemoryObject("x", 1);
         MemoryObject y = b.newMemoryObject("y", 1);
-        IntegerType type = types.getArchType();
+        IntegerType type = b.getArchType();
         x.setInitialValue(0, expressions.makeZero(type));
         y.setInitialValue(0, expressions.makeZero(type));
         b.newThread(0);

@@ -22,6 +22,7 @@ jobs:
   native-build:
     name: Native (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
+    needs: [enforce-not-master-target, code-style]
     strategy:
       fail-fast: false
       matrix:
@@ -121,10 +122,10 @@ jobs:
         run: echo "DAT3M_HOME=$(echo $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
       - name: Litmus tests
-        run: mvn --batch-mode test -DforkCount=2 -Dtest="com/dat3m/dartagnan/litmus/**/*" -f dartagnan/pom.xml
+        run: mvn --batch-mode test -DforkCount=2 -Dtest="com/dat3m/dartagnan/litmus/**/*,!com/dat3m/dartagnan/litmus/**/*ExplorationTest" -f dartagnan/pom.xml
 
-  llvm-tests:
-    name: LLVM tests
+  litmus-exploration-tests:
+    name: Litmus exploration tests
     runs-on: ubuntu-latest
     needs: [enforce-not-master-target, code-style]
     if: ${{ github.event_name != 'schedule' }}
@@ -142,8 +143,45 @@ jobs:
       - name: Set DAT3M_HOME
         run: echo "DAT3M_HOME=$(echo $GITHUB_WORKSPACE)" >> $GITHUB_ENV
 
+      - name: Exploration tests
+        run: mvn test -Dtest="com/dat3m/dartagnan/litmus/**/*ExplorationTest" -f dartagnan/pom.xml
+
+  llvm-tests:
+    name: LLVM tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    needs: [enforce-not-master-target, code-style]
+    if: ${{ github.event_name != 'schedule' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lock and lock-free data structure benchmarks, one job per memory model
+          - { name: TSO,     tests: "com/dat3m/dartagnan/llvm/AlgoTSOTest" }
+          - { name: ARM8,    tests: "com/dat3m/dartagnan/llvm/AlgoARM8Test" }
+          - { name: Power,   tests: "com/dat3m/dartagnan/llvm/AlgoPowerTest" }
+          - { name: RISCV,   tests: "com/dat3m/dartagnan/llvm/AlgoRISCVTest" }
+          - { name: IMM,     tests: "com/dat3m/dartagnan/llvm/AlgoIMMTest" }
+          - { name: C11,     tests: "com/dat3m/dartagnan/llvm/AlgoC11Test" }
+          - { name: RC11,    tests: "com/dat3m/dartagnan/llvm/AlgoRC11Test" }
+          - { name: VMM,     tests: "com/dat3m/dartagnan/llvm/AlgoVMMTest" }
+          # Everything else under llvm/
+          - { name: Other,   tests: "com/dat3m/dartagnan/llvm/**/*,!com/dat3m/dartagnan/llvm/Algo*Test" }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up the Java JDK
+        uses: actions/setup-java@v3
+        with:
+          java-version: '25'
+          distribution: 'adopt'
+          cache: maven
+
+      - name: Set DAT3M_HOME
+        run: echo "DAT3M_HOME=$(echo $GITHUB_WORKSPACE)" >> $GITHUB_ENV
+
       - name: LLVM tests
-        run: mvn --batch-mode test -DforkCount=2 -Dtest="com/dat3m/dartagnan/llvm/**/*" -f dartagnan/pom.xml
+        run: mvn --batch-mode test -DforkCount=2 -Dtest="${{ matrix.tests }}" -f dartagnan/pom.xml
 
   other-tests:
     name: Other tests
@@ -185,8 +223,8 @@ jobs:
       - name: Expression tests
         run: mvn --batch-mode test -Dtest="com/dat3m/dartagnan/expression/**/*" -f dartagnan/pom.xml
 
-      - name: Parsers tests
-        run: mvn --batch-mode test -Dtest="com/dat3m/dartagnan/parsers/**/*" -f dartagnan/pom.xml
+      - name: Frontend tests
+        run: mvn --batch-mode test -Dtest="com/dat3m/dartagnan/frontend/**/*" -f dartagnan/pom.xml
 
       - name: Program tests
         run: mvn --batch-mode test -Dtest="com/dat3m/dartagnan/program/**/*" -f dartagnan/pom.xml
@@ -221,6 +259,18 @@ jobs:
 
       - name: SPIRV tests
         run: mvn --batch-mode test -DforkCount=2 -Dtest="com/dat3m/dartagnan/spirv/**/*" -f dartagnan/pom.xml
+
+  ci-passed:
+    name: CI passed
+    runs-on: ubuntu-latest
+    needs: [native-build, enforce-not-master-target, code-style, asm-tests, litmus-tests,
+            litmus-exploration-tests, llvm-tests, other-tests, spirv-tests]
+    if: ${{ always() && github.event_name != 'schedule' }}
+    steps:
+      - name: Check job results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success")'
 
   weekly:
     name: All tests

@@ -1,30 +1,24 @@
 package com.dat3m.ui.witness;
 
+import com.dat3m.dartagnan.expression.Expression;
+import com.dat3m.dartagnan.expression.integers.IntLiteral;
+import com.dat3m.dartagnan.expression.memory.ToMemoryCast;
+import com.dat3m.dartagnan.model.Execution;
+import com.dat3m.dartagnan.model.MemoryLayout;
+import com.dat3m.dartagnan.model.ThreadExecution;
 import com.dat3m.dartagnan.program.IRHelper;
-import com.dat3m.dartagnan.program.event.core.Init;
-import com.dat3m.dartagnan.verification.VerificationResult;
-import com.dat3m.dartagnan.verification.model.ExecutionModelManager;
-import com.dat3m.dartagnan.verification.model.ExecutionModelNext;
-import com.dat3m.dartagnan.verification.model.MemoryObjectModel;
-import com.dat3m.dartagnan.verification.model.RelationModel;
-import com.dat3m.dartagnan.verification.model.RelationModel.EdgeModel;
-import com.dat3m.dartagnan.verification.model.ThreadModel;
-import com.dat3m.dartagnan.verification.model.ValueModel;
-import com.dat3m.dartagnan.verification.model.event.AssertModel;
-import com.dat3m.dartagnan.verification.model.event.EventModel;
-import com.dat3m.dartagnan.verification.model.event.GenericVisibleEventModel;
-import com.dat3m.dartagnan.verification.model.event.LocalModel;
-import com.dat3m.dartagnan.verification.model.event.MemoryEventModel;
-import com.dat3m.dartagnan.verification.model.event.StoreModel;
+import com.dat3m.dartagnan.program.Thread;
+import com.dat3m.dartagnan.program.event.Event;
+import com.dat3m.dartagnan.program.event.core.*;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.axiom.Axiom;
+import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,8 +36,7 @@ import static com.dat3m.dartagnan.wmm.RelationNameRepository.PO;
 import static com.dat3m.dartagnan.wmm.RelationNameRepository.RF;
 
 /*
-    A snapshot of a witness execution that is independent of the solver, so that it can be shown after
-    the solver has been closed.
+    The graph of a witness execution, prepared for being drawn.
     Nodes are arranged in columns (one for the initial writes and one per thread) and rows (program order).
  */
 public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> edges,
@@ -105,274 +98,251 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
         return edges.stream().map(Edge::relation).distinct().toList();
     }
 
-    // Must be called while the solver that produced the result is still open.
-    public static WitnessGraph from(VerificationResult result) {
-        return new Builder(ExecutionModelManager.fromIREvaluator(result.getModel()), result).build();
+    public static WitnessGraph from(Execution execution) {
+        return new Builder(execution).build();
     }
 
     private static final class Builder {
 
-        private record RawEdge(String relation, EventModel from, EventModel to) {
+        private record RawEdge(String relation, Event from, Event to) {
         }
 
-        private final ExecutionModelNext model;
-        private final VerificationResult result;
-        private final List<MemoryObjectModel> sortedMemoryObjects;
+        private final Execution execution;
 
-        private Builder(ExecutionModelNext model, VerificationResult result) {
-            this.model = model;
-            this.result = result;
-            this.sortedMemoryObjects = model.getMemoryLayoutMap().values().stream()
-                    .sorted(Comparator.comparing(object -> (BigInteger) object.address().value()))
-                    .toList();
+        private Builder(Execution execution) {
+            this.execution = execution;
         }
 
         private WitnessGraph build() {
             // ----- Events of the program threads -----
-            final Map<ThreadModel, List<EventModel>> shownEvents = new LinkedHashMap<>();
-            for (ThreadModel thread : model.getThreadModels()) {
+            final Map<Thread, List<Event>> shownEvents = new LinkedHashMap<>();
+            for (ThreadExecution thread : execution.getThreads()) {
                 if (IRHelper.isInitThread(thread.getThread())) {
                     continue;
                 }
-                final List<EventModel> events = thread.getEventModels().stream().filter(Builder::isShown).toList();
+                final List<Event> events = thread.getTrace().stream().filter(Builder::isShown).toList();
                 if (!events.isEmpty()) {
-                    shownEvents.put(thread, events);
+                    shownEvents.put(thread.getThread(), events);
                 }
             }
-            final Set<EventModel> shown = shownEvents.values().stream().flatMap(List::stream).collect(Collectors.toSet());
+            final Set<Event> shown = shownEvents.values().stream().flatMap(List::stream).collect(Collectors.toSet());
 
             // ----- Edges -----
             final List<RawEdge> rawEdges = new ArrayList<>();
-            for (List<EventModel> events : shownEvents.values()) {
+            for (List<Event> events : shownEvents.values()) {
                 for (int i = 1; i < events.size(); i++) {
                     rawEdges.add(new RawEdge(PO, events.get(i - 1), events.get(i)));
                 }
             }
-            final Set<EdgeModel> coEdges = getEdges(CO);
-            getEdges(RF).forEach(edge -> rawEdges.add(new RawEdge(RF, edge.from(), edge.to())));
+            final EventGraph rf = getRelation(RF);
+            final EventGraph co = getRelation(CO);
+            final EventGraph fr = getRelation(FR);
+            rf.apply((from, to) -> rawEdges.add(new RawEdge(RF, from, to)));
             // Like in the graphical witnesses, coherence edges within a thread are omitted because they follow from po.
-            getImmediateCoherence(coEdges).stream()
-                    .filter(edge -> !edge.from().getThreadModel().equals(edge.to().getThreadModel()))
-                    .forEach(edge -> rawEdges.add(new RawEdge(CO, edge.from(), edge.to())));
-            getImmediateFromRead(getEdges(FR), coEdges)
-                    .forEach(edge -> rawEdges.add(new RawEdge(FR, edge.from(), edge.to())));
-            rawEdges.removeIf(edge -> !(shown.contains(edge.from()) || isInitWrite(edge.from()))
-                    || !(shown.contains(edge.to()) || isInitWrite(edge.to())));
+            co.apply((from, to) -> {
+                if (from.getThread() != to.getThread() && isImmediateCoherence(co, from, to)) {
+                    rawEdges.add(new RawEdge(CO, from, to));
+                }
+            });
+            // Only the co-earliest writes that overwrite the value of a read.
+            fr.apply((read, write) -> {
+                if (fr.getRange(read).stream().noneMatch(earlier -> co.contains(earlier, write))) {
+                    rawEdges.add(new RawEdge(FR, read, write));
+                }
+            });
+            rawEdges.removeIf(edge -> !(shown.contains(edge.from()) || edge.from() instanceof Init)
+                    || !(shown.contains(edge.to()) || edge.to() instanceof Init));
 
             // ----- Nodes -----
-            final List<StoreModel> initWrites = rawEdges.stream()
+            final List<Init> initWrites = rawEdges.stream()
                     .flatMap(edge -> Stream.of(edge.from(), edge.to()))
-                    .filter(Builder::isInitWrite)
-                    .map(StoreModel.class::cast)
+                    .filter(Init.class::isInstance)
+                    .map(Init.class::cast)
                     .distinct()
-                    .sorted(Comparator.comparing(write -> (BigInteger) write.getAccessedAddress().value()))
+                    .sorted(Comparator.comparing(execution::addressValue))
                     .toList();
 
             final List<String> columns = new ArrayList<>();
             final List<Node> nodes = new ArrayList<>();
-            final Map<EventModel, Integer> ids = new HashMap<>();
+            final Map<Event, Integer> ids = new HashMap<>();
             if (!initWrites.isEmpty()) {
                 columns.add(INIT_COLUMN);
-                for (StoreModel write : initWrites) {
+                for (Init write : initWrites) {
                     ids.put(write, nodes.size());
                     nodes.add(toNode(nodes.size(), 0, nodes.size(), write, INIT_COLUMN));
                 }
             }
-            for (Map.Entry<ThreadModel, List<EventModel>> entry : shownEvents.entrySet()) {
-                final String threadName = "%s (T%d)".formatted(entry.getKey().getName(), entry.getKey().getId());
+            shownEvents.forEach((thread, events) -> {
+                final String threadName = "%s (T%d)".formatted(thread.getName(), thread.getId());
                 final int column = columns.size();
                 columns.add(threadName);
                 int row = 0;
-                for (EventModel event : entry.getValue()) {
+                for (Event event : events) {
                     ids.put(event, nodes.size());
                     nodes.add(toNode(nodes.size(), column, row++, event, threadName));
                 }
-            }
+            });
 
             // The graph keeps co and fr completely. Their immediate edges only determined which initial writes to show.
             final Set<Edge> edges = new LinkedHashSet<>();
             rawEdges.stream()
                     .filter(edge -> edge.relation().equals(PO) || edge.relation().equals(RF))
                     .forEach(edge -> edges.add(new Edge(edge.relation(), ids.get(edge.from()), ids.get(edge.to()))));
-            for (String relation : List.of(CO, FR)) {
-                getEdges(relation).stream()
-                        .filter(edge -> ids.containsKey(edge.from()) && ids.containsKey(edge.to()))
-                        .map(edge -> new Edge(relation, ids.get(edge.from()), ids.get(edge.to())))
-                        .sorted(Comparator.comparingInt(Edge::from).thenComparingInt(Edge::to))
-                        .forEach(edges::add);
-            }
+            edges.addAll(toEdges(CO, co, ids));
+            edges.addAll(toEdges(FR, fr, ids));
 
             return new WitnessGraph(List.copyOf(columns), List.copyOf(nodes), List.copyOf(edges),
-                    getModelRelations(ids), getAxioms(), getFinalMemory(coEdges));
+                    getModelRelations(ids), getAxioms(), getFinalMemory());
         }
 
         // The other named relations of the memory model, sorted by name, restricted to the events of the graph.
-        private Map<String, List<Edge>> getModelRelations(Map<EventModel, Integer> ids) {
+        private Map<String, List<Edge>> getModelRelations(Map<Event, Integer> ids) {
             final Map<String, List<Edge>> relations = new TreeMap<>();
-            for (RelationModel relationModel : model.getRelationModels()) {
-                final Relation relation = relationModel.getRelation();
+            for (Relation relation : execution.getMemoryModel().getRelations()) {
                 final boolean isStandard = STANDARD_RELATIONS.stream().anyMatch(relation::hasName);
                 if (relation.isSet() || relation.getName().isEmpty() || isStandard) {
                     continue;
                 }
-                final List<Edge> edges = relationModel.getEdgeModels().stream()
-                        .filter(edge -> !edge.from().equals(edge.to()))
-                        .filter(edge -> ids.containsKey(edge.from()) && ids.containsKey(edge.to()))
-                        .map(edge -> new Edge(relation.getName().orElseThrow(), ids.get(edge.from()), ids.get(edge.to())))
-                        .sorted(Comparator.comparingInt(Edge::from).thenComparingInt(Edge::to))
-                        .toList();
+                final String name = relation.getName().orElseThrow();
+                final List<Edge> edges = toEdges(name, execution.getRelation(relation), ids);
                 if (!edges.isEmpty()) {
-                    relations.put(relation.getName().orElseThrow(), edges);
+                    relations.put(name, edges);
                 }
             }
             return Collections.unmodifiableMap(relations);
         }
 
-        private static boolean isShown(EventModel event) {
-            return event instanceof MemoryEventModel
-                    || event instanceof GenericVisibleEventModel
-                    || event instanceof LocalModel
-                    || event instanceof AssertModel;
-        }
-
-        private static boolean isInitWrite(EventModel event) {
-            return event instanceof StoreModel && event.getEvent() instanceof Init;
-        }
-
-        private Set<EdgeModel> getEdges(String relationName) {
-            return model.getRelationModels().stream()
-                    .filter(relation -> relation.getRelation().hasName(relationName))
-                    .findFirst()
-                    .map(RelationModel::getEdgeModels)
-                    .orElse(Set.of());
-        }
-
-        // Removes the edges of co that are implied by transitivity.
-        private List<EdgeModel> getImmediateCoherence(Set<EdgeModel> coEdges) {
-            final List<EdgeModel> immediate = new ArrayList<>();
-            for (Set<StoreModel> writes : model.getAddressWritesMap().values()) {
-                for (StoreModel first : writes) {
-                    for (StoreModel second : writes) {
-                        if (!coEdges.contains(new EdgeModel(first, second))) {
-                            continue;
-                        }
-                        final boolean hasIntermediate = writes.stream().anyMatch(middle ->
-                                coEdges.contains(new EdgeModel(first, middle)) && coEdges.contains(new EdgeModel(middle, second)));
-                        if (!hasIntermediate) {
-                            immediate.add(new EdgeModel(first, second));
-                        }
-                    }
-                }
-            }
-            return immediate;
-        }
-
-        // Keeps only the edges from a read to the co-earliest writes that overwrite the value it read.
-        private List<EdgeModel> getImmediateFromRead(Set<EdgeModel> frEdges, Set<EdgeModel> coEdges) {
-            final Map<EventModel, List<EventModel>> targets = new LinkedHashMap<>();
-            frEdges.forEach(edge -> targets.computeIfAbsent(edge.from(), key -> new ArrayList<>()).add(edge.to()));
-            final List<EdgeModel> immediate = new ArrayList<>();
-            targets.forEach((read, writes) -> {
-                for (EventModel write : writes) {
-                    if (writes.stream().noneMatch(earlier -> coEdges.contains(new EdgeModel(earlier, write)))) {
-                        immediate.add(new EdgeModel(read, write));
-                    }
+        private static List<Edge> toEdges(String name, EventGraph graph, Map<Event, Integer> ids) {
+            final List<Edge> edges = new ArrayList<>();
+            graph.apply((from, to) -> {
+                if (from != to && ids.containsKey(from) && ids.containsKey(to)) {
+                    edges.add(new Edge(name, ids.get(from), ids.get(to)));
                 }
             });
-            return immediate;
+            edges.sort(Comparator.comparingInt(Edge::from).thenComparingInt(Edge::to));
+            return List.copyOf(edges);
         }
 
-        private Node toNode(int id, int column, int row, EventModel event, String threadName) {
+        private static boolean isShown(Event event) {
+            return switch (event) {
+                case MemoryCoreEvent _, GenericVisibleEvent _, Local _, Assert _ -> true;
+                default -> false;
+            };
+        }
+
+        // The memory model may lack a relation, in which case it is treated as empty.
+        private EventGraph getRelation(String name) {
+            return execution.getRelation(name).orElseGet(EventGraph::empty);
+        }
+
+        // Whether the co-edge is not implied by transitivity.
+        private static boolean isImmediateCoherence(EventGraph co, Event first, Event second) {
+            return co.getRange(first).stream().noneMatch(middle -> co.contains(middle, second));
+        }
+
+        private Node toNode(int id, int column, int row, Event event, String threadName) {
             final Map<String, String> details = new LinkedHashMap<>();
             details.put("Thread", threadName);
-            details.put("Event", "E" + event.getEvent().getGlobalId());
-            String label = event.getEvent().toString();
-            Kind kind = Kind.OTHER;
-            String accessedAddress = null;
-            if (event instanceof MemoryEventModel memoryEvent) {
-                final String address = getAddressString(memoryEvent.getAccessedAddress());
-                accessedAddress = address;
-                kind = event instanceof StoreModel ? Kind.WRITE : Kind.READ;
-                final String value = String.valueOf(memoryEvent.getValue());
-                final boolean isWrite = event instanceof StoreModel;
-                label = "%s(%s, %s)".formatted(isWrite ? "W" : "R", address, value);
-                details.put("Kind", isWrite ? "Write" : "Read");
-                details.put("Address", address);
-                details.put(isWrite ? "Value written" : "Value read", value);
-            } else if (event instanceof LocalModel local) {
-                label = "%s <- %s".formatted(local.getEvent().getResultRegister(), local.getValue());
-                details.put("Kind", "Local computation");
-                kind = Kind.LOCAL;
-                details.put("Value", String.valueOf(local.getValue()));
-            } else if (event instanceof AssertModel assertion) {
-                label = "Assertion(%s)".formatted(assertion.getResult());
-                details.put("Kind", "Assertion");
-                kind = Kind.ASSERTION;
-                details.put("Holds", String.valueOf(assertion.getResult()));
+            details.put("Event", "E" + event.getGlobalId());
+            final String address = event instanceof MemoryCoreEvent access ? getAddressString(execution.addressValue(access)) : null;
+            final String label;
+            final Kind kind;
+            switch (event) {
+                case Load load -> {
+                    final String value = getValueString(execution.value(load));
+                    label = "R(%s, %s)".formatted(address, value);
+                    kind = Kind.READ;
+                    details.put("Kind", "Read");
+                    details.put("Address", address);
+                    details.put("Value read", value);
+                }
+                case Store store -> {
+                    final String value = getValueString(execution.value(store));
+                    label = "W(%s, %s)".formatted(address, value);
+                    kind = Kind.WRITE;
+                    details.put("Kind", "Write");
+                    details.put("Address", address);
+                    details.put("Value written", value);
+                }
+                case MemoryCoreEvent access -> {
+                    label = "%s(%s)".formatted(access.getClass().getSimpleName(), address);
+                    kind = Kind.OTHER;
+                    details.put("Address", address);
+                }
+                case Local local -> {
+                    final String value = getValueString(execution.result(local));
+                    label = "%s <- %s".formatted(local.getResultRegister(), value);
+                    kind = Kind.LOCAL;
+                    details.put("Kind", "Local computation");
+                    details.put("Value", value);
+                }
+                case Assert assertion -> {
+                    final boolean holds = !execution.assertionViolated(assertion);
+                    label = "Assertion(%s)".formatted(holds);
+                    kind = Kind.ASSERTION;
+                    details.put("Kind", "Assertion");
+                    details.put("Holds", String.valueOf(holds));
+                }
+                default -> {
+                    label = event.toString();
+                    kind = Kind.OTHER;
+                }
             }
-            final String location = getSourceLocationString(event.getEvent());
+            final String location = getSourceLocationString(event);
             final String sourceLocation = location.equals(UNKNOWN_LOCATION) ? "" : location;
             if (!sourceLocation.isBlank()) {
                 details.put("Source", sourceLocation);
             }
-            details.put("Instruction", event.getEvent().toString());
-            final boolean isInit = isInitWrite(event);
+            details.put("Instruction", event.toString());
+            final boolean isInit = event instanceof Init;
             final String sublabel = isInit ? "initial value"
                     : !sourceLocation.isBlank() ? sourceLocation
-                    : event.getEvent().toString();
-            return new Node(id, column, row, label, sublabel, isInit, kind, accessedAddress,
+                    : event.toString();
+            return new Node(id, column, row, label, sublabel, isInit, kind, address,
                     Collections.unmodifiableMap(details));
         }
 
-        private String getAddressString(ValueModel address) {
-            if (!(address.value() instanceof BigInteger addressValue)) {
-                return String.valueOf(address);
+        private String getAddressString(BigInteger address) {
+            final MemoryLayout.AllocatedObject object = execution.getMemoryLayout().floor(address).orElse(null);
+            if (object == null) {
+                return address + " [OOB]";
             }
-            MemoryObjectModel accessed = null;
-            for (MemoryObjectModel object : sortedMemoryObjects) {
-                if (((BigInteger) object.address().value()).compareTo(addressValue) <= 0) {
-                    accessed = object;
-                }
-            }
-            if (accessed == null) {
-                return addressValue + " [OOB]";
-            }
-            final BigInteger offset = addressValue.subtract((BigInteger) accessed.address().value());
-            final boolean isOutOfBounds = offset.compareTo(accessed.size()) >= 0;
-            return accessed.object()
+            final BigInteger offset = address.subtract(object.address());
+            return object.object()
                     + (offset.signum() != 0 ? " + " + offset : "")
-                    + (isOutOfBounds ? " [OOB]" : "");
+                    + (object.contains(address) ? "" : " [OOB]");
+        }
+
+        // Prints constants without their type, e.g., "1" instead of "bv64(1)".
+        private static String getValueString(Expression value) {
+            return switch (value) {
+                case IntLiteral literal -> literal.getValue().toString();
+                case ToMemoryCast cast when cast.getOperand() instanceof IntLiteral literal -> literal.getValue().toString();
+                default -> value.toString();
+            };
         }
 
         private List<AxiomInfo> getAxioms() {
-            final Set<Axiom> violated = new HashSet<>(model.getFlaggedAxioms());
             final List<AxiomInfo> axioms = new ArrayList<>();
-            for (Axiom axiom : result.getTask().getMemoryModel().getAxioms()) {
-                final boolean isViolated = violated.contains(axiom);
-                final String status = !axiom.isFlagged() ? "holds" : isViolated ? "flag raised" : "no flag";
-                axioms.add(new AxiomInfo(axiom.toString(), status, isViolated));
+            for (Axiom axiom : execution.getMemoryModel().getAxioms()) {
+                // A flagged axiom describes undesired behaviour: it raises its flag if it is satisfied.
+                final boolean isSatisfied = execution.isSatisfied(axiom);
+                final String status = axiom.isFlagged() ? (isSatisfied ? "flag raised" : "no flag")
+                        : (isSatisfied ? "holds" : "violated");
+                axioms.add(new AxiomInfo(axiom.toString(), status, axiom.isFlagged() == isSatisfied));
             }
             return List.copyOf(axioms);
         }
 
-        // The final value of an address is the value of its co-last write.
-        private List<MemoryValue> getFinalMemory(Set<EdgeModel> coEdges) {
-            final List<MemoryValue> memory = new ArrayList<>();
-            model.getAddressWritesMap().entrySet().stream()
-                    .filter(entry -> entry.getKey().value() instanceof BigInteger)
+        private List<MemoryValue> getFinalMemory() {
+            return execution.getAccessedAddresses().stream()
                     // Memory that is only initialized is omitted to keep the list short.
-                    .filter(entry -> entry.getValue().stream().anyMatch(write -> !isInitWrite(write)))
-                    .sorted(Comparator.comparing(entry -> (BigInteger) entry.getKey().value()))
-                    .forEach(entry -> {
-                        final Set<StoreModel> writes = entry.getValue();
-                        final String values = writes.stream()
-                                .filter(write -> writes.stream().noneMatch(later -> coEdges.contains(new EdgeModel(write, later))))
-                                .map(write -> String.valueOf(write.getValue()))
-                                .distinct()
-                                .collect(Collectors.joining(" or "));
-                        memory.add(new MemoryValue(getAddressString(entry.getKey()), values));
-                    });
-            return List.copyOf(memory);
+                    .filter(address -> execution.getAccesses(address).stream()
+                            .anyMatch(access -> access instanceof Store && !(access instanceof Init)))
+                    .sorted()
+                    .flatMap(address -> execution.getFinalStore(address).stream()
+                            .map(store -> new MemoryValue(getAddressString(address), getValueString(execution.value(store)))))
+                    .toList();
         }
     }
 }

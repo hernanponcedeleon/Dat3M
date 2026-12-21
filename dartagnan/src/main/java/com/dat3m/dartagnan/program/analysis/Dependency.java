@@ -7,7 +7,7 @@ import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.RegReader;
 import com.dat3m.dartagnan.program.event.RegWriter;
 import com.dat3m.dartagnan.program.event.core.CondJump;
-import com.dat3m.dartagnan.verification.Context;
+import com.dat3m.dartagnan.task.Context;
 
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
@@ -135,7 +135,7 @@ public final class Dependency implements ReachingDefinitionsAnalysis {
             }
             //copy state, if branching
             if (event instanceof CondJump jump) {
-                jumps.computeIfAbsent(jump.getLabel(), k -> new HashSet<>()).addAll(state);
+                jumps.computeIfAbsent(jump.getLabel(), _ -> new HashSet<>()).addAll(state);
                 if (jump.isGoto()) {
                     state.clear();
                 }
@@ -221,7 +221,7 @@ public final class Dependency implements ReachingDefinitionsAnalysis {
 
         private State(boolean initialized, List<RegWriter> may, List<RegWriter> must) {
             verify(new HashSet<>(may).containsAll(must), "Each must-writer must also be a may-writer.");
-            verify(may.isEmpty() || must.contains(may.get(may.size() - 1)), "The last may-writer must also be a must-writer.");
+            verify(may.isEmpty() || must.contains(may.getLast()), "The last may-writer must also be a must-writer.");
             this.initialized = initialized;
             this.may = may;
             this.must = must;

@@ -17,6 +17,7 @@ public interface ExpressionKind {
         FUNCTION_ADDR,
         MEMORY_ADDR,
         FINAL_MEM_VAL,
+        SIZE_OF,
         REGISTER,
         GEP,
         CONSTRUCT,
@@ -25,7 +26,8 @@ public interface ExpressionKind {
         INSERT,
         BV_EXTRACT,
         BV_CONCAT,
-        FORMULA;
+        FORMULA,
+        NAMED;
 
         @Override
         public String getSymbol() {

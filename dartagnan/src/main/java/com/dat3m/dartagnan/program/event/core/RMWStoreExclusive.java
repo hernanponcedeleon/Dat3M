@@ -16,9 +16,6 @@ public class RMWStoreExclusive extends Store {
         addTags(Tag.EXCL, Tag.RMW);
         this.isStrong = isStrong;
         this.requiresMatchingAddresses = requiresMatchingAddresses;
-        if (isStrong) {
-            addTags(Tag.STRONG);
-        }
     }
 
     protected RMWStoreExclusive(RMWStoreExclusive other) {

@@ -2,9 +2,12 @@ package com.dat3m.dartagnan.wmm.analysis;
 
 import com.dat3m.dartagnan.configuration.Arch;
 import com.dat3m.dartagnan.configuration.RelationAnalysisMethod;
+import com.dat3m.dartagnan.frontend.ProgramParser;
 import com.dat3m.dartagnan.program.Program;
-import com.dat3m.dartagnan.verification.Context;
-import com.dat3m.dartagnan.verification.Task;
+import com.dat3m.dartagnan.task.Context;
+import com.dat3m.dartagnan.task.Task;
+import com.dat3m.dartagnan.task.TaskProcessor;
+import com.dat3m.dartagnan.utils.Utils;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.Wmm;
 import org.junit.Test;
@@ -27,7 +30,6 @@ import static com.dat3m.dartagnan.configuration.OptionNames.RELATION_ANALYSIS;
 import static com.dat3m.dartagnan.configuration.Property.PROGRAM_SPEC;
 import static com.dat3m.dartagnan.test.ResourceHelper.getRootPath;
 import static com.dat3m.dartagnan.test.TestHelper.*;
-import static com.dat3m.dartagnan.verification.solving.SMTModelChecker.*;
 import static org.junit.Assert.assertEquals;
 
 @RunWith(Parameterized.class)
@@ -112,8 +114,8 @@ public class RelationAnalysisTest {
                     result.addAll(listFiles(file.toAbsolutePath()));
                 } else {
                     Path filePath = file.toAbsolutePath();
-                    if (filePath.endsWith(EXTENSION_LITMUS) || filePath.endsWith(EXTENSION_LL)
-                            || filePath.endsWith(EXTENSION_SPV_DIS) || filePath.endsWith(EXTENSION_SPVASM)) {
+                    String ext = "." + Utils.getFileExtension(filePath);
+                    if (ProgramParser.NATIVE_EXTENSIONS.contains(ext)) {
                         result.add(filePath);
                     }
                 }
@@ -126,30 +128,22 @@ public class RelationAnalysisTest {
         // Base program and consistency model
         Program program = parseProgram(path);
         Wmm wmm = parseWmm(modelPath);
-        Configuration baseConfig = Configuration.builder().build();
-        Task baseTask = createTask(program, wmm, baseConfig);
-        preprocessProgram(baseTask, baseTask.getConfig());
-        preprocessMemoryModel(baseTask);
+        Task task = createTask(program, wmm, Configuration.builder().build());
+        TaskProcessor.preprocessTask(task);
 
         // Native analysis
-        Context nativeContext = Context.create();
         Configuration nativeConfig = Configuration.builder()
                 .setOption(RELATION_ANALYSIS, RelationAnalysisMethod.NATIVE.toString())
                 .setOption(ENABLE_EXTENDED_RELATION_ANALYSIS, "false")
                 .build();
-        Task nativeTask = createTask(program, wmm, nativeConfig);
-        performStaticProgramAnalyses(nativeTask, nativeContext, nativeTask.getConfig());
-        performStaticWmmAnalyses(nativeTask, nativeContext, nativeTask.getConfig());
+        Context nativeContext = TaskProcessor.performStaticAnalyses(task, Context.create(), nativeConfig);
         RelationAnalysis nativeRa = nativeContext.get(RelationAnalysis.class);
 
         // Lazy analysis
-        Context lazyContext = Context.create();
         Configuration lazyConfig = Configuration.builder()
                 .setOption(RELATION_ANALYSIS, RelationAnalysisMethod.LAZY.toString())
                 .build();
-        Task lazyTask = createTask(program, wmm, lazyConfig);
-        performStaticProgramAnalyses(lazyTask, lazyContext, lazyTask.getConfig());
-        performStaticWmmAnalyses(lazyTask, lazyContext, lazyTask.getConfig());
+        Context lazyContext = TaskProcessor.performStaticAnalyses(task, Context.create(), lazyConfig);
         RelationAnalysis lazyRa = lazyContext.get(RelationAnalysis.class);
 
         // Assert may and must sets are equal
