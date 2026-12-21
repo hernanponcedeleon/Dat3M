@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
 /*
@@ -45,7 +46,7 @@ final class LayeredLayout {
     private static final int ORDER_SWEEPS = 16;
     private static final int POSITION_SWEEPS = 10;
 
-    private final Dimension nodeSize;
+    private final List<Dimension> nodeSizes;
     private final int margin;
     private final int realCount;
 
@@ -55,16 +56,19 @@ final class LayeredLayout {
     private final List<List<Integer>> lower = new ArrayList<>();
     private final List<List<Integer>> layers = new ArrayList<>();
     private double[] x;
+    // The top and height of every layer. A layer is as high as its highest event, and so are all of its events.
+    private double[] layerTop;
+    private double[] layerHeight;
 
-    private LayeredLayout(int realCount, Dimension nodeSize, int margin) {
-        this.realCount = realCount;
-        this.nodeSize = nodeSize;
+    private LayeredLayout(List<Dimension> nodeSizes, int margin) {
+        this.realCount = nodeSizes.size();
+        this.nodeSizes = nodeSizes;
         this.margin = margin;
     }
 
     // The nodes are expected in model order (thread by thread), which serves as the initial order within layers.
-    static Result compute(List<Node> nodes, List<Edge> edges, Dimension nodeSize, int margin) {
-        return new LayeredLayout(nodes.size(), nodeSize, margin).run(nodes, edges);
+    static Result compute(List<Node> nodes, List<Edge> edges, Function<Node, Dimension> nodeSize, int margin) {
+        return new LayeredLayout(nodes.stream().map(nodeSize).toList(), margin).run(nodes, edges);
     }
 
     private Result run(List<Node> nodes, List<Edge> edges) {
@@ -104,6 +108,7 @@ final class LayeredLayout {
         }
         orderLayers();
         assignPositions();
+        assignLayerBounds();
         return buildResult(nodes, vertexOf, edgesOfPair, paths);
     }
 
@@ -119,7 +124,7 @@ final class LayeredLayout {
     }
 
     private double widthOf(int vertex) {
-        return isDummy(vertex) ? DUMMY_WIDTH : nodeSize.width;
+        return isDummy(vertex) ? DUMMY_WIDTH : nodeSizes.get(vertex).width;
     }
 
     // ================================= Cycle breaking =================================
@@ -408,19 +413,38 @@ final class LayeredLayout {
 
     // ================================= Result =================================
 
-    private double topOf(int layer) {
-        return margin + layer * (nodeSize.height + LAYER_GAP);
+    private void assignLayerBounds() {
+        layerTop = new double[layers.size()];
+        layerHeight = new double[layers.size()];
+        double top = margin;
+        for (int layer = 0; layer < layers.size(); layer++) {
+            layerTop[layer] = top;
+            layerHeight[layer] = layers.get(layer).stream().filter(vertex -> !isDummy(vertex))
+                    .mapToDouble(vertex -> nodeSizes.get(vertex).height).max().orElse(0);
+            top += layerHeight[layer] + LAYER_GAP;
+        }
+    }
+
+    private double topOf(int vertex) {
+        return layerTop[layerOf.get(vertex)];
+    }
+
+    private double bottomOf(int vertex) {
+        return topOf(vertex) + layerHeight[layerOf.get(vertex)];
     }
 
     private Result buildResult(List<Node> nodes, Map<Integer, Integer> vertexOf, Map<List<Integer>, List<Edge>> edgesOfPair,
                                Map<List<Integer>, List<Integer>> paths) {
         final Map<Integer, Rectangle2D> bounds = new HashMap<>();
+        // Edges can run to the right of all events.
         double right = 0;
+        for (int vertex = 0; vertex < x.length; vertex++) {
+            right = Math.max(right, x[vertex] + widthOf(vertex) / 2);
+        }
         for (int vertex = 0; vertex < realCount; vertex++) {
-            final Rectangle2D box = new Rectangle2D.Double(x[vertex] - nodeSize.width / 2.0, topOf(layerOf.get(vertex)),
-                    nodeSize.width, nodeSize.height);
+            final Rectangle2D box = new Rectangle2D.Double(x[vertex] - widthOf(vertex) / 2, topOf(vertex),
+                    widthOf(vertex), bottomOf(vertex) - topOf(vertex));
             bounds.put(nodes.get(vertex).id(), box);
-            right = Math.max(right, box.getMaxX());
         }
 
         // Edges leave at the bottom and enter at the top, spread over the side in the order of their other ends.
@@ -443,13 +467,13 @@ final class LayeredLayout {
             for (int k = 0; k < parallel.size(); k++) {
                 final double shift = (k - (parallel.size() - 1) / 2.0) * PARALLEL_OFFSET;
                 final List<Point2D> points = new ArrayList<>();
-                points.add(new Point2D.Double(sourcePort.get(pair) + shift, topOf(layerOf.get(path.get(0))) + nodeSize.height));
+                points.add(new Point2D.Double(sourcePort.get(pair) + shift, bottomOf(path.get(0))));
                 for (int dummy : path.subList(1, path.size() - 1)) {
                     // Dummies pass the row of their layer vertically, where they cannot hit an event.
-                    points.add(new Point2D.Double(x[dummy] + shift, topOf(layerOf.get(dummy))));
-                    points.add(new Point2D.Double(x[dummy] + shift, topOf(layerOf.get(dummy)) + nodeSize.height));
+                    points.add(new Point2D.Double(x[dummy] + shift, topOf(dummy)));
+                    points.add(new Point2D.Double(x[dummy] + shift, bottomOf(dummy)));
                 }
-                points.add(new Point2D.Double(targetPort.get(pair) + shift, topOf(layerOf.get(path.get(path.size() - 1)))));
+                points.add(new Point2D.Double(targetPort.get(pair) + shift, topOf(path.get(path.size() - 1))));
                 final Edge edge = parallel.get(k);
                 // Edges that were reversed to break cycles get their original direction back.
                 if (vertexOf.get(edge.from()) != path.get(0).intValue()) {
@@ -459,16 +483,16 @@ final class LayeredLayout {
             }
         });
 
-        final double bottom = topOf(layers.size() - 1) + nodeSize.height;
+        final double bottom = layerTop[layers.size() - 1] + layerHeight[layers.size() - 1];
         return new Result(bounds, routes, new Dimension((int) Math.ceil(right) + margin, (int) Math.ceil(bottom) + margin));
     }
 
     private void spreadPorts(int vertex, List<List<Integer>> pairs, ToDoubleFunction<List<Integer>> otherEnd,
                              Map<List<Integer>, Double> ports) {
         final List<List<Integer>> sorted = pairs.stream().sorted(Comparator.comparingDouble(otherEnd)).toList();
-        final double left = x[vertex] - nodeSize.width / 2.0;
+        final double left = x[vertex] - widthOf(vertex) / 2;
         for (int i = 0; i < sorted.size(); i++) {
-            ports.put(sorted.get(i), left + nodeSize.width * (i + 1.0) / (sorted.size() + 1));
+            ports.put(sorted.get(i), left + widthOf(vertex) * (i + 1.0) / (sorted.size() + 1));
         }
     }
 

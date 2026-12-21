@@ -51,8 +51,13 @@ public class WitnessGraphView extends JComponent implements Scrollable {
         }
     }
 
-    private static final int NODE_WIDTH = 200;
+    // Events are as wide as their text, up to a maximum from which on the text continues on further lines.
+    private static final int MIN_NODE_WIDTH = 200;
+    private static final int MAX_NODE_WIDTH = 480;
+    private static final int NODE_PADDING = 12;
     private static final int NODE_HEIGHT = 52;
+    private static final int LABEL_LINE_HEIGHT = 18;
+    private static final int SUBLABEL_LINE_HEIGHT = 14;
     private static final int COLUMN_GAP = 120;
     private static final int ROW_GAP = 40;
     private static final int MARGIN = 40;
@@ -79,11 +84,16 @@ public class WitnessGraphView extends JComponent implements Scrollable {
     // The layout only covers the visible nodes. Hiding nodes closes the gaps they leave.
     private final Map<Integer, Rectangle2D> layout = new HashMap<>();
     private final List<Edge> visibleEdges = new ArrayList<>();
+    private final Map<Integer, NodeText> nodeTexts = new HashMap<>();
+    // The position and size of the columns in the column layout.
+    private final List<Rectangle2D> columnBounds = new ArrayList<>();
     private String highlightedAddress;
     private LayoutMode layoutMode = LayoutMode.COLUMNS;
     // Only used by the layered layout, which also decides how edges run.
     private final Map<Edge, LayeredLayout.Route> routes = new HashMap<>();
     private Dimension layeredSize;
+    // Sits above the events, which are drawn below it (see getGraphOffset).
+    private final MemoryLayoutBox memoryLayoutBox = new MemoryLayoutBox(this);
     private Node selected;
     private double scale = 1.0;
     private Point lastPointer;
@@ -95,6 +105,13 @@ public class WitnessGraphView extends JComponent implements Scrollable {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
+                if (SwingUtilities.isLeftMouseButton(event)
+                        && memoryLayoutBox.isTitle(event.getX() / scale - MARGIN, event.getY() / scale - MARGIN)) {
+                    memoryLayoutBox.toggleCollapsed();
+                    revalidate();
+                    repaint();
+                    return;
+                }
                 select(findNode(event.getX() / scale, event.getY() / scale));
                 showMenu(event);
             }
@@ -125,6 +142,7 @@ public class WitnessGraphView extends JComponent implements Scrollable {
 
     public void setGraph(WitnessGraph graph, Set<String> visibleRelations) {
         this.graph = graph;
+        this.memoryLayoutBox.setObjects(graph.allocatedObjects());
         this.visibleRelations.clear();
         this.visibleRelations.addAll(visibleRelations);
         this.modelRelations.clear();
@@ -191,19 +209,18 @@ public class WitnessGraphView extends JComponent implements Scrollable {
     private void relayout() {
         layout.clear();
         visibleEdges.clear();
+        nodeTexts.clear();
+        columnBounds.clear();
         if (graph != null) {
             final Map<Integer, List<Node>> columns = new HashMap<>();
             for (Node node : graph.nodes()) {
                 if (!isVisible(node)) {
                     continue;
                 }
-                final List<Node> column = columns.computeIfAbsent(node.column(), key -> new ArrayList<>());
-                layout.put(node.id(), new Rectangle2D.Double(
-                        MARGIN + node.column() * (NODE_WIDTH + COLUMN_GAP),
-                        MARGIN + HEADER_HEIGHT + column.size() * (NODE_HEIGHT + ROW_GAP),
-                        NODE_WIDTH, NODE_HEIGHT));
-                column.add(node);
+                nodeTexts.put(node.id(), newNodeText(node));
+                columns.computeIfAbsent(node.column(), key -> new ArrayList<>()).add(node);
             }
+            layoutColumns(columns);
             // Edges are only computed for the relations that are shown, since relations can be large.
             for (String relation : visibleRelations) {
                 visibleEdges.addAll(getVisibleEdges(relation, columns));
@@ -214,7 +231,7 @@ public class WitnessGraphView extends JComponent implements Scrollable {
                 // The layers follow the edges that are shown, so showing a single relation lays out that relation.
                 final List<Node> visibleNodes = graph.nodes().stream().filter(node -> layout.containsKey(node.id())).toList();
                 final LayeredLayout.Result result = LayeredLayout.compute(visibleNodes, visibleEdges,
-                        new Dimension(NODE_WIDTH, NODE_HEIGHT), MARGIN);
+                        node -> nodeTexts.get(node.id()).size(), MARGIN);
                 layout.putAll(result.nodes());
                 routes.putAll(result.routes());
                 layeredSize = result.size();
@@ -226,6 +243,87 @@ public class WitnessGraphView extends JComponent implements Scrollable {
         stateListener.run();
         revalidate();
         repaint();
+    }
+
+    // Every column is as wide as its widest event, and every row as high as its highest one.
+    private void layoutColumns(Map<Integer, List<Node>> columns) {
+        final List<Double> rowHeights = new ArrayList<>();
+        for (List<Node> column : columns.values()) {
+            for (int row = 0; row < column.size(); row++) {
+                final double height = nodeTexts.get(column.get(row).id()).size().height;
+                if (row == rowHeights.size()) {
+                    rowHeights.add(height);
+                } else {
+                    rowHeights.set(row, Math.max(rowHeights.get(row), height));
+                }
+            }
+        }
+        final FontMetrics headerMetrics = getFontMetrics(headerFont());
+        double x = MARGIN;
+        for (int index = 0; index < graph.columns().size(); index++) {
+            final List<Node> column = columns.getOrDefault(index, List.of());
+            final int width = Math.max(headerMetrics.stringWidth(graph.columns().get(index).toUpperCase()),
+                    column.stream().mapToInt(node -> nodeTexts.get(node.id()).size().width).max().orElse(MIN_NODE_WIDTH));
+            double y = MARGIN + HEADER_HEIGHT;
+            for (int row = 0; row < column.size(); row++) {
+                layout.put(column.get(row).id(), new Rectangle2D.Double(x, y, width, rowHeights.get(row)));
+                y += rowHeights.get(row) + ROW_GAP;
+            }
+            columnBounds.add(new Rectangle2D.Double(x, MARGIN, width, y - ROW_GAP - MARGIN));
+            x += width + COLUMN_GAP;
+        }
+    }
+
+    private static Font headerFont() {
+        return Theme.tracked(Theme.ui(11f, Font.BOLD), 0.06f);
+    }
+
+    private static Font labelFont() {
+        return Theme.mono(13f).deriveFont(Font.BOLD);
+    }
+
+    private static Font sublabelFont() {
+        return Theme.mono(11f);
+    }
+
+    // The text of an event, split into the lines that are drawn, and the size it needs.
+    private record NodeText(List<String> label, List<String> sublabel, Dimension size) {
+    }
+
+    private NodeText newNodeText(Node node) {
+        // The layered layout has no column headers, so the events name their thread themselves.
+        final String sublabel = layoutMode == LayoutMode.COLUMNS ? node.sublabel()
+                : graph.columns().get(node.column()) + " · " + node.sublabel();
+        final FontMetrics labelMetrics = getFontMetrics(labelFont());
+        final FontMetrics sublabelMetrics = getFontMetrics(sublabelFont());
+        final int maxTextWidth = MAX_NODE_WIDTH - 2 * NODE_PADDING;
+        final List<String> labelLines = wrap(node.label(), labelMetrics, maxTextWidth);
+        final List<String> sublabelLines = wrap(sublabel, sublabelMetrics, maxTextWidth);
+        final int textWidth = Math.max(labelLines.stream().mapToInt(labelMetrics::stringWidth).max().orElse(0),
+                sublabelLines.stream().mapToInt(sublabelMetrics::stringWidth).max().orElse(0));
+        return new NodeText(labelLines, sublabelLines, new Dimension(
+                Math.max(MIN_NODE_WIDTH, textWidth + 2 * NODE_PADDING),
+                NODE_HEIGHT + (labelLines.size() - 1) * LABEL_LINE_HEIGHT + (sublabelLines.size() - 1) * SUBLABEL_LINE_HEIGHT));
+    }
+
+    // Splits the text into lines of at most the given width, preferably at spaces.
+    private static List<String> wrap(String text, FontMetrics metrics, int width) {
+        final List<String> lines = new ArrayList<>();
+        String rest = text;
+        while (metrics.stringWidth(rest) > width) {
+            int end = rest.length() - 1;
+            while (end > 1 && metrics.stringWidth(rest.substring(0, end)) > width) {
+                end--;
+            }
+            final int space = rest.lastIndexOf(' ', end);
+            if (space > 0) {
+                end = space;
+            }
+            lines.add(rest.substring(0, end));
+            rest = rest.substring(end).stripLeading();
+        }
+        lines.add(rest);
+        return lines;
     }
 
     // The edges of the relation between the visible events, without transitive edges if the relation is reduced.
@@ -431,19 +529,27 @@ public class WitnessGraphView extends JComponent implements Scrollable {
 
     // ================================= Layout =================================
 
+    // The vertical distance by which the memory layout box moves the events down.
+    private int getGraphOffset() {
+        final int height = memoryLayoutBox.getSize().height;
+        return height == 0 ? 0 : height + MARGIN / 2;
+    }
+
     private Dimension getGraphSize() {
+        final Dimension events = getEventsSize();
+        return new Dimension(Math.max(events.width, memoryLayoutBox.getSize().width + 2 * MARGIN), events.height + getGraphOffset());
+    }
+
+    private Dimension getEventsSize() {
         if (graph == null || graph.columns().isEmpty()) {
             return new Dimension(2 * MARGIN, 2 * MARGIN);
         }
         if (layeredSize != null) {
             return layeredSize;
         }
-        final int columns = graph.columns().size();
-        final double bottom = layout.values().stream().mapToDouble(Rectangle2D::getMaxY).max()
-                .orElse(MARGIN + HEADER_HEIGHT);
-        return new Dimension(
-                2 * MARGIN + columns * NODE_WIDTH + (columns - 1) * COLUMN_GAP,
-                (int) bottom + MARGIN);
+        final double right = columnBounds.stream().mapToDouble(Rectangle2D::getMaxX).max().orElse(MARGIN);
+        final double bottom = columnBounds.stream().mapToDouble(Rectangle2D::getMaxY).max().orElse(MARGIN);
+        return new Dimension((int) Math.ceil(right) + MARGIN, (int) Math.ceil(bottom) + MARGIN);
     }
 
     private Rectangle2D boundsOf(Node node) {
@@ -455,7 +561,7 @@ public class WitnessGraphView extends JComponent implements Scrollable {
             return null;
         }
         return graph.nodes().stream()
-                .filter(node -> layout.containsKey(node.id()) && boundsOf(node).contains(x, y))
+                .filter(node -> layout.containsKey(node.id()) && boundsOf(node).contains(x, y - getGraphOffset()))
                 .findFirst().orElse(null);
     }
 
@@ -495,12 +601,14 @@ public class WitnessGraphView extends JComponent implements Scrollable {
             return;
         }
         final Theme.Palette p = Theme.p();
+        memoryLayoutBox.paint(g2, MARGIN, MARGIN);
+        g2.translate(0, getGraphOffset());
 
-        g2.setFont(Theme.tracked(Theme.ui(11f, Font.BOLD), 0.06f));
+        g2.setFont(headerFont());
         g2.setColor(p.muted());
         for (int column = 0; layeredSize == null && column < graph.columns().size(); column++) {
             g2.drawString(graph.columns().get(column).toUpperCase(),
-                    MARGIN + column * (NODE_WIDTH + COLUMN_GAP), MARGIN + 12);
+                    (float) columnBounds.get(column).getX(), MARGIN + 12);
         }
 
         // While a memory location is highlighted, everything that is unrelated to it fades into the background.
@@ -538,27 +646,21 @@ public class WitnessGraphView extends JComponent implements Scrollable {
                 : new BasicStroke(1f));
         g2.draw(box);
 
-        final int textX = (int) bounds.getX() + 12;
-        final int textWidth = NODE_WIDTH - 24;
-        g2.setFont(Theme.mono(13f).deriveFont(Font.BOLD));
+        final NodeText text = nodeTexts.get(node.id());
+        final int textX = (int) bounds.getX() + NODE_PADDING;
+        int baseline = (int) bounds.getY() + 22;
+        g2.setFont(labelFont());
         g2.setColor(p.ink());
-        g2.drawString(fit(node.label(), g2.getFontMetrics(), textWidth), textX, (int) bounds.getY() + 22);
-        g2.setFont(Theme.mono(11f));
+        for (String line : text.label()) {
+            g2.drawString(line, textX, baseline);
+            baseline += LABEL_LINE_HEIGHT;
+        }
+        g2.setFont(sublabelFont());
         g2.setColor(p.muted());
-        // Without column headers, the events name their thread themselves.
-        final String sublabel = layeredSize == null ? node.sublabel() : graph.columns().get(node.column()) + " · " + node.sublabel();
-        g2.drawString(fit(sublabel, g2.getFontMetrics(), textWidth), textX, (int) bounds.getY() + 40);
-    }
-
-    private static String fit(String text, FontMetrics metrics, int width) {
-        if (metrics.stringWidth(text) <= width) {
-            return text;
+        for (String line : text.sublabel()) {
+            g2.drawString(line, textX, baseline);
+            baseline += SUBLABEL_LINE_HEIGHT;
         }
-        int length = text.length();
-        while (length > 0 && metrics.stringWidth(text.substring(0, length) + "…") > width) {
-            length--;
-        }
-        return text.substring(0, length) + "…";
     }
 
     private void paintEdge(Graphics2D g2, Edge edge) {

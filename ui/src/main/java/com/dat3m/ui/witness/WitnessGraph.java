@@ -10,6 +10,7 @@ import com.dat3m.dartagnan.program.IRHelper;
 import com.dat3m.dartagnan.program.Thread;
 import com.dat3m.dartagnan.program.event.Event;
 import com.dat3m.dartagnan.program.event.core.*;
+import com.dat3m.dartagnan.program.memory.MemoryObject;
 import com.dat3m.dartagnan.wmm.Relation;
 import com.dat3m.dartagnan.wmm.axiom.Axiom;
 import com.dat3m.dartagnan.wmm.utils.graph.EventGraph;
@@ -41,7 +42,8 @@ import static com.dat3m.dartagnan.wmm.RelationNameRepository.RF;
  */
 public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> edges,
                            Map<String, List<Edge>> modelRelations,
-                           List<AxiomInfo> axioms, List<MemoryValue> finalMemory) {
+                           List<AxiomInfo> axioms, List<MemoryValue> finalMemory,
+                           List<AllocatedObject> allocatedObjects) {
 
     public static final String FR = "fr";
     // The relations that every witness shows in a condensed form.
@@ -78,6 +80,10 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
     public record MemoryValue(String address, String value) {
     }
 
+    // The size is in bytes. The allocation site is "static" for objects that exist from the start.
+    public record AllocatedObject(String name, BigInteger address, BigInteger size, String allocationSite) {
+    }
+
     // Applies the function to all texts that may mention the source file, e.g., to replace the name of the file.
     public WitnessGraph mapSourceTexts(UnaryOperator<String> function) {
         final List<Node> mappedNodes = nodes.stream().map(node -> {
@@ -86,7 +92,10 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
             return new Node(node.id(), node.column(), node.row(), node.label(), function.apply(node.sublabel()),
                     node.isInit(), node.kind(), node.address(), Collections.unmodifiableMap(details));
         }).toList();
-        return new WitnessGraph(columns, mappedNodes, edges, modelRelations, axioms, finalMemory);
+        final List<AllocatedObject> mappedObjects = allocatedObjects.stream()
+                .map(object -> new AllocatedObject(object.name(), object.address(), object.size(), function.apply(object.allocationSite())))
+                .toList();
+        return new WitnessGraph(columns, mappedNodes, edges, modelRelations, axioms, finalMemory, mappedObjects);
     }
 
     // The memory locations that are accessed by the events of the graph.
@@ -173,7 +182,7 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
                 }
             }
             shownEvents.forEach((thread, events) -> {
-                final String threadName = "%s (T%d)".formatted(thread.getName(), thread.getId());
+                final String threadName = getThreadString(thread);
                 final int column = columns.size();
                 columns.add(threadName);
                 int row = 0;
@@ -192,7 +201,7 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
             edges.addAll(toEdges(FR, fr, ids));
 
             return new WitnessGraph(List.copyOf(columns), List.copyOf(nodes), List.copyOf(edges),
-                    getModelRelations(ids), getAxioms(), getFinalMemory());
+                    getModelRelations(ids), getAxioms(), getFinalMemory(), getAllocatedObjects());
         }
 
         // The other named relations of the memory model, sorted by name, restricted to the events of the graph.
@@ -332,6 +341,29 @@ public record WitnessGraph(List<String> columns, List<Node> nodes, List<Edge> ed
                 axioms.add(new AxiomInfo(axiom.toString(), status, axiom.isFlagged() == isSatisfied));
             }
             return List.copyOf(axioms);
+        }
+
+        private List<AllocatedObject> getAllocatedObjects() {
+            return execution.getMemoryLayout().getAllocatedObjects().stream()
+                    .sorted(Comparator.comparing(MemoryLayout.AllocatedObject::address))
+                    .map(object -> new AllocatedObject(object.object().toString(), object.address(), object.size(),
+                            getAllocationSiteString(object.object())))
+                    .toList();
+        }
+
+        // Threads can have the same name, so the id is needed to tell them apart.
+        private static String getThreadString(Thread thread) {
+            return "%s (T%d)".formatted(thread.getName(), thread.getId());
+        }
+
+        private static String getAllocationSiteString(MemoryObject object) {
+            if (object.isStaticallyAllocated()) {
+                return "static";
+            }
+            final Alloc site = object.getAllocationSite();
+            final String location = getSourceLocationString(site);
+            return "%sin %s, %s".formatted(location.equals(UNKNOWN_LOCATION) ? "" : location + " ",
+                    getThreadString(site.getThread()), object.isHeapAllocated() ? "heap" : "stack");
         }
 
         private List<MemoryValue> getFinalMemory() {
